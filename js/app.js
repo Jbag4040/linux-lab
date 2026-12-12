@@ -34,14 +34,14 @@ function select(i) {
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
-    term.print(it.setup ? ui(lang).broken : ui(lang).reset);
+    if (it.setup) term.printSys('broken', ui(lang).broken); else term.printSys('reset', ui(lang).reset);
     term.prompt();
   }
   render();
 }
 
 function labels() {
-  $('langl').textContent = ui(lang).lang;
+  for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
 }
@@ -69,7 +69,7 @@ function start(name) {
   shell.setUser(name);
   shell.reset(items[current].setup);
   term.clear();
-  term.print(ui(lang).welcome);
+  term.printSys('welcome', ui(lang).welcome);
   term.prompt();
   $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false;
   render();
@@ -93,7 +93,7 @@ document.documentElement.lang = lang;
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
-  $('err').textContent = ''; render();
+  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); render();
 };
 
 $('user').value = user;

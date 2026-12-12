@@ -3,6 +3,8 @@ import { CLEAR } from './shell.js';
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
   const print = s => { out.appendChild(document.createTextNode(s + '\n')); out.scrollTop = out.scrollHeight; };
+  const printSys = (k, s) => { const e = document.createElement('span'); e.dataset.k = k; e.textContent = s + '\n'; out.appendChild(e); out.scrollTop = out.scrollHeight; };
+  const retranslate = f => out.querySelectorAll('[data-k]').forEach(e => { e.textContent = f(e.dataset.k) + '\n'; });
   const prompt = () => { promptEl.textContent = `${shell.view.user}@net-lab:${shell.view.cwd.replace(shell.view.home, '~')}$`; };
 
   input.addEventListener('keydown', e => {
@@ -17,5 +19,5 @@ export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   });
 
   prompt();
-  return { print, prompt, clear: () => { out.textContent = ''; } };
+  return { print, printSys, retranslate, prompt, clear: () => { out.textContent = ''; } };
 }
