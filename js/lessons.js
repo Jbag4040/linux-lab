@@ -21,9 +21,9 @@ export const lessons = [
     id: 'write-read',
     title: 'Write and read',
     body: '<code>echo</code> prints text, and <code>&gt;</code> sends that output into a file instead of the screen. <code>cat</code> displays a file. Admins use this constantly for quick config edits and checking file contents.',
-    task: 'Write a line of text into <code>~/lab/notes.txt</code> using <code>echo</code> and <code>&gt;</code>, then show it with <code>cat</code>.',
-    hint: 'echo "my first note" > ~/lab/notes.txt   then   cat ~/lab/notes.txt',
-    check: v => v.node('~/lab/notes.txt')?.d.trim() && v.ran(/^cat\s/),
+    task: 'Write a line of text into a new file called <code>notes.txt</code> in your home folder using <code>echo</code> and <code>&gt;</code>, then show it with <code>cat</code>.',
+    hint: 'echo "my first note" > ~/notes.txt   then   cat ~/notes.txt',
+    check: v => v.node('~/notes.txt')?.d.trim() && v.ran(/^cat\s/),
   },
   {
     id: 'permissions',
