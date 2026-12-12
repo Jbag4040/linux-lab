@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linux Lab</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Linux Lab</h1>
+    <p id="progress" aria-live="polite"></p>
+  </header>
+  <nav id="nav" aria-label="Lessons"></nav>
+  <main class="grid">
+    <section id="lesson" class="panel"></section>
+    <section class="term" aria-label="Practice terminal">
+      <div id="out" role="log"></div>
+      <label class="line"><span id="prompt"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    </section>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// Terminal UI: renders output, reads input, keeps command history (arrow up and down).
+export function createTerminal({ out, input, promptEl, shell, onCommand }) {
+  const cmds = []; let pos = 0;
+  const print = s => { out.appendChild(document.createTextNode(s + '\n')); out.scrollTop = out.scrollHeight; };
+  const prompt = () => { promptEl.textContent = `student@netlab01:${shell.view.cwd.replace('/home/student', '~')}$`; };
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp') { if (pos > 0) input.value = cmds[--pos]; e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { input.value = pos < cmds.length - 1 ? cmds[++pos] : (pos = cmds.length, ''); e.preventDefault(); }
+    else if (e.key === 'Enter') {
+      const line = input.value.trim(); input.value = '';
+      print(`${promptEl.textContent} ${line}`);
+      if (line) { cmds.push(line); pos = cmds.length; const r = shell.run(line); if (r) print(r); }
+      prompt(); onCommand();
+    }
+  });
+
+  prompt();
+  return { print, prompt, clear: () => { out.textContent = ''; } };
+}
