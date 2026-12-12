@@ -52,7 +52,7 @@ function render() {
   const title = x => tr(x.id, 'title', lang) ?? x.title;
   $('progress').textContent = u.progress(done.size, items.length);
   labels();
-  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${tb ? md(tb) : it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
+  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);

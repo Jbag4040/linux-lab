@@ -4,7 +4,7 @@ export const lessons = [
   {
     id: 'where-am-i',
     title: 'Where am I?',
-    body: 'Every shell session has a working directory. <code>pwd</code> prints it and <code>ls</code> lists what is inside.',
+    body: "When you open a terminal, you are always standing somewhere in the filesystem, and that place is called your **working directory**. Linux organizes everything as a tree of folders, starting at the root, which is written as `/`. Your own files live in your **home directory**, and the shortcut `~` always points to it. The command `pwd`, short for print working directory, tells you exactly where you are right now. Once you know where you are, `ls` lists the files and folders in that location. Nearly every command you run will act on the working directory unless you tell it otherwise, so checking your position is a habit worth building early. Administrators on remote servers run these two commands constantly, because it is easy to lose track of where you are when you are connected to a machine you cannot see.",
     task: 'Run <code>pwd</code>, then <code>ls</code>.',
     hint: 'Type pwd, press Enter, then type ls.',
     check: v => v.ran(/^pwd/) && v.ran(/^ls/),
@@ -12,7 +12,7 @@ export const lessons = [
   {
     id: 'make-things',
     title: 'Create files',
-    body: '<code>mkdir</code> makes a directory and <code>touch</code> creates an empty file.',
+    body: "Most administration work involves creating and organizing files and folders. The command `mkdir`, short for make directory, creates a new folder, for example `mkdir projects`. The command `touch` creates a new empty file, and if the file already exists it simply updates its timestamp. You can give these commands a path such as `lab/notes.txt` to work inside another folder instead of the current one. Linux treats names as case sensitive, so `Notes.txt` and `notes.txt` are two different files. If you try to create a file inside a folder that does not exist yet, the command fails with an error, which is why you create the folder first.",
     task: 'Create a directory <code>lab</code> in your home folder, with a file <code>notes.txt</code> inside it.',
     hint: 'mkdir lab, then touch lab/notes.txt',
     check: v => v.node('~/lab/notes.txt'),
@@ -20,7 +20,7 @@ export const lessons = [
   {
     id: 'write-read',
     title: 'Write and read',
-    body: '<code>echo</code> prints text, and <code>&gt;</code> sends that output into a file instead of the screen. <code>cat</code> displays a file. Admins use this constantly for quick config edits and checking file contents.',
+    body: "Many tasks in Linux come down to getting text into a file or reading text out of one. The command `echo` simply prints whatever text you give it. The `&gt;` symbol is called a redirect, and it sends a command's output into a file instead of showing it on the screen. If the file already exists, a single `&gt;` replaces its contents, while `&gt;&gt;` adds to the end instead. The command `cat` displays the entire contents of a file, which makes it a quick way to check what you wrote. Administrators use this pattern all the time for small configuration changes and for saving the output of a command as a record. Because a single `&gt;` overwrites without warning, it is wise to check the file name before you press Enter.",
     task: 'Write a line of text into a new file called <code>notes.txt</code> in your home folder using <code>echo</code> and <code>&gt;</code>, then show it with <code>cat</code>.',
     hint: 'echo "my first note" > ~/notes.txt   then   cat ~/notes.txt',
     check: v => v.node('~/notes.txt')?.d.trim() && v.ran(/^cat\s/),
@@ -28,7 +28,7 @@ export const lessons = [
   {
     id: 'permissions',
     title: 'Permissions',
-    body: '<code>ls -l</code> shows who can read (r), write (w), and execute (x) each file. <code>chmod 600 file</code> makes a file readable and writable by its owner only, which is the right setting for secrets such as keys and passwords.',
+    body: "Linux is a multi-user system, so every file has an owner and a set of rules about who may use it. The command `ls -l` shows these rules as a string such as `-rw-r--r--`. After the first character, which marks a file or a directory, the string has three groups of three letters. These groups describe what the owner, the group of the owner, and everyone else may do. In each group, `r` means read, `w` means write, and `x` means execute. The `chmod` command changes these rules, and it accepts numbers where read is 4, write is 2, and execute is 1, added together. So `chmod 600` gives the owner read and write access (4 plus 2) and gives everyone else nothing. Files that hold secrets, such as passwords and private keys, should always be locked down this way.",
     task: 'Lock down <code>secret.txt</code> in your home folder with <code>chmod 600</code>, then confirm the change with <code>ls -l</code>.',
     hint: 'chmod 600 ~/secret.txt   then   ls -l ~',
     check: v => v.node('~/secret.txt')?.m === '600' && v.ran(/^ls\s.*-\w*l/),
@@ -36,7 +36,7 @@ export const lessons = [
   {
     id: 'net-basics',
     title: 'Network basics',
-    body: 'Every connection depends on three things: your <b>address</b> (<code>ip a</code>), your <b>gateway</b>, the router that leads out (<code>ip route</code>, look for the line starting with <code>default via</code>), and a <b>DNS server</b> that turns names into addresses (<code>cat /etc/resolv.conf</code>). When something breaks, one of these three is usually the culprit.',
+    body: "Every network connection depends on three things working together. The first is your **address**, which identifies your machine on the network, and you can see it with `ip a`. The second is your **gateway**, the router that leads out to other networks and to the internet. You find it with `ip route`, in the line that begins with `default via`. The third is a **DNS server**, which translates names like example.com into numeric addresses, and the server your machine uses is stored in `/etc/resolv.conf`. If any one of the three is missing or wrong, some part of your connectivity will fail. For that reason, a remote administrator checks all three first when a server cannot reach something. Learning to read this output quickly is one of the most valuable networking skills you can build.",
     task: 'Run <code>ip a</code>, <code>ip route</code>, and <code>cat /etc/resolv.conf</code>. Note the gateway address.',
     hint: 'The gateway is the address after "default via".',
     check: v => v.ran(/^ip\s+a/) && v.ran(/^ip\s+r/) && v.ran(/^cat\s+\/etc\/resolv\.conf/),
@@ -44,7 +44,7 @@ export const lessons = [
   {
     id: 'ping-layers',
     title: 'Ping, layer by layer',
-    body: 'Ping the closest thing first and work outward. If the <b>gateway</b> answers, your local link is fine. If a public <b>IP</b> answers, routing works. If a <b>name</b> answers, DNS works too. The first step that fails tells you where the fault is.',
+    body: "The command `ping` sends a small test message to another machine and reports whether it answers and how long the reply takes. Good troubleshooting means testing in layers, starting with the closest target and working outward. First ping your **gateway**, because if it does not answer, the problem is on your local link. Next ping a public **IP address** such as `8.8.8.8`, which tests whether traffic can leave your network without needing DNS. Finally ping a **name** such as `example.com`, which also tests whether DNS can turn that name into an address. The first test that fails tells you which layer to investigate. For example, if the IP address answers but the name does not, DNS is the likely culprit. The option `-c 2` limits ping to two attempts, since on Linux it otherwise keeps going until you stop it.",
     task: 'Ping the gateway (<code>ping -c 2 192.168.1.1</code>), then <code>8.8.8.8</code>, then <code>example.com</code>.',
     hint: 'Three separate ping commands, closest first.',
     check: v => v.ran(/^ping\s.*192\.168\.1\.1/) && v.ran(/^ping\s.*8\.8\.8\.8/) && v.ran(/^ping\s.*example\.com/),
@@ -52,7 +52,7 @@ export const lessons = [
   {
     id: 'dns',
     title: 'DNS lookups',
-    body: '<code>nslookup name</code> asks the DNS server for a name\u2019s address, which tests DNS without involving ping. Before asking DNS, the system checks <code>/etc/hosts</code>, a local list of names you can define yourself.',
+    body: "Computers connect to numeric addresses, but people prefer names, and DNS is the system that translates between them. The command `nslookup` asks a DNS server for the address of a name, which lets you test DNS directly without involving ping. The server it asks is the one listed in `/etc/resolv.conf`. Before the system asks DNS at all, it checks a local file called `/etc/hosts`, which holds name-to-address pairs that you can define yourself. This is useful for testing, and it also means a wrong entry in that file can override what DNS says. When a name will not resolve but its IP address works, the fault is almost always in one of these two places. Knowing both of them lets you narrow down name problems in seconds.",
     task: 'Run <code>nslookup example.com</code>, then read <code>/etc/hosts</code> with <code>cat</code>.',
     hint: 'nslookup example.com   then   cat /etc/hosts',
     check: v => v.ran(/^nslookup\s+example\.com/) && v.ran(/^cat\s+\/etc\/hosts/),
@@ -60,7 +60,7 @@ export const lessons = [
   {
     id: 'services',
     title: 'Services and ports',
-    body: 'A service is a program that runs in the background, and a <b>port</b> is the numbered door it listens on (SSH uses 22, web servers use 80). <code>systemctl status|start|stop|restart NAME</code> controls services, <code>ss -tuln</code> lists open ports, and <code>nc -zv localhost PORT</code> tests one. Commands that change the system usually need <code>sudo</code>.',
+    body: "A **service** is a program that runs in the background and waits for requests, such as a web server or an SSH server. Each service listens on a **port**, which is a numbered entry point on the machine: SSH uses port 22 and web servers usually use port 80. The command `systemctl` controls services, with actions such as `status`, `start`, `stop`, and `restart`. For example, `systemctl status ssh` shows whether the SSH service is running. The command `ss -tuln` lists every port the machine is listening on, so you can confirm that a service really is waiting for connections. The command `nc -zv localhost 22` tests whether a specific port accepts a connection. Commands that change the system usually need administrator rights, so you put `sudo` in front of them. A service that is stopped, or listening on the wrong port, is one of the most common causes of an outage.",
     task: 'Stop the web server with <code>sudo systemctl stop nginx</code>, confirm port 80 disappeared with <code>ss -tuln</code>, then start it again.',
     hint: 'sudo systemctl stop nginx, ss -tuln, sudo systemctl start nginx',
     check: v => v.sys.svc.nginx && v.ran(/^(sudo\s+)?systemctl\s+stop\s+nginx/) && v.ran(/^ss\s/) && v.ran(/^(sudo\s+)?systemctl\s+start\s+nginx/),
@@ -68,7 +68,7 @@ export const lessons = [
   {
     id: 'firewall',
     title: 'Firewall basics',
-    body: 'A firewall decides which ports outsiders may use. A service can be running and listening and still be unreachable if the firewall blocks its port. <code>ufw status</code> lists the allowed ports and <code>sudo ufw allow 443</code> opens one (443 is HTTPS).',
+    body: "A firewall is a set of rules that decides which network traffic is allowed into a machine. Even when a service is running and listening on its port, the firewall can still block outside users from reaching it. This is a common source of confusion, because everything looks healthy on the server itself while users still cannot connect. On many Linux systems the tool for managing these rules is `ufw`, which stands for uncomplicated firewall. The command `ufw status` lists the ports that are currently allowed. To open a port you use `sudo ufw allow` followed by the port number, for example `sudo ufw allow 443` for secure web traffic. Only open the ports you actually need, because every open port is a possible way in for an attacker.",
     task: 'Check the rules with <code>ufw status</code>, open port 443, then check again.',
     hint: 'ufw status, sudo ufw allow 443, ufw status',
     check: v => v.sys.fw.includes('443/tcp') && v.ran(/^(sudo\s+)?ufw\s+status/),
@@ -76,7 +76,7 @@ export const lessons = [
   {
     id: 'logs',
     title: 'Reading logs',
-    body: 'Logs live in <code>/var/log</code>. <code>tail</code> shows the end of a file and <code>grep</code> prints only the lines that contain a word. Searching logs is how you spot problems such as repeated failed logins.',
+    body: "When something goes wrong on a server, the logs usually explain why. Linux keeps most of them as plain text files in the `/var/log` directory. The file `syslog` records general system events, and `auth.log` records logins and authentication attempts. Because log files can be very long, you rarely read them from top to bottom. The command `tail` shows only the last lines of a file, which are the newest entries. The command `grep` prints only the lines that contain a word you choose, such as `Failed`. Combining these skills lets you spot problems like repeated failed logins from the same address, which can be a sign that someone is trying to break in.",
     task: 'Find every failed login attempt by searching <code>/var/log/auth.log</code> for the word <code>Failed</code> with <code>grep</code>.',
     hint: 'grep Failed /var/log/auth.log',
     check: v => v.ran(/^grep\s+Failed\s+\S*auth\.log/),
