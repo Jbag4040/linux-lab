@@ -4,6 +4,7 @@ import { scenarios } from './scenarios.js';
 import { createShell } from './shell.js';
 import { createTerminal } from './terminal.js';
 import { LANGS, ui, tr } from './i18n.js';
+import { trb, trh } from './i18n-body.js';
 
 const items = [...lessons, ...scenarios];
 const $ = id => document.getElementById(id);
@@ -36,11 +37,11 @@ function select(i) {
 }
 
 function render() {
-  const it = items[current], u = ui(lang), md = s => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  const it = items[current], u = ui(lang), md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'), tb = trb(it.id, lang), th = trh(it.id, lang);
   const title = x => tr(x.id, 'title', lang) ?? x.title, task = tr(it.id, 'task', lang);
   $('progress').textContent = u.progress(done.size, items.length);
   $('langl').textContent = u.lang;
-  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${it.hint}</small></p></details>${u.note ? `<p><small><i>${u.note}</i></small></p>` : ''}${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
+  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${tb ? md(tb) : it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${u.note ? `<p><small><i>${u.note}</i></small></p>` : ''}${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);
