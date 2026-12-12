@@ -2,6 +2,7 @@
 // To add a command, add one function to `commands` (it receives an args array and returns output text).
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', m = '644') => ({ t: 'f', d, m });
+import { createNet } from './netsim.js';
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
 
 const AUTH_LOG = [
@@ -15,14 +16,16 @@ const AUTH_LOG = [
 export function createShell() {
   let root, cwd, hist;
 
-  function reset() {
+  function reset(setup) {
     root = dir({
       home: dir({ student: dir({ 'readme.txt': file('Welcome to the lab.\n'), 'secret.txt': file('api-key=abc123\n') }) }),
       var: dir({ log: dir({ syslog: file('Dec 11 08:00:01 netlab01 systemd: Started OpenBSD Secure Shell server.\n'), 'auth.log': file(AUTH_LOG) }) }),
-      etc: dir({ hostname: file('netlab01\n'), hosts: file('127.0.0.1 localhost\n') }),
+      etc: dir({ hostname: file('netlab01\n'), hosts: file('127.0.0.1 localhost\n192.168.1.1 gateway\n'), 'resolv.conf': file('nameserver 192.168.1.1\n'), nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }) }),
     });
     cwd = '/home/student';
     hist = [];
+    net.reset();
+    setup?.({ sys: net.sys, write });
   }
 
   const abs = p => {
@@ -42,7 +45,7 @@ export function createShell() {
     hostname: () => 'netlab01',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => 'Commands: pwd ls cd mkdir touch cat echo rm chmod grep tail whoami hostname ip ping ss systemctl clear help\nUse > to send output into a file, for example: echo hi > file.txt',
+    help: () => 'Commands: pwd ls cd mkdir touch cat echo rm chmod grep tail sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\nUse > to send output into a file, for example: echo hi > file.txt',
 
     ls(a) {
       const flags = a.filter(x => x[0] === '-').join(''), paths = a.filter(x => x[0] !== '-');
@@ -99,30 +102,13 @@ export function createShell() {
       const n = f && node(abs(f));
       return !n || n.t !== 'f' ? `tail: cannot open '${f || ''}' for reading: No such file or directory` : lines(n).slice(-count).join('\n');
     },
-    ip: a => /^a(ddr)?/.test(a[0] || '')
-      ? '1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet 192.168.1.50/24 brd 192.168.1.255 scope global eth0'
-      : 'Try: ip a',
-    ping(a) {
-      let count = 4, host;
-      for (let i = 0; i < a.length; i++) { if (a[i] === '-c') count = Math.min(+a[++i] || 4, 10); else if (a[i][0] !== '-') host = a[i]; }
-      if (!host) return 'ping: usage error: Destination address required';
-      let out = `PING ${host} 56 bytes of data.\n`;
-      for (let i = 1; i <= count; i++) out += `64 bytes from ${host}: icmp_seq=${i} ttl=117 time=${(11 + i * 0.7).toFixed(1)} ms\n`;
-      return out + `--- ${host} ping statistics ---\n${count} packets transmitted, ${count} received, 0% packet loss`;
-    },
-    ss: () => 'Netid State  Local Address:Port\ntcp   LISTEN 0.0.0.0:22\nudp   UNCONN 127.0.0.53:53',
-    systemctl(a) {
-      if (a[0] !== 'status' || !a[1]) return 'Try: systemctl status ssh';
-      return a[1].replace('.service', '') === 'ssh'
-        ? '● ssh.service - OpenBSD Secure Shell server\n     Active: active (running) since Fri 2026-12-11 08:00:01\n   Main PID: 612 (sshd)'
-        : `Unit ${a[1]}.service could not be found.`;
-    },
   };
 
   function run(line) {
     hist.push(line);
     const t = (line.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(x => x.replace(/^["']|["']$/g, ''));
-    if (!t.length) return '';
+    if (t[0] === 'sudo') t.shift();
+    if (!t.length) return 'usage: sudo COMMAND';
     const i = t.findIndex(x => x === '>' || x === '>>');
     const out = (commands[t[0]] || (() => `${t[0]}: command not found`))(t.slice(1, i < 0 ? undefined : i));
     if (i < 0) return out || '';
@@ -134,7 +120,11 @@ export function createShell() {
     return '';
   }
 
+  const read = p => { const n = node(abs(p)); return n && n.t === 'f' ? n.d : null; };
+  const write = (p, d) => { const [par, name] = parentOf(p); if (par?.t === 'd' && name) par.c[name] = file(d); };
+  const net = createNet({ read, write });
+  Object.assign(commands, net.commands);
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, view: { get cwd() { return cwd; }, node: p => node(abs(p)), ran: re => hist.some(c => re.test(c)) } };
+  return { run, reset, view: { get cwd() { return cwd; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
 }
