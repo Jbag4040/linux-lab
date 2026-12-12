@@ -3,6 +3,7 @@ import { lessons } from './lessons.js';
 import { scenarios } from './scenarios.js';
 import { createShell } from './shell.js';
 import { createTerminal } from './terminal.js';
+import { LANGS, ui, tr } from './i18n.js';
 
 const items = [...lessons, ...scenarios];
 const $ = id => document.getElementById(id);
@@ -10,6 +11,9 @@ const KEY = 'linuxlab-progress';
 let done = new Set(), current = 0;
 try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* storage unavailable: progress will not persist */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ignore */ } };
+
+let lang = 'en';
+try { lang = localStorage.getItem('linuxlab-lang') || (LANGS.map(l => l[0]).find(c => navigator.language?.startsWith(c)) ?? 'en'); } catch { /* keep English */ }
 
 const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
@@ -25,19 +29,21 @@ function select(i) {
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
-    term.print(it.setup ? 'You are logged in to a server that has a problem. Investigate with the terminal.' : 'Lab reset.');
+    term.print(it.setup ? ui(lang).broken : ui(lang).reset);
     term.prompt();
   }
   render();
 }
 
 function render() {
-  const it = items[current];
-  $('progress').textContent = `${done.size} of ${items.length} complete`;
-  $('lesson').innerHTML = `<h2>${it.title}</h2><p>${it.body}</p><div class="task"><b>Task:</b> ${it.task}</div><details><summary>Hint</summary><p><small>${it.hint}</small></p></details>${done.has(it.id) ? '<p><b>Complete.</b></p>' : ''}`;
+  const it = items[current], u = ui(lang), md = s => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  const title = x => tr(x.id, 'title', lang) ?? x.title, task = tr(it.id, 'task', lang);
+  $('progress').textContent = u.progress(done.size, items.length);
+  $('langl').textContent = u.lang;
+  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${it.hint}</small></p></details>${u.note ? `<p><small><i>${u.note}</i></small></p>` : ''}${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
-    b.textContent = x.title;
+    b.textContent = title(x);
     if (i === current) b.setAttribute('aria-current', 'step');
     if (done.has(x.id)) b.className = 'done';
     b.onclick = () => select(i);
@@ -45,5 +51,10 @@ function render() {
   }));
 }
 
-term.print('Welcome to Linux Lab. Type a command to begin.');
+$('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
+$('lang').value = lang;
+document.documentElement.lang = lang;
+$('lang').onchange = e => { lang = e.target.value; document.documentElement.lang = lang; try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ } render(); };
+
+term.print(ui(lang).welcome);
 render();
