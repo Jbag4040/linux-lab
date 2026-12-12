@@ -1,3 +1,4 @@
+import { CLEAR } from './shell.js';
 // Terminal UI: renders output, reads input, keeps command history (arrow up and down).
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
@@ -10,7 +11,7 @@ export function createTerminal({ out, input, promptEl, shell, onCommand }) {
     else if (e.key === 'Enter') {
       const line = input.value.trim(); input.value = '';
       print(`${promptEl.textContent} ${line}`);
-      if (line) { cmds.push(line); pos = cmds.length; const r = shell.run(line); if (r) print(r); }
+      if (line) { cmds.push(line); pos = cmds.length; const r = shell.run(line); if (r === CLEAR) out.textContent = ''; else if (r) print(r); }
       prompt(); onCommand();
     }
   });
