@@ -3,7 +3,7 @@ import { CLEAR } from './shell.js';
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
   const print = s => { out.appendChild(document.createTextNode(s + '\n')); out.scrollTop = out.scrollHeight; };
-  const prompt = () => { promptEl.textContent = `student@netlab01:${shell.view.cwd.replace('/home/student', '~')}$`; };
+  const prompt = () => { promptEl.textContent = `${shell.view.user}@net-lab:${shell.view.cwd.replace(shell.view.home, '~')}$`; };
 
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowUp') { if (pos > 0) input.value = cmds[--pos]; e.preventDefault(); }

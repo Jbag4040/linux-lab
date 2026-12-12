@@ -1,20 +1,24 @@
-// Wires lessons, scenarios, shell, terminal, and saved progress together.
+// Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
 import { lessons } from './lessons.js';
 import { scenarios } from './scenarios.js';
 import { createShell } from './shell.js';
 import { createTerminal } from './terminal.js';
 import { LANGS, ui, tr } from './i18n.js';
 import { trb, trh } from './i18n-body.js';
+import { m, setLang } from './messages.js';
 
 const items = [...lessons, ...scenarios];
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress';
-let done = new Set(), current = 0;
-try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* storage unavailable: progress will not persist */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ignore */ } };
-
+let done = new Set(), current = 0, user = '';
 let lang = 'en';
-try { lang = localStorage.getItem('linuxlab-lang') || (LANGS.map(l => l[0]).find(c => navigator.language?.startsWith(c)) ?? 'en'); } catch { /* keep English */ }
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* progress will not persist */ }
+try {
+  lang = localStorage.getItem('linuxlab-lang') || (LANGS.map(l => l[0]).find(c => navigator.language?.startsWith(c)) ?? 'en');
+  user = localStorage.getItem('linuxlab-user') || '';
+} catch { /* defaults */ }
+setLang(lang);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ignore */ } };
 
 const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
@@ -36,26 +40,61 @@ function select(i) {
   render();
 }
 
+function labels() {
+  $('langl').textContent = ui(lang).lang;
+  $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
+  $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
+}
+
 function render() {
-  const it = items[current], u = ui(lang), md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'), tb = trb(it.id, lang), th = trh(it.id, lang);
-  const title = x => tr(x.id, 'title', lang) ?? x.title, task = tr(it.id, 'task', lang);
+  const it = items[current], u = ui(lang), md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const tb = trb(it.id, lang), th = trh(it.id, lang), task = tr(it.id, 'task', lang);
+  const title = x => tr(x.id, 'title', lang) ?? x.title;
   $('progress').textContent = u.progress(done.size, items.length);
-  $('langl').textContent = u.lang;
-  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${tb ? md(tb) : it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${u.note ? `<p><small><i>${u.note}</i></small></p>` : ''}${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
+  labels();
+  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${tb ? md(tb) : it.body}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);
+    b.className = [done.has(x.id) ? 'done' : '', x.setup ? 'sc' : ''].join(' ').trim();
     if (i === current) b.setAttribute('aria-current', 'step');
-    if (done.has(x.id)) b.className = 'done';
     b.onclick = () => select(i);
     return b;
   }));
 }
 
+function start(name) {
+  user = name;
+  try { localStorage.setItem('linuxlab-user', name); } catch { /* ignore */ }
+  shell.setUser(name);
+  shell.reset(items[current].setup);
+  term.clear();
+  term.print(ui(lang).welcome);
+  term.prompt();
+  $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false;
+  render();
+  $('in').focus();
+}
+
+function submit() {
+  const name = $('user').value.trim().toLowerCase();
+  if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = m('userBad'); return; }
+  $('err').textContent = '';
+  start(name);
+}
+
+$('go').onclick = submit;
+$('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
+$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('user').focus(); };
+
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
 document.documentElement.lang = lang;
-$('lang').onchange = e => { lang = e.target.value; document.documentElement.lang = lang; try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ } render(); };
+$('lang').onchange = e => {
+  lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
+  try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
+  $('err').textContent = ''; render();
+};
 
-term.print(ui(lang).welcome);
+$('user').value = user;
 render();
