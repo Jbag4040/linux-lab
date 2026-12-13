@@ -15,52 +15,52 @@ import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.
 
 export const chapters = [
   {
-    id: 'basics',
+    id: 'basics', icon: '💻',
     title: { en: 'Basics', es: 'Fundamentos', de: 'Grundlagen', la: 'Elementa', th: 'พื้นฐาน', ja: '基礎', zh: '基础' },
     items: [...lessons, ...scenarios, exam1],
   },
   {
-    id: 'files-text',
+    id: 'files-text', icon: '📄',
     title: { en: 'Files and Text', es: 'Archivos y texto', de: 'Dateien und Text', la: 'Tabulae et textus', th: 'ไฟล์และข้อความ', ja: 'ファイルとテキスト', zh: '文件与文本' },
     items: [...lessons2, ...scenarios2, exam2],
   },
   {
-    id: 'users-perms',
+    id: 'users-perms', icon: '👤',
     title: { en: 'Users and Permissions', es: 'Usuarios y permisos', de: 'Benutzer und Rechte', la: 'Usores et permissiones', th: 'ผู้ใช้และสิทธิ์การเข้าถึง', ja: 'ユーザーと権限', zh: '用户与权限' },
     items: [...lessons3, ...scenarios3, exam3],
   },
   {
-    id: 'processes',
+    id: 'processes', icon: '⚙️',
     title: { en: 'Processes and Resources', es: 'Procesos y recursos', de: 'Prozesse und Ressourcen', la: 'Processus et opes', th: 'โพรเซสและทรัพยากร', ja: 'プロセスとリソース', zh: '进程与资源' },
     items: [...lessons4, ...scenarios4, exam4],
   },
   {
-    id: 'midterm', requires: 'exam-4',
+    id: 'midterm', requires: 'exam-4', icon: '📝',
     title: { en: 'Midterm Exam', es: 'Examen parcial', de: 'Zwischenprüfung', la: 'Examen medium', th: 'สอบกลางภาค', ja: '中間試験', zh: '期中考试' },
     items: [midterm],
   },
   {
-    id: 'remote',
+    id: 'remote', icon: '🌐',
     title: { en: 'Remote Access and Packages', es: 'Acceso remoto y paquetes', de: 'Fernzugriff und Pakete', la: 'Accessus remotus et fasciculi', th: 'การเข้าถึงระยะไกลและแพ็กเกจ', ja: 'リモートアクセスとパッケージ', zh: '远程访问与软件包' },
     items: [...lessons5, ...scenarios5, exam5],
   },
   {
-    id: 'netadv',
+    id: 'netadv', icon: '📡',
     title: { en: 'Advanced Networking', es: 'Redes avanzadas', de: 'Fortgeschrittene Netzwerke', la: 'Retia provectiora', th: 'เครือข่ายขั้นสูง', ja: '高度なネットワーク', zh: '高级网络' },
     items: [...lessons6, ...scenarios6, exam6],
   },
   {
-    id: 'scripting',
+    id: 'scripting', icon: '📜',
     title: { en: 'Shell Scripting', es: 'Scripts de shell', de: 'Shell-Skripte', la: 'Scripta testae', th: 'การเขียนเชลล์สคริปต์', ja: 'シェルスクリプト', zh: 'Shell 脚本' },
     items: [...lessons7, ...scenarios7, exam7],
   },
   {
-    id: 'troubleshoot',
+    id: 'troubleshoot', icon: '🛠️',
     title: { en: 'Troubleshooting and Capstone', es: 'Solución de problemas y proyecto final', de: 'Fehlersuche und Abschlussprojekt', la: 'Inquisitio errorum et opus finale', th: 'การแก้ไขปัญหาและโปรเจกต์สรุป', ja: 'トラブルシューティングと総合演習', zh: '故障排查与综合实战' },
     items: [...lessons8, ...scenarios8, exam8],
   },
   {
-    id: 'final', requires: 'exam-8',
+    id: 'final', requires: 'exam-8', icon: '🏁',
     title: { en: 'Final Exam and Scenarios', es: 'Examen final y escenarios', de: 'Abschlussprüfung und Szenarien', la: 'Examen finale et casus', th: 'สอบปลายภาคและสถานการณ์', ja: '期末試験とシナリオ', zh: '期末考试与场景' },
     items: [finalExam, ...scenarios9],
   },

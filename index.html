@@ -4,14 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
-  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/styles.css?v=14">
 </head>
 <body>
   <header class="top">
-    <h1>Linux Lab</h1>
+    <div class="brand">
+      <h1>Linux Lab</h1>
+      <p class="tagline" id="tagline"></p>
+    </div>
     <div class="meta">
       <span id="langl" role="img" class="globe">🌍</span><select id="lang"></select>
-      <span id="progress" aria-live="polite"></span>
+      <span class="progwrap"><span id="progress" aria-live="polite"></span><span class="bar" aria-hidden="true"><i id="progressfill"></i></span></span>
       <button id="chg" hidden></button>
     </div>
   </header>
@@ -28,6 +32,7 @@
     <main class="grid">
       <section id="lesson" class="panel"></section>
       <section class="term" aria-label="Practice terminal">
+        <div class="termbar" aria-hidden="true"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span class="termtitle">bash — net-lab</span></div>
         <div id="out" role="log"></div>
         <label class="line"><span id="prompt"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       </section>

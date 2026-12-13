@@ -1,15 +1,15 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js';
-import { createShell } from './shell.js';
-import { createTerminal } from './terminal.js';
-import { LANGS, ui, tr } from './i18n.js';
-import { trb, trh, trx } from './i18n-body.js';
-import { m, setLang } from './messages.js';
-import { STEPS } from './hintsteps.js';
-import { MCQ } from './i18n-mc.js';
-import { WHY } from './mcwhy.js';
-import { WHYT } from './i18n-mcwhy.js';
-import { VERSION } from './version.js';
+import { chapters } from './chapters.js?v=20261213214810';
+import { createShell } from './shell.js?v=20261213214810';
+import { createTerminal } from './terminal.js?v=20261213214810';
+import { LANGS, ui, tr } from './i18n.js?v=20261213214810';
+import { trb, trh, trx } from './i18n-body.js?v=20261213214810';
+import { m, setLang } from './messages.js?v=20261213214810';
+import { STEPS } from './hintsteps.js?v=20261213214810';
+import { MCQ } from './i18n-mc.js?v=20261213214810';
+import { WHY } from './mcwhy.js?v=20261213214810';
+import { WHYT } from './i18n-mcwhy.js?v=20261213214810';
+import { VERSION } from './version.js?v=20261213214810';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -17,6 +17,7 @@ let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
 let done = new Set(), current = 0, user = '', admin = false;
+const celebrated = new Set(); // chapter ids already celebrated this session, so the banner shows once per chapter
 const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
 let lang = 'en';
 try {
@@ -43,7 +44,19 @@ const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt
 function check() {
   const it = items[current];
   if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); } else if (it.tasks) render(); // checklist ticks update live
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
+}
+
+// A brief banner the first time every item in a chapter is done, once per chapter per session.
+function celebrate(c) {
+  if (celebrated.has(c.id) || !c.items.every(x => done.has(x.id))) return;
+  celebrated.add(c.id);
+  const el = document.createElement('div');
+  el.className = 'celebrate';
+  el.textContent = ui(lang).chapDone(c.title[lang] ?? c.title.en);
+  $('lesson').prepend(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); el.addEventListener('transitionend', () => el.remove(), { once: true }); }, 3200);
 }
 
 const allItems = () => chapters.flatMap(c => c.items);
@@ -77,6 +90,7 @@ function labels() {
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
+  $('tagline').textContent = ui(lang).tagline;
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -141,7 +155,9 @@ function render() {
   const it = items[current], u = ui(lang);
   const tb = trb(it.id, lang), task = tr(it.id, 'task', lang);
   const title = itemTitle;
-  $('progress').textContent = u.progress(items.filter(x => done.has(x.id)).length, items.length) + (admin ? ' · ' + u.adminMode : '');
+  const doneN = items.filter(x => done.has(x.id)).length;
+  $('progress').textContent = u.progress(doneN, items.length) + (admin ? ' · ' + u.adminMode : '');
+  $('progressfill').style.width = items.length ? `${Math.round(100 * doneN / items.length)}%` : '0%';
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
   const lock = lockedBy(chapter);
@@ -167,7 +183,8 @@ function render() {
     const d = document.createElement('details'), sm = document.createElement('summary'), locked = !!lockedBy(c);
     d.className = 'chap'; d.open = openCh.has(c.id);
     if (c === chapter) d.classList.add('cur');
-    sm.textContent = `${locked ? '🔒 ' : ''}${c.title[lang] ?? c.title.en}  ${c.items.filter(x => done.has(x.id)).length}/${c.items.length}`;
+    const chDoneN = c.items.filter(x => done.has(x.id)).length, chPct = c.items.length ? Math.round(100 * chDoneN / c.items.length) : 0;
+    sm.innerHTML = `<span class="chicon">${locked ? '🔒' : (c.icon ?? '')}</span><span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${c.items.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
     d.append(sm);
     d.addEventListener('toggle', () => { d.open ? openCh.add(c.id) : openCh.delete(c.id); });
     c.items.forEach((x, i) => {
@@ -193,8 +210,10 @@ function wireMc(it) {
   $('mcsubmit')?.addEventListener('click', () => {
     const c = it.questions.filter((q, i) => st.ans[i] === q.a).length, n = it.questions.length;
     st.result = { c, p: Math.round(100 * c / n) };
-    if (c >= need(it)) { done.add(it.id); save(); }
+    const passed = c >= need(it);
+    if (passed) { done.add(it.id); save(); }
     render();
+    if (passed) celebrate(chapter);
     $('lesson').scrollIntoView?.({ block: 'start' });
   });
   document.querySelectorAll('#lesson .wopen').forEach(b => b.addEventListener('click', () => go(chapters[+b.dataset.ch], +b.dataset.it)));

@@ -12,9 +12,9 @@ body{margin:0;padding:16px;max-width:1100px;margin-inline:auto;background:var(--
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
 .task{border-left:3px solid var(--accent);padding:4px 12px;margin:12px 0}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--muted) 18%,transparent);padding:1px 5px;border-radius:4px}
-.term{background:var(--term);color:var(--termfg);border-radius:8px;padding:12px;height:440px;display:flex;flex-direction:column;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}
-#out{flex:1;overflow-y:auto;white-space:pre-wrap}
-.line{display:flex;gap:8px;align-items:center;margin-top:8px}#prompt{color:#5fd38d;white-space:nowrap}
+.term{background:var(--term);color:var(--termfg);border-radius:8px;padding:0;height:440px;display:flex;flex-direction:column;overflow:hidden;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}
+#out{flex:1;overflow-y:auto;white-space:pre-wrap;padding:12px 12px 0}
+.line{display:flex;gap:8px;align-items:center;margin-top:8px;padding:0 12px 12px}#prompt{color:#5fd38d;white-space:nowrap}
 #in{flex:1;min-width:0;background:#131c2b;border:1px solid #6b7c93;border-radius:6px;padding:6px 10px;outline:0;color:#fff;caret-color:#5fd38d;font:inherit}
 #in:focus{border-color:#5fd38d;box-shadow:0 0 0 2px rgba(95,211,141,.35)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -79,3 +79,45 @@ details.chap>button{box-sizing:border-box}
 .why{margin:8px 0 4px;padding:8px 10px;border-left:3px solid #d1242f;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:0 6px 6px 0;font-size:.92em}
 .why p{margin:6px 0}.why .wgood{border-top:1px dashed var(--line);padding-top:6px}
 .why .wopen{margin-left:6px}
+
+/* ===== Styling pass: type scale, branding, terminal chrome, progress bars, accents, depth ===== */
+:root{--accent2:#b5600f}
+@media (prefers-color-scheme:dark){:root{--accent2:#e3972e}}
+
+h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;margin:0}
+h2{font-size:1.3rem;font-weight:700;margin:0 0 .4em}
+h3{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 6px}
+
+.brand{display:flex;flex-direction:column;gap:2px}
+.tagline{margin:0;font-size:.92rem;color:var(--muted)}
+
+.progwrap{display:inline-flex;align-items:center;gap:8px}
+.bar{display:inline-block;width:88px;height:6px;border-radius:999px;background:var(--line);overflow:hidden;vertical-align:middle;flex:none}
+.bar i{display:block;height:100%;background:var(--accent2);border-radius:inherit;transition:width .35s ease}
+
+.panel{padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px -12px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:dark){.panel{box-shadow:0 1px 2px rgba(0,0,0,.35),0 10px 22px -14px rgba(0,0,0,.65)}}
+.task{margin:16px 0}
+main.grid{gap:20px}
+
+button{transition:background-color .15s ease,color .15s ease,border-color .15s ease,filter .15s ease,transform .08s ease}
+button:active:not(:disabled){transform:translateY(1px)}
+#nav button:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.login button:not(:disabled):hover,#chg:not(:disabled):hover,.pager button:not(:disabled):hover{filter:brightness(1.1)}
+.hints button:not(:disabled):hover,.mcbar button:not(:disabled):hover,#mcretry:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+.termbar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:color-mix(in srgb,var(--term) 80%,#fff 8%);border-bottom:1px solid rgba(255,255,255,.08);flex:none}
+.termbar .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.termbar .dot.r{background:#ff5f56}.termbar .dot.y{background:#ffbd2e}.termbar .dot.g{background:#27c93f}
+.termtitle{margin-left:8px;color:var(--termfg);opacity:.5;font-size:.8em}
+
+details.chap>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px}
+.chicon{flex:none;width:1.2em;text-align:center}
+.chtext{flex:1;min-width:0}
+.chcount{flex:none;color:var(--muted);font-weight:400;font-size:.8em}
+.chbar{flex:0 0 100%;width:auto;margin-left:1.1em}
+
+.celebrate{background:color-mix(in srgb,var(--accent2) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--accent2) 45%,var(--line));border-radius:8px;padding:10px 14px;margin:0 0 14px;font-weight:600;opacity:0;transform:translateY(-6px);transition:opacity .3s ease,transform .3s ease}
+.celebrate.show{opacity:1;transform:translateY(0)}
+
+@media (prefers-color-scheme:dark){:root{--term:#05080b}}
