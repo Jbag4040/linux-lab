@@ -288,27 +288,27 @@ export const T7 = {
  },
  "exam-7": {
   "es": [
-   "Examen: Scripts de shell",
+   "Cuestionario: Scripts de shell",
    ""
   ],
   "de": [
-   "Prüfung: Shell-Skripte",
+   "Quiz: Shell-Skripte",
    ""
   ],
   "la": [
-   "Examen: Scripta testae",
+   "Quaestiuncula: Scripta testae",
    ""
   ],
   "th": [
-   "ข้อสอบ: เชลล์สคริปต์",
+   "แบบทดสอบ: เชลล์สคริปต์",
    ""
   ],
   "ja": [
-   "試験：シェルスクリプト",
+   "クイズ：シェルスクリプト",
    ""
   ],
   "zh": [
-   "考试：Shell 脚本",
+   "测验：Shell 脚本",
    ""
   ]
  }
@@ -403,12 +403,12 @@ export const B7 = {
   "zh": "攻击者不停地猜密码，而每天早上手工封锁他们太浪费时间。文件 `/var/log/auth.log` 列出了每一次失败的登录以及来源地址。写一个脚本，找出登录失败三次或更多次的每个地址，并在防火墙里封锁每一个，但不去动失败次数更少的地址。用 sudo 运行它，因为防火墙规则需要 root 权限。要注意用命令生成地址列表，而不是手工输入，因为明天的日志里会有不同的地址，而脚本仍然必须正常工作。"
  },
  "exam-7": {
-  "es": "Este examen cubre todo el capítulo de Scripts de shell. No hay pistas y tú decides cómo escribir cada script. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
-  "de": "Diese Prüfung deckt alles aus dem Kapitel Shell-Skripte ab. Es gibt keine Hinweise, und du entscheidest selbst, wie du jedes Skript schreibst. Jede Aufgabe unten bekommt einen Haken, sobald das Terminal zu ihr passt. Erledige alle sechs Aufgaben, um zu bestehen.",
-  "la": "Hoc examen omnia ex capite de Scriptis testae continet. Indicia non sunt, et tu decernis quomodo quodque scriptum scribas. Quodque munus infra signum accipit simul ac terminale cum eo congruit. Perfice omnia sex munera ut transeas.",
-  "th": "ข้อสอบนี้ครอบคลุมทุกอย่างในบทเชลล์สคริปต์ ไม่มีคำใบ้ และคุณเป็นผู้เลือกวิธีเขียนแต่ละสคริปต์เอง แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงกับเงื่อนไข ทำให้ครบทั้งหกงานเพื่อสอบผ่าน",
-  "ja": "この試験は「シェルスクリプト」の章のすべてを扱います。ヒントはなく、各スクリプトをどう書くかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
-  "zh": "这场考试涵盖「Shell 脚本」一章的全部内容。没有提示，每个脚本怎么写由你自己决定。当终端状态满足条件时，下面的每项任务会打上勾。完成全部 6 项任务即为通过。"
+  "es": "Este cuestionario cubre todo el capítulo de Scripts de shell. No hay pistas y tú decides cómo escribir cada script. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
+  "de": "Dieses Quiz deckt alles aus dem Kapitel Shell-Skripte ab. Es gibt keine Hinweise, und du entscheidest selbst, wie du jedes Skript schreibst. Jede Aufgabe unten bekommt einen Haken, sobald das Terminal zu ihr passt. Erledige alle sechs Aufgaben, um zu bestehen.",
+  "la": "Haec quaestiuncula omnia ex capite de Scriptis testae continet. Indicia non sunt, et tu decernis quomodo quodque scriptum scribas. Quodque munus infra signum accipit simul ac terminale cum eo congruit. Perfice omnia sex munera ut transeas.",
+  "th": "แบบทดสอบนี้ครอบคลุมทุกอย่างในบทเชลล์สคริปต์ ไม่มีคำใบ้ และคุณเป็นผู้เลือกวิธีเขียนแต่ละสคริปต์เอง แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงกับเงื่อนไข ทำให้ครบทั้งหกงานเพื่อผ่านแบบทดสอบ",
+  "ja": "このクイズは「シェルスクリプト」の章のすべてを扱います。ヒントはなく、各スクリプトをどう書くかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
+  "zh": "这个测验涵盖「Shell 脚本」一章的全部内容。没有提示，每个脚本怎么写由你自己决定。当终端状态满足条件时，下面的每项任务会打上勾。完成全部 6 项任务即为通过。"
  }
 };
 export const H7 = {

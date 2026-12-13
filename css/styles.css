@@ -49,3 +49,17 @@ aside{align-self:start;position:sticky;top:12px}
 #chap{margin:0 0 8px;font-size:1rem;color:var(--muted)}
 #nav button:disabled{opacity:.45;cursor:not-allowed}
 #nav button:disabled::before{content:"🔒 "}
+.hints{margin:8px 0}
+.hints button,.mcbar button,#mcretry{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:8px;padding:5px 14px;cursor:pointer;font:inherit}
+.hints button:disabled{opacity:.5;cursor:default}
+.hints ol{margin:6px 0 0;padding-left:22px}
+.mcq{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:8px 12px}
+.mcq legend{font-weight:600;padding:0 6px}
+.mcq label{display:block;padding:4px 6px;border-radius:6px;cursor:pointer}
+.mcq label:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.mcq label.right{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.mcq label.wrong{background:color-mix(in srgb,#d1242f 18%,transparent)}
+.mcq .ok{color:var(--ok)}.mcq .bad{color:#d1242f}
+.mcbar{position:sticky;bottom:0;background:var(--panel);padding:8px 0;display:flex;gap:12px;align-items:center}
+.mcbar button,#mcretry{background:var(--accent);color:#fff}
+.mcres{margin:12px 0}

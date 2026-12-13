@@ -288,27 +288,27 @@ export const T8 = {
  },
  "exam-8": {
   "es": [
-   "Examen final: Rescata el servidor",
+   "Cuestionario integrador: Rescata el servidor",
    ""
   ],
   "de": [
-   "Abschlussprüfung: Rette den Server",
+   "Abschluss-Quiz: Rette den Server",
    ""
   ],
   "la": [
-   "Examen finale: Servitorem serva",
+   "Quaestiuncula summa: Servitorem serva",
    ""
   ],
   "th": [
-   "ข้อสอบสรุป: กู้เซิร์ฟเวอร์",
+   "แบบทดสอบสรุป: กู้เซิร์ฟเวอร์",
    ""
   ],
   "ja": [
-   "総合試験：サーバーを救え",
+   "総合クイズ：サーバーを救え",
    ""
   ],
   "zh": [
-   "综合考试：拯救服务器",
+   "综合测验：拯救服务器",
    ""
   ]
  }
@@ -403,12 +403,12 @@ export const B8 = {
   "zh": "部署脚本 `~/scripts/deploy.sh` 本应把报告复制到服务器 web01，但那里从来没有收到任何东西。这个脚本甚至不是可执行的，而且运行时，复制会被拒绝，因为服务器还不认识你。运用你学到的关于权限、脚本和安全登录的知识，修复整条链路。证明很简单：web01 上必须存在这个文件，并且内容与你本地的副本相同。"
  },
  "exam-8": {
-  "es": "Este examen final combina todo lo de los ocho capítulos. El servidor está roto de varias maneras a la vez, y no hay pistas. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella, y algunas tareas dependen de otras, así que busca un orden sensato. Completa las seis tareas para terminar el curso.",
-  "de": "Diese Abschlussprüfung kombiniert alles aus allen acht Kapiteln. Der Server ist gleichzeitig auf mehrere Arten kaputt, und es gibt keine Hinweise. Jede Aufgabe unten bekommt einen Haken, sobald das Terminal zu ihr passt, und manche Aufgaben hängen von anderen ab, finde also eine sinnvolle Reihenfolge. Erledige alle sechs Aufgaben, um den Kurs abzuschließen.",
-  "la": "Hoc examen finale omnia ex octo capitibus coniungit. Servitor pluribus modis simul fractus est, et indicia non sunt. Quodque munus infra signum accipit simul ac terminale cum eo congruit, et quaedam munera ab aliis pendent, itaque ordinem prudentem inveni. Perfice omnia sex munera ut cursum finias.",
-  "th": "ข้อสอบสุดท้ายนี้รวมทุกอย่างจากทั้งแปดบท เซิร์ฟเวอร์พังพร้อมกันหลายทาง และไม่มีคำใบ้ แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงกับเงื่อนไข และบางงานขึ้นอยู่กับงานอื่น จึงต้องหาลำดับที่เหมาะสม ทำให้ครบทั้งหกงานเพื่อจบหลักสูตร",
-  "ja": "この最終試験は 8 つの章すべての内容を組み合わせたものです。サーバーは同時にいくつもの点で壊れており、ヒントはありません。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付き、課題の中には他の課題に依存するものもあるので、順序を考えてください。6つの課題をすべて完了するとコース修了です。",
-  "zh": "这场最终考试综合了全部八章的内容。服务器同时在多个方面出了故障，而且没有提示。当终端状态满足条件时，下面的每项任务会打上勾，有些任务依赖于其他任务，所以要想出合理的顺序。完成全部 6 项任务即可结束本课程。"
+  "es": "Este cuestionario integrador combina todo lo de los ocho capítulos. El servidor está roto de varias maneras a la vez, y no hay pistas. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella, y algunas tareas dependen de otras, así que busca un orden sensato. Completa las seis tareas para terminar el capítulo.",
+  "de": "Dieses Abschluss-Quiz kombiniert alles aus allen acht Kapiteln. Der Server ist gleichzeitig auf mehrere Arten kaputt, und es gibt keine Hinweise. Jede Aufgabe unten bekommt einen Haken, sobald das Terminal zu ihr passt, und manche Aufgaben hängen von anderen ab, finde also eine sinnvolle Reihenfolge. Erledige alle sechs Aufgaben, um das Kapitel abzuschließen.",
+  "la": "Haec quaestiuncula summa omnia ex octo capitibus coniungit. Servitor pluribus modis simul fractus est, et indicia non sunt. Quodque munus infra signum accipit simul ac terminale cum eo congruit, et quaedam munera ab aliis pendent, itaque ordinem prudentem inveni. Perfice omnia sex munera ut caput finias.",
+  "th": "แบบทดสอบสรุปนี้รวมทุกอย่างจากทั้งแปดบท เซิร์ฟเวอร์พังพร้อมกันหลายทาง และไม่มีคำใบ้ แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงกับเงื่อนไข และบางงานขึ้นอยู่กับงานอื่น จึงต้องหาลำดับที่เหมาะสม ทำให้ครบทั้งหกงานเพื่อจบบทนี้",
+  "ja": "この総合クイズは 8 つの章すべての内容を組み合わせたものです。サーバーは同時にいくつもの点で壊れており、ヒントはありません。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付き、課題の中には他の課題に依存するものもあるので、順序を考えてください。6つの課題をすべて完了するとこの章の修了です。",
+  "zh": "这个综合测验汇集了全部八章的内容。服务器同时在多个方面出了故障，而且没有提示。当终端状态满足条件时，下面的每项任务会打上勾，有些任务依赖于其他任务，所以要想出合理的顺序。完成全部 6 项任务即可完成本章。"
  }
 };
 export const H8 = {

@@ -134,9 +134,10 @@ import { B5, H5, X5 } from './i18n-ch5.js';
 import { B6, H6, X6 } from './i18n-ch6.js';
 import { B7, H7, X7 } from './i18n-ch7.js';
 import { B8, H8, X8 } from './i18n-ch8.js';
-Object.assign(B, B4, B5, B6, B7, B8);
-Object.assign(H, H2, H3, H4, H5, H6, H7, H8);
+import { B9, H9, X9 } from './i18n-ch9.js';
+Object.assign(B, B4, B5, B6, B7, B8, B9);
+Object.assign(H, H2, H3, H4, H5, H6, H7, H8, H9);
 
 export const trb = (id, l) => B[id]?.[l] ?? null;
 export const trh = (id, l) => H[id]?.[l] ?? null;
-export const trx = (id, l) => (X[id] ?? X4[id] ?? X5[id] ?? X6[id] ?? X7[id] ?? X8[id])?.[l] ?? null;
+export const trx = (id, l) => (X[id] ?? X4[id] ?? X5[id] ?? X6[id] ?? X7[id] ?? X8[id] ?? X9[id])?.[l] ?? null;

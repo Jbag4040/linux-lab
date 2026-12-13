@@ -5,11 +5,14 @@ import { createTerminal } from './terminal.js';
 import { LANGS, ui, tr } from './i18n.js';
 import { trb, trh, trx } from './i18n-body.js';
 import { m, setLang } from './messages.js';
+import { STEPS } from './hintsteps.js';
+import { MCQ } from './i18n-mc.js';
 
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress';
-let done = new Set(), current = 0, user = '';
+let done = new Set(), current = 0, user = '', admin = false;
+const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
 let lang = 'en';
 try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* progress will not persist */ }
 try {
@@ -26,11 +29,16 @@ const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt
 
 function check() {
   const it = items[current];
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); } else if (it.exam) render(); // exam ticks update live
+  if (it.mc) return;
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); } else if (it.tasks) render(); // checklist ticks update live
 }
 
+const allItems = () => chapters.flatMap(c => c.items);
+const itemTitle = x => tr(x.id, 'title', lang) ?? x.title;
+// A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
+const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
-const unlocked = i => i === 0 || done.has(items[i].id) || done.has(items[i - 1].id);
+const unlocked = i => admin || (!lockedBy(chapter) && (i === 0 || done.has(items[i].id) || done.has(items[i - 1].id)));
 
 function select(i) {
   if (!items[i] || !unlocked(i)) return;
@@ -48,33 +56,90 @@ function select(i) {
 function labels() {
   $('cl').textContent = m('chapterLabel');
   const sel = $('chapter'), cur = sel.value || chapter.id;
-  sel.replaceChildren(...chapters.map(c => Object.assign(document.createElement('option'), { value: c.id, textContent: c.title[lang] ?? c.title.en })));
+  sel.replaceChildren(...chapters.map(c => Object.assign(document.createElement('option'), { value: c.id, textContent: (lockedBy(c) ? '🔒 ' : '') + (c.title[lang] ?? c.title.en) })));
   sel.value = cur;
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
 }
 
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const need = it => Math.ceil(it.questions.length * it.pass / 100);
+
+function newAttempt(it) {
+  const order = shuffle(it.questions.map((_, i) => i));
+  return { order, perm: Object.fromEntries(order.map(i => [i, shuffle(it.questions[i].o.map((_, k) => k))])), ans: {}, result: null };
+}
+
+// Text of one question in the chosen language. Neutral questions (commands as options) only translate the stem.
+function qText(q) {
+  const t = MCQ[lang]?.[q.id];
+  return { s: t?.s ?? q.s, o: t?.o ?? q.o };
+}
+
+function mcHtml(it, u) {
+  const st = mcState[it.id] ??= newAttempt(it), n = it.questions.length, passed = done.has(it.id);
+  const head = `<p><small>${u.mcNeed(need(it), n, it.pass)}</small></p>`;
+  const qs = st.order.map((qi, pos) => {
+    const q = it.questions[qi], tx = qText(q), picked = st.ans[qi];
+    const opts = st.perm[qi].map(k => {
+      const mark = st.result ? (k === q.a ? ' class="right"' : k === picked ? ' class="wrong"' : '') : '';
+      return `<label${mark}><input type="radio" name="q${qi}" value="${k}" ${picked === k ? 'checked' : ''} ${st.result ? 'disabled' : ''}> ${md(tx.o[k])}</label>`;
+    }).join('');
+    const verdict = st.result ? ` <span class="${picked === q.a ? 'ok' : 'bad'}">${picked === q.a ? '✓ ' + u.mcRight : '✗ ' + u.mcWrong}</span>` : '';
+    return `<fieldset class="mcq"><legend>${u.mcQ(pos + 1, n)}${verdict}</legend><p>${md(tx.s)}</p>${opts}</fieldset>`;
+  }).join('');
+  const answered = Object.keys(st.ans).length;
+  if (st.result) {
+    const { c, p } = st.result, ok = c >= need(it);
+    return `${head}<div class="task mcres"><b>${u.mcScore(c, n, p)}</b> ${ok ? u.mcPassed : u.mcFailed(need(it), n)}</div>${ok ? '' : `<button id="mcretry">${u.mcRetry}</button>`}${qs}${passed ? '' : ''}`;
+  }
+  return `${head}${qs}<div class="mcbar"><span id="mcn">${u.mcAnswered(answered, n)}</span> <button id="mcsubmit">${u.mcSubmit}</button></div>`;
+}
+
+function hintsHtml(it, u) {
+  const n = hintLevel[it.id] ?? 0, th = trh(it.id, lang);
+  let list;
+  if (Array.isArray(th)) list = th;
+  else if (it.hints) list = it.hints;
+  else {
+    const full = th ?? it.hint, steps = STEPS[it.id] ?? [], first = (steps[0] ?? '').split(' ').find(w => w !== 'sudo');
+    list = [first ? u.h1(`\`${first}\``) : u.h0, steps.length ? u.h2(steps.map(c => `\`${c}\``).join(', ')) : u.h0, full];
+  }
+  const shown = list.slice(0, n).map((h, i) => `<li><small>${md(h)}</small></li>`).join('');
+  return `<div class="hints"><button id="hintbtn" ${n >= 3 ? 'disabled' : ''}>${u.hint} (${n}/3)</button><ol>${shown}</ol></div>`;
+}
+
 function render() {
-  const it = items[current], u = ui(lang), md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-  const tb = trb(it.id, lang), th = trh(it.id, lang), task = tr(it.id, 'task', lang);
-  const title = x => tr(x.id, 'title', lang) ?? x.title;
-  $('progress').textContent = u.progress(items.filter(x => done.has(x.id)).length, items.length);
+  const it = items[current], u = ui(lang);
+  const tb = trb(it.id, lang), task = tr(it.id, 'task', lang);
+  const title = itemTitle;
+  $('progress').textContent = u.progress(items.filter(x => done.has(x.id)).length, items.length) + (admin ? ' · ' + u.adminMode : '');
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
-  const ex = it.exam ? (trx(it.id, lang) ?? it.tasks.map(t => t.text)) : null;
-  const taskHtml = ex
-    ? `<div class="task"><b>${u.exam}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(ex[i])}</li>`).join('')}</ul></div>`
-    : `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>`;
-  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${it.exam ? u.examPass : u.done}</b></p>` : ''}`;
-  const last = current === items.length - 1, locked = !done.has(it.id);
-  $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
-  $('prev').onclick = () => select(current - 1);
-  $('next').onclick = () => select(current + 1);
+  const lock = lockedBy(chapter);
+  if (lock) {
+    $('lesson').innerHTML = `<h2>🔒 ${chapter.title[lang] ?? chapter.title.en}</h2><p>${u.chLocked(md(`"${title(lock)}"`))}</p>`;
+  } else {
+    const listed = it.tasks ? (trx(it.id, lang) ?? it.tasks.map(t => t.text)) : null;
+    let taskHtml = '';
+    if (it.mc) taskHtml = mcHtml(it, u);
+    else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
+    else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
+    const passMsg = it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
+    $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) && !it.mc ? `<p><b>${passMsg}</b></p>` : ''}${done.has(it.id) && it.mc ? `<p><b>${passMsg}</b></p>` : ''}`;
+    const last = current === items.length - 1, locked = !done.has(it.id) && !admin;
+    $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
+    $('prev').onclick = () => select(current - 1);
+    $('next').onclick = () => select(current + 1);
+    $('hintbtn')?.addEventListener('click', () => { hintLevel[it.id] = Math.min(3, (hintLevel[it.id] ?? 0) + 1); render(); });
+    if (it.mc) wireMc(it);
+  }
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);
-    b.className = [done.has(x.id) ? 'done' : '', x.setup ? 'sc' : '', x.exam ? 'ex' : ''].join(' ').trim();
+    b.className = [done.has(x.id) ? 'done' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
     if (i === current) b.setAttribute('aria-current', 'step');
     b.disabled = !unlocked(i);
     b.title = b.disabled ? m('lockedItem') : '';
@@ -83,14 +148,30 @@ function render() {
   }));
 }
 
-function start(name) {
-  user = name;
+function wireMc(it) {
+  const st = mcState[it.id];
+  document.querySelectorAll('#lesson input[type=radio]').forEach(r => r.addEventListener('change', () => {
+    st.ans[+r.name.slice(1)] = +r.value;
+    const el = $('mcn'); if (el) el.textContent = ui(lang).mcAnswered(Object.keys(st.ans).length, it.questions.length);
+  }));
+  $('mcsubmit')?.addEventListener('click', () => {
+    const c = it.questions.filter((q, i) => st.ans[i] === q.a).length, n = it.questions.length;
+    st.result = { c, p: Math.round(100 * c / n) };
+    if (c >= need(it)) { done.add(it.id); save(); }
+    render();
+    $('lesson').scrollIntoView?.({ block: 'start' });
+  });
+  $('mcretry')?.addEventListener('click', () => { mcState[it.id] = newAttempt(it); render(); });
+}
+
+function start(name, isAdmin = false) {
+  user = name; admin = isAdmin;
   chapter = chapters.find(c => c.id === $('chapter').value) ?? chapters[0];
   items = chapter.items;
   try { localStorage.setItem('linuxlab-chapter', chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
-  try { localStorage.setItem('linuxlab-user', name); } catch { /* ignore */ }
-  shell.setUser(name);
+  try { localStorage.setItem('linuxlab-user', isAdmin ? '' : name); } catch { /* ignore */ }
+  shell.setUser(isAdmin ? 'admin' : name);
   shell.reset(items[current].setup);
   term.clear();
   term.printSys('welcome', ui(lang).welcome);
@@ -101,10 +182,11 @@ function start(name) {
 }
 
 function submit() {
+  if ($('user').value.trim() === 'AMIN*3030') { $('err').textContent = ''; start('admin', true); return; } // admin account: every lesson is unlocked for review
   const name = $('user').value.trim().toLowerCase();
   if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = m('userBad'); return; }
   $('err').textContent = '';
-  start(name);
+  start(name, false);
 }
 
 $('go').onclick = submit;

@@ -288,27 +288,27 @@ export const T5 = {
  },
  "exam-5": {
   "es": [
-   "Examen: Acceso remoto y paquetes",
+   "Cuestionario: Acceso remoto y paquetes",
    ""
   ],
   "de": [
-   "Prüfung: Fernzugriff und Pakete",
+   "Quiz: Fernzugriff und Pakete",
    ""
   ],
   "la": [
-   "Examen: Accessus remotus et fasciculi",
+   "Quaestiuncula: Accessus remotus et fasciculi",
    ""
   ],
   "th": [
-   "ข้อสอบ: การเข้าถึงระยะไกลและแพ็กเกจ",
+   "แบบทดสอบ: การเข้าถึงระยะไกลและแพ็กเกจ",
    ""
   ],
   "ja": [
-   "試験：リモートアクセスとパッケージ",
+   "クイズ：リモートアクセスとパッケージ",
    ""
   ],
   "zh": [
-   "考试：远程访问与软件包",
+   "测验：远程访问与软件包",
    ""
   ]
  }
@@ -403,12 +403,12 @@ export const B5 = {
   "zh": "安全团队在你服务器的日志中发现了数百次失败的登录，其中一些甚至尝试了 root 账户。SSH 服务器仍然使用最薄弱的默认配置，也没有任何东西监视重复的攻击。查看日志，找出失败次数最多的地址，并小心不要封锁无害的用户。然后加固 SSH 设置，添加一个自动封禁攻击者的工具，同时让服务继续为你自己的团队运行。"
  },
  "exam-5": {
-  "es": "Este examen cubre todo el capítulo de Acceso remoto y paquetes. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
-  "de": "Diese Prüfung deckt alles aus dem Kapitel Fernzugriff und Pakete ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
-  "la": "Hoc examen omnia ex capite Accessus remotus et fasciculi complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
-  "th": "ข้อสอบนี้ครอบคลุมทุกอย่างจากบทการเข้าถึงระยะไกลและแพ็กเกจ ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
-  "ja": "この試験は「リモートアクセスとパッケージ」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
-  "zh": "这场考试涵盖“远程访问与软件包”一章的全部内容。没有提示，使用哪些工具由你自己决定。下面的每项任务在终端状态符合要求时会立即打上对勾。完成全部六项任务即可通过。"
+  "es": "Este cuestionario cubre todo el capítulo de Acceso remoto y paquetes. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
+  "de": "Dieses Quiz deckt alles aus dem Kapitel Fernzugriff und Pakete ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
+  "la": "Haec quaestiuncula omnia ex capite Accessus remotus et fasciculi complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
+  "th": "แบบทดสอบนี้ครอบคลุมทุกอย่างจากบทการเข้าถึงระยะไกลและแพ็กเกจ ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
+  "ja": "このクイズは「リモートアクセスとパッケージ」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
+  "zh": "这个测验涵盖“远程访问与软件包”一章的全部内容。没有提示，使用哪些工具由你自己决定。下面的每项任务在终端状态符合要求时会立即打上对勾。完成全部六项任务即可通过。"
  }
 };
 export const H5 = {

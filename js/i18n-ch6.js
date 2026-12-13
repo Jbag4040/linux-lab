@@ -288,27 +288,27 @@ export const T6 = {
  },
  "exam-6": {
   "es": [
-   "Examen: Redes avanzadas",
+   "Cuestionario: Redes avanzadas",
    ""
   ],
   "de": [
-   "Prüfung: Fortgeschrittene Netzwerke",
+   "Quiz: Fortgeschrittene Netzwerke",
    ""
   ],
   "la": [
-   "Examen: Retia provectiora",
+   "Quaestiuncula: Retia provectiora",
    ""
   ],
   "th": [
-   "ข้อสอบ: เครือข่ายขั้นสูง",
+   "แบบทดสอบ: เครือข่ายขั้นสูง",
    ""
   ],
   "ja": [
-   "試験：高度なネットワーク",
+   "クイズ：高度なネットワーク",
    ""
   ],
   "zh": [
-   "考试：高级网络",
+   "测验：高级网络",
    ""
   ]
  }
@@ -403,12 +403,12 @@ export const B6 = {
   "zh": "安全团队收到警报，称服务器正在与陌生方通信。有人在一个高端口上多开了一扇门，此刻正有一个连接穿过它。找出是哪个程序占用了该端口，以及是谁在连接。删除该程序并关闭端口，封锁这个陌生方，但不要打扰通过 SSH 工作的同事，也要让网站继续运行。"
  },
  "exam-6": {
-  "es": "Este examen cubre todo el capítulo de Redes avanzadas. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
-  "de": "Diese Prüfung deckt alles aus dem Kapitel Fortgeschrittene Netzwerke ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
-  "la": "Hoc examen omnia ex capite Retia provectiora complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
-  "th": "ข้อสอบนี้ครอบคลุมทุกอย่างจากบทเครือข่ายขั้นสูง ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
-  "ja": "この試験は「高度なネットワーク」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
-  "zh": "这场考试涵盖「高级网络」一章的全部内容。没有提示，由你自己决定使用哪些工具。当终端状态满足条件时，下面的每项任务会打上勾。完成全部 6 项任务即为通过。"
+  "es": "Este cuestionario cubre todo el capítulo de Redes avanzadas. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
+  "de": "Dieses Quiz deckt alles aus dem Kapitel Fortgeschrittene Netzwerke ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
+  "la": "Haec quaestiuncula omnia ex capite Retia provectiora complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
+  "th": "แบบทดสอบนี้ครอบคลุมทุกอย่างจากบทเครือข่ายขั้นสูง ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
+  "ja": "このクイズは「高度なネットワーク」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
+  "zh": "这个测验涵盖「高级网络」一章的全部内容。没有提示，由你自己决定使用哪些工具。当终端状态满足条件时，下面的每项任务会打上勾。完成全部 6 项任务即为通过。"
  }
 };
 export const H6 = {

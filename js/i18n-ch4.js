@@ -288,27 +288,27 @@ export const T4 = {
  },
  "exam-4": {
   "es": [
-   "Examen: Procesos y recursos",
+   "Cuestionario: Procesos y recursos",
    ""
   ],
   "de": [
-   "Prüfung: Prozesse und Ressourcen",
+   "Quiz: Prozesse und Ressourcen",
    ""
   ],
   "la": [
-   "Examen: Processus et opes",
+   "Quaestiuncula: Processus et opes",
    ""
   ],
   "th": [
-   "ข้อสอบ: โพรเซสและทรัพยากร",
+   "แบบทดสอบ: โพรเซสและทรัพยากร",
    ""
   ],
   "ja": [
-   "試験：プロセスとリソース",
+   "クイズ：プロセスとリソース",
    ""
   ],
   "zh": [
-   "考试：进程与资源",
+   "测验：进程与资源",
    ""
   ]
  }
@@ -403,12 +403,12 @@ export const B4 = {
   "zh": "重启之后网站挂了，你尝试时网络服务器也无法启动。还有人注意到这个服务从来没有被启用过，所以它本来就不会自己恢复。服务日志应该会告诉你启动失败的原因。把一切修好，让网站重新响应并且在下次重启后依然存活，同时不要打扰你正在使用的 SSH 服务。把你学到的关于日志、端口、进程、服务和权限的知识结合起来。"
  },
  "exam-4": {
-  "es": "Este examen cubre todo el capítulo de Procesos y recursos. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
-  "de": "Diese Prüfung deckt alles aus dem Kapitel Prozesse und Ressourcen ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
-  "la": "Hoc examen omnia ex capite Processus et opes complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
-  "th": "ข้อสอบนี้ครอบคลุมทุกอย่างจากบทโพรเซสและทรัพยากร ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
-  "ja": "この試験は「プロセスとリソース」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
-  "zh": "这场考试涵盖“进程与资源”一章的全部内容。没有提示，使用哪些工具由你自己决定。下面的每项任务在终端状态符合要求时会立即打上对勾。完成全部六项任务即可通过。"
+  "es": "Este cuestionario cubre todo el capítulo de Procesos y recursos. No hay pistas y tú decides qué herramientas usar. Cada tarea de abajo recibe una marca en cuanto el terminal coincide con ella. Completa las seis tareas para aprobar.",
+  "de": "Dieses Quiz deckt alles aus dem Kapitel Prozesse und Ressourcen ab. Es gibt keine Hinweise, und du entscheidest, welche Werkzeuge du benutzt. Jede Aufgabe unten bekommt ein Häkchen, sobald das Terminal ihr entspricht. Erledige alle sechs Aufgaben, um zu bestehen.",
+  "la": "Haec quaestiuncula omnia ex capite Processus et opes complectitur. Indicia non sunt et tu eligis quibus instrumentis utaris. Quodque opus infra notam accipit simulac terminus ei congruit. Perfice omnia sex opera ut transeas.",
+  "th": "แบบทดสอบนี้ครอบคลุมทุกอย่างจากบทโพรเซสและทรัพยากร ไม่มีคำใบ้ และคุณเป็นผู้เลือกเองว่าจะใช้เครื่องมือใด แต่ละงานด้านล่างจะได้เครื่องหมายถูกทันทีที่เทอร์มินัลตรงตามเงื่อนไข ทำทั้งหกงานให้เสร็จเพื่อผ่าน",
+  "ja": "このクイズは「プロセスとリソース」の章のすべてを扱います。ヒントはなく、どのツールを使うかは自分で決めます。下の各課題は、ターミナルの状態が条件に合った時点でチェックマークが付きます。6つの課題をすべて完了すると合格です。",
+  "zh": "这个测验涵盖“进程与资源”一章的全部内容。没有提示，使用哪些工具由你自己决定。下面的每项任务在终端状态符合要求时会立即打上对勾。完成全部六项任务即可通过。"
  }
 };
 export const H4 = {

@@ -3,8 +3,8 @@
 const ran = (v, re) => v.ran(re);
 const exam = (id, title, body, tasks) => ({ id, title, body, exam: true, tasks, setup: () => {}, check: v => tasks.every(t => t.check(v)) });
 
-export const exam1 = exam('exam-1', 'Exam: Basics',
-  'This exam covers everything from the Basics chapter. There are no hints, and you decide which commands to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam1 = exam('exam-1', 'Quiz: Basics',
+  'This quiz covers everything from the Basics chapter. There are no hints, and you decide which commands to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Create the folder `~/exam` and put a file `report.txt` in it that contains the word `ready`.', check: v => !!v.read('~/exam/report.txt')?.includes('ready') },
     { text: 'Make `~/exam/report.txt` private, so that only you can read and write it.', check: v => v.node('~/exam/report.txt')?.m === '600' },
@@ -14,8 +14,8 @@ export const exam1 = exam('exam-1', 'Exam: Basics',
     { text: 'Find the IP address behind the failed SSH logins in `/var/log/auth.log` and save it in `~/exam/attacker.txt`.', check: v => !!v.read('~/exam/attacker.txt')?.includes('203.0.113.45') },
   ]);
 
-export const exam2 = exam('exam-2', 'Exam: Files and Text',
-  'This exam covers everything from the Files and Text chapter. There are no hints, and pipes, redirects, and wildcards are all allowed. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam2 = exam('exam-2', 'Quiz: Files and Text',
+  'This quiz covers everything from the Files and Text chapter. There are no hints, and pipes, redirects, and wildcards are all allowed. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Copy `~/projects/report.txt` into `~/archive` under the new name `report-final.txt`, and keep the original.', check: v => !!v.node('~/archive/report-final.txt') && !!v.node('~/projects/report.txt') },
     { text: 'Save the number of `ERROR` lines of `~/projects/server.log` in a file called `~/errors.txt`.', check: v => v.read('~/errors.txt')?.trim() === '4' },
@@ -25,8 +25,8 @@ export const exam2 = exam('exam-2', 'Exam: Files and Text',
     { text: 'Save the list of all `.log` files under `/var/log` in `~/logs.txt`.', check: v => !!v.read('~/logs.txt')?.includes('/var/log/auth.log') },
   ]);
 
-export const exam3 = exam('exam-3', 'Exam: Users and Permissions',
-  'This exam covers everything from the Users and Permissions chapter. There are no hints, and you may use sudo wherever it is justified. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam3 = exam('exam-3', 'Quiz: Users and Permissions',
+  'This quiz covers everything from the Users and Permissions chapter. There are no hints, and you may use sudo wherever it is justified. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Create the group `ops` and the user `sam` with a home folder, and add sam to `ops`.', check: v => !!v.acct.users.sam && !!v.acct.groups.ops?.members.includes('sam') && !!v.node('/home/sam') },
     { text: 'Make `~/scripts/backup.sh` executable for its owner and run it.', check: v => (+v.node('~/scripts/backup.sh')?.m[0] & 1) === 1 && ran(v, /^(sudo\s+)?(\.\/|\S*\/)backup\.sh/) },
@@ -36,8 +36,8 @@ export const exam3 = exam('exam-3', 'Exam: Users and Permissions',
     { text: 'Save the names of all user accounts in `~/users.txt`.', check: v => { const t = v.read('~/users.txt'); return !!t && t.includes('root') && t.includes('sam'); } },
   ]);
 
-export const exam4 = exam('exam-4', 'Exam: Processes and Resources',
-  'This exam covers everything from the Processes and Resources chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam4 = exam('exam-4', 'Quiz: Processes and Resources',
+  'This quiz covers everything from the Processes and Resources chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'End the process called `sleep-worker`.', check: v => !v.sys.extra.some(p => p.cmd.includes('sleep-worker')) },
     { text: 'Save the number of nginx processes in `~/nginx-count.txt`.', check: v => v.read('~/nginx-count.txt')?.trim() === '2' },
@@ -47,8 +47,8 @@ export const exam4 = exam('exam-4', 'Exam: Processes and Resources',
     { text: 'Save the size of the folder `/var/log` in `~/log-size.txt`.', check: v => !!v.read('~/log-size.txt')?.includes('/var/log') },
   ]);
 
-export const exam5 = exam('exam-5', 'Exam: Remote Access and Packages',
-  'This exam covers everything from the Remote Access and Packages chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam5 = exam('exam-5', 'Quiz: Remote Access and Packages',
+  'This quiz covers everything from the Remote Access and Packages chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Create an ed25519 key pair for your account.', check: v => !!v.read('~/.ssh/id_ed25519.pub') && !!v.read('~/.ssh/id_ed25519') },
     { text: 'Install your public key on the server `web01` for the user `deploy`.', check: v => { const p = v.read('~/.ssh/id_ed25519.pub'); return !!p && v.sys.remote.web01.keys.includes(p.trim()); } },
@@ -58,8 +58,8 @@ export const exam5 = exam('exam-5', 'Exam: Remote Access and Packages',
     { text: 'Copy `~/projects/todo.txt` to the folder `/home/deploy/` on web01.', check: v => v.sys.remote.web01.files['/home/deploy/todo.txt'] === v.read('~/projects/todo.txt') },
   ]);
 
-export const exam6 = exam('exam-6', 'Exam: Advanced Networking',
-  'This exam covers everything from the Advanced Networking chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam6 = exam('exam-6', 'Quiz: Advanced Networking',
+  'This quiz covers everything from the Advanced Networking chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Check whether port 5432 on `db01` is open and save the result in `~/db-check.txt`.', check: v => { const t = v.read('~/db-check.txt') ?? ''; return t.includes('db01') && t.includes('5432') && v.ran(/^nc\s/); } },
     { text: 'Save only the IP address of `example.com` in `~/ip.txt`.', check: v => v.read('~/ip.txt')?.trim() === '93.184.216.34' },
@@ -69,8 +69,8 @@ export const exam6 = exam('exam-6', 'Exam: Advanced Networking',
     { text: 'Save only the first line of the HTTP headers of `http://web01` in `~/status.txt`.', check: v => v.read('~/status.txt')?.trim() === 'HTTP/1.1 200 OK' },
   ]);
 
-export const exam7 = exam('exam-7', 'Exam: Shell Scripting',
-  'This exam covers everything from the Shell Scripting chapter. There are no hints, and you decide how to write each script. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+export const exam7 = exam('exam-7', 'Quiz: Shell Scripting',
+  'This quiz covers everything from the Shell Scripting chapter. There are no hints, and you decide how to write each script. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
   [
     { text: 'Create the executable script `~/sum.sh` that prints the sum of its first two arguments.', check: v => (+(v.node('~/sum.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/sum.sh 4 5').out === '9' && v.exec('~/sum.sh 10 32').out === '42' },
     { text: 'Create the executable script `~/countdown.sh` that prints `3`, `2`, `1` and `Go!`, each on its own line.', check: v => (+(v.node('~/countdown.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/countdown.sh').out === '3\n2\n1\nGo!' },
@@ -80,10 +80,10 @@ export const exam7 = exam('exam-7', 'Exam: Shell Scripting',
     { text: 'Schedule your script `~/countdown.sh` with cron to run every Monday at 06:15.', check: v => /^15 6 \* \* 1 \S*countdown\.sh/m.test(v.sys.cron) },
   ]);
 
-// Capstone: a broken server that needs skills from every chapter. The lab is rebuilt when the exam starts.
+// Capstone: a broken server that needs skills from every chapter. The lab is rebuilt when the quiz starts.
 export const exam8 = {
-  ...exam('exam-8', 'Capstone Exam: Rescue the Server',
-    'This final exam combines everything from all eight chapters. The server is broken in several ways at once, and there are no hints. Each task below gets a check mark as soon as the terminal matches it, and some tasks depend on others, so work out a sensible order. Complete all six tasks to finish the course.',
+  ...exam('exam-8', 'Capstone Quiz: Rescue the Server',
+    'This capstone quiz combines everything from all eight chapters. The server is broken in several ways at once, and there are no hints. Each task below gets a check mark as soon as the terminal matches it, and some tasks depend on others, so work out a sensible order. Complete all six tasks to finish the chapter.',
     [
       { text: 'Stop the unknown program that holds port 80.', check: v => !v.sys.extra.some(p => p.pid === 6666) },
       { text: 'Block the stranger `198.51.100.99` in the firewall, but do not block `192.168.1.20`.', check: v => v.sys.deny.includes('198.51.100.99') && !v.sys.deny.includes('192.168.1.20') },
