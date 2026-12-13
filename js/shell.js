@@ -1,7 +1,7 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet } from './netsim.js';
+import { createNet, pubKey } from './netsim.js';
 import { m } from './messages.js';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
@@ -62,6 +62,7 @@ export function createShell() {
       }) }),
       etc: dir({
         hostname: file('net-lab\n'), hosts: file('127.0.0.1 localhost\n192.168.1.1 gateway\n'), 'resolv.conf': file('nameserver 192.168.1.1\n'),
+        ssh: owned(dir({ sshd_config: owned(file('Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPubkeyAuthentication yes\nX11Forwarding yes\n'), 'root', 'root') }), 'root', 'root'),
         nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }),
       }),
     });
@@ -154,7 +155,7 @@ export function createShell() {
     hostname: () => 'net-lab',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
@@ -500,6 +501,175 @@ export function createShell() {
 
   const read = p => { const n = node(abs(p)); return n && n.t === 'f' ? n.d : null; };
   const write = (p, d) => { const parts = abs(p), name = parts.pop(); let n = root; for (const s of parts) { n.c[s] ??= dir({}); n = n.c[s]; } if (n.t === 'd' && name) n.c[name] = file(d); };
+
+  // Remote access and packages (Chapter 5). The remote servers live in `sys.remote` as flat file tables.
+  const REPO = { tree: 'displays directory contents in a tree-like format', htop: 'interactive process viewer', nmap: 'network exploration tool and security scanner', tcpdump: 'command-line network traffic analyzer', fail2ban: 'bans hosts that cause multiple authentication errors', git: 'fast version control system', unzip: 'de-archiver for .zip files', 'net-tools': 'classic networking tools', ufw: 'program for managing a firewall' };
+  const GATED = { tree: 'tree', nmap: 'nmap' };
+  const has = p => net.sys.apt.installed.includes(p);
+  const cfgOf = () => {
+    const out = {}; let cur = null;
+    for (const l of (read('~/.ssh/config') ?? '').split('\n')) {
+      const h = l.match(/^\s*Host\s+(\S+)/i);
+      if (h) { cur = out[h[1]] = {}; continue; }
+      const k = l.match(/^\s*(HostName|User)\s+(\S+)/i);
+      if (k && cur) cur[k[1].toLowerCase()] = k[2];
+    }
+    return out;
+  };
+  // 'deploy@web', 'web' or 'web01' -> { u, h, r } where r is the remote machine (or undefined).
+  const target = spec => {
+    let u, h = spec;
+    if (spec.includes('@')) [u, h] = spec.split('@');
+    const c = cfgOf()[h];
+    if (c) { h = c.hostname ?? h; u ??= c.user; }
+    u ??= user;
+    return { u, h, r: Object.values(net.sys.remote).find(r => r.name === h || r.ip === h) };
+  };
+  // Returns an error text, or '' when the login would succeed.
+  const login = t => {
+    if (!t.r) return /^\d+\.\d+\.\d+\.\d+$/.test(t.h) ? m('sshTimeout', t.h) : `ssh: ${m('sshHost', t.h)}`;
+    const pub = read('~/.ssh/id_ed25519.pub');
+    if (!pub || !t.r.users.includes(t.u) || !t.r.keys.includes(pub.trim())) return `${t.u}@${t.h}: ${m('sshDenied')}`;
+    return '';
+  };
+  const rhome = '/home/deploy';
+  const rpath = p => (!p || p === '.' || p === '~' ? rhome : p.startsWith('~/') ? rhome + p.slice(1) : p.startsWith('/') ? p : rhome + '/' + p).replace(/\/+$/, '') || '/';
+  const rIsDir = (r, p) => r.dirs.includes(p) || p === '/' || p === rhome || Object.keys(r.files).some(f => f.startsWith(p + '/'));
+  const rkids = (r, p) => [...new Set([...Object.keys(r.files), ...r.dirs].filter(f => f.startsWith(p + '/') && f.length > p.length + 1).map(f => f.slice(p.length + 1).split('/')[0]))].sort();
+  function remoteExec(r, argv) {
+    const [c, ...a] = argv;
+    if (c === 'hostname') return r.name;
+    if (c === 'whoami') return 'deploy';
+    if (c === 'uptime') return ` 11:42:10 up ${r.up}, 1 user, load average: 0.02, 0.03, 0.00`;
+    if (c === 'df') return 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        40G   11G   27G  29% /';
+    if (c === 'systemctl' && a[0] === 'is-active') return r.svc[a[1]?.replace('.service', '')] ?? 'inactive';
+    if (c === 'ls') {
+      const p = rpath(a.find(x => x[0] !== '-')), long = a.some(x => /^-.*l/.test(x));
+      if (r.files[p] !== undefined) return p;
+      if (!rIsDir(r, p)) return `ls: ${p}: ${m('nofile')}`;
+      return rkids(r, p).join(long ? '\n' : '  ');
+    }
+    if (c === 'cat') {
+      const p = rpath(a[0]);
+      return r.files[p] !== undefined ? r.files[p].replace(/\n$/, '') : `cat: ${a[0] ?? ''}: ${m('nofile')}`;
+    }
+    return `bash: ${c}: ${m('notfound')}`;
+  }
+  const isRemote = s => /^[^/\s]+:/.test(s) && !s.startsWith('~') && !s.startsWith('.');
+  Object.assign(commands, {
+    'ssh-keygen'() {
+      const [p, name] = [node(abs('~/.ssh')), 'id_ed25519'];
+      if (p?.c[name]) return `~/.ssh/${name} ${m('keyExists')}`;
+      const h = node(abs('~')); h.c['.ssh'] ??= dir({});
+      h.c['.ssh'].m = '700';
+      h.c['.ssh'].c[name] = file('-----BEGIN OPENSSH PRIVATE KEY-----\n' + btoa(user + '-lab-private-key') + '\n-----END OPENSSH PRIVATE KEY-----\n', '600');
+      h.c['.ssh'].c[name + '.pub'] = file(pubKey(user) + '\n');
+      return `Generating public/private ed25519 key pair.\n${m('keySaved')} ~/.ssh/${name}\n${m('pubSaved')} ~/.ssh/${name}.pub`;
+    },
+    'ssh-copy-id'(a) {
+      const spec = a.find(x => x[0] !== '-');
+      if (!spec) return `${m('usage')}: ssh-copy-id user@host`;
+      const pub = read('~/.ssh/id_ed25519.pub');
+      if (!pub) return m('sshNoKey');
+      const t = target(spec);
+      if (!t.r) return `ssh: ${m('sshHost', t.h)}`;
+      if (!t.r.users.includes(t.u)) return `${t.u}@${t.h}: ${m('sshDenied')}`;
+      if (t.r.keys.includes(pub.trim())) return m('keySkipped');
+      t.r.keys.push(pub.trim());
+      return `${m('keysAdded')}: 1\n\nssh ${t.u}@${t.h}`;
+    },
+    ssh(a) {
+      const rest = a.filter(x => x[0] !== '-');
+      if (!rest.length) return `${m('usage')}: ssh user@host [command]`;
+      const t = target(rest[0]), err = login(t);
+      if (err) return err;
+      if (rest.length === 1) return `${m('sshWelcome')} ${t.r.name}\n${m('sshOneShot')}`;
+      return remoteExec(t.r, rest.slice(1));
+    },
+    scp(a) {
+      const p = a.filter(x => x[0] !== '-');
+      if (p.length < 2) return `${m('usage')}: scp SOURCE DESTINATION`;
+      const [from, to] = [p[0], p.at(-1)];
+      const up = isRemote(to) && !isRemote(from), down = isRemote(from) && !isRemote(to);
+      if (!up && !down) return `${m('usage')}: scp SOURCE user@host:PATH`;
+      const spec = (up ? to : from).split(':'), t = target(spec[0]), err = login(t);
+      if (err) return err;
+      const rp = rpath(spec.slice(1).join(':'));
+      if (up) {
+        const sn = node(abs(from));
+        if (!sn || sn.t !== 'f') return `scp: ${from}: ${m('nofile')}`;
+        if (!acc(from, 4)) return `scp: ${from}: ${m('denied')}`;
+        const name = abs(from).at(-1), dest = /\/$/.test(spec.slice(1).join(':')) || rIsDir(t.r, rp) ? rp + '/' + name : rp;
+        t.r.files[dest] = sn.d;
+        return `${name}    100%   ${sn.d.length}B`;
+      }
+      const data = t.r.files[rp];
+      if (data === undefined) return `scp: ${rp}: ${m('nofile')}`;
+      const dn = node(abs(to)), name = rp.split('/').at(-1);
+      const out = dn?.t === 'd' ? to.replace(/\/$/, '') + '/' + name : to;
+      if (dn?.t !== 'd' && !parentOf(out)[0]) return `scp: ${to}: ${m('nofile')}`;
+      write(out, data);
+      return `${name}    100%   ${data.length}B`;
+    },
+    which(a) {
+      const c = a[0];
+      if (!c) return `${m('usage')}: which COMMAND`;
+      if (GATED[c]) return has(GATED[c]) ? '/usr/bin/' + c : '';
+      return commands[c] ? '/usr/bin/' + c : '';
+    },
+    apt(a) {
+      const [verb, ...r] = a, pk = r.filter(x => x[0] !== '-'), s = net.sys.apt;
+      if (['update', 'install', 'remove', 'upgrade'].includes(verb) && !isRoot()) return m('aptRoot');
+      if (verb === 'update') { s.updated = true; return 'Hit:1 http://deb.example.org stable InRelease\nReading package lists... Done'; }
+      if (verb === 'upgrade') return 'Reading package lists... Done\n0 upgraded, 0 newly installed, 0 to remove.';
+      if (verb === 'install' || verb === 'remove') {
+        if (!pk.length) return `${m('usage')}: apt ${verb} PACKAGE`;
+        const out = [];
+        for (const p of pk) {
+          if (verb === 'install') {
+            if (has(p)) { out.push(`${p} ${m('aptNewest')}`); continue; }
+            if (!REPO[p]) { out.push(m('aptNoPkg', p)); break; }
+            if (!s.updated) { out.push(m('aptStale', p)); break; }
+            s.installed.push(p); out.push(`Setting up ${p} ...`);
+          } else {
+            if (!has(p)) { out.push(m('aptNotInst', p)); continue; }
+            s.installed = s.installed.filter(x => x !== p); out.push(`Removing ${p} ...`);
+          }
+        }
+        return out.join('\n');
+      }
+      if (verb === 'search') return Object.entries(REPO).filter(([n, d]) => !pk[0] || n.includes(pk[0]) || d.includes(pk[0])).map(([n, d]) => `${n}/stable 1.0 amd64\n  ${d}`).join('\n\n');
+      if (verb === 'list' && r.includes('--installed')) return 'Listing... Done\n' + [...s.installed].sort().map(p => `${p}/stable,now 1.0 amd64 [installed]`).join('\n');
+      return `${m('try')}: apt update   or   apt install tree`;
+    },
+    dpkg(a) {
+      if (a[0] !== '-l') return `${m('try')}: dpkg -l`;
+      return 'Desired=Unknown/Install/Remove/Purge/Hold\nName           Version   Description\n' + [...net.sys.apt.installed].sort().map(p => `ii  ${p.padEnd(14)} 1.0       ${REPO[p] ?? 'system package'}`).join('\n');
+    },
+    tree(a) {
+      if (!has('tree')) return `tree: ${m('notfound')}`;
+      const p = a[0] || '.', n = node(abs(p));
+      if (!n) return `tree: ${p}: ${m('nofile')}`;
+      let d = 0, f = 0;
+      const go = (nd, pre) => Object.keys(nd.c ?? {}).filter(k => k[0] !== '.').sort().flatMap((k, i, all) => {
+        const c = nd.c[k], last = i === all.length - 1, line = pre + (last ? '└── ' : '├── ') + k;
+        if (c.t === 'd') { d++; return [line, ...go(c, pre + (last ? '    ' : '│   '))]; }
+        f++; return [line];
+      });
+      const body = n.t === 'd' ? go(n, '') : [];
+      return [p, ...body, '', `${d} directories, ${f} files`].join('\n');
+    },
+    nmap(a) {
+      if (!has('nmap')) return `nmap: ${m('notfound')}`;
+      const h = a.find(x => x[0] !== '-');
+      if (!h) return `${m('usage')}: nmap HOST`;
+      const SV = { 22: 'ssh', 80: 'http', 443: 'https', 5432: 'postgresql' };
+      const t = target(h);
+      const ports = t.r ? t.r.ports : [...commands.ss([]).matchAll(/tcp\s+LISTEN\s+0\.0\.0\.0:(\d+)/g)].map(x => +x[1]);
+      if (!t.r && !['localhost', '127.0.0.1'].includes(h)) return `nmap: ${m('sshHost', h)}`;
+      return `Starting Nmap 7.94\nPORT      STATE SERVICE\n${ports.map(p => `${(p + '/tcp').padEnd(9)} open  ${SV[p] ?? 'unknown'}`).join('\n')}\n\nNmap done: 1 IP address (1 host up)`;
+    },
+  });
   const net = createNet({ read, write, files: p => walk(abs(p)) });
   Object.assign(commands, net.commands);
   reset();

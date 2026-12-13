@@ -46,3 +46,14 @@ export const exam4 = exam('exam-4', 'Exam: Processes and Resources',
     { text: 'Schedule `/usr/local/bin/backup.sh` to run every day at 03:30 with cron.', check: v => /^30 3 \* \* \* .*backup\.sh/m.test(v.sys.cron) },
     { text: 'Save the size of the folder `/var/log` in `~/log-size.txt`.', check: v => !!v.read('~/log-size.txt')?.includes('/var/log') },
   ]);
+
+export const exam5 = exam('exam-5', 'Exam: Remote Access and Packages',
+  'This exam covers everything from the Remote Access and Packages chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Create an ed25519 key pair for your account.', check: v => !!v.read('~/.ssh/id_ed25519.pub') && !!v.read('~/.ssh/id_ed25519') },
+    { text: 'Install your public key on the server `web01` for the user `deploy`.', check: v => { const p = v.read('~/.ssh/id_ed25519.pub'); return !!p && v.sys.remote.web01.keys.includes(p.trim()); } },
+    { text: 'Save the hostname of `web01` into `~/host.txt` by asking the server for it.', check: v => v.read('~/host.txt')?.trim() === 'web01' && v.ran(/^ssh\s/) },
+    { text: 'Install the package `nmap`.', check: v => v.sys.apt.installed.includes('nmap') },
+    { text: 'Switch off password logins for the SSH server and apply the change.', check: v => /^PasswordAuthentication\s+no/m.test(v.sys.sshdLoaded) && v.sys.svc.ssh },
+    { text: 'Copy `~/projects/todo.txt` to the folder `/home/deploy/` on web01.', check: v => v.sys.remote.web01.files['/home/deploy/todo.txt'] === v.read('~/projects/todo.txt') },
+  ]);

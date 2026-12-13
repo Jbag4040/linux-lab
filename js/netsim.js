@@ -1,7 +1,10 @@
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
 import { m } from './messages.js';
-const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46' };
+const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22' };
+// The public key that ssh-keygen creates for a user (the lab uses one fixed, fake key per user name).
+export const pubKey = u => `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${u}Lab ${u}@net-lab`;
+const SSHD0 = 'Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPubkeyAuthentication yes\nX11Forwarding yes\n';
 const DESC = { ssh: 'OpenBSD Secure Shell server', nginx: 'A high performance web server' };
 const isIp = h => /^\d+\.\d+\.\d+\.\d+$/.test(h);
 const isLocal = h => ['localhost', '127.0.0.1', '192.168.1.50'].includes(h);
@@ -9,11 +12,17 @@ const GOOD_DNS = /nameserver\s+(192\.168\.1\.1|8\.8\.8\.8|1\.1\.1\.1)\b/;
 
 export function createNet({ read, write, files }) {
   const sys = {};
-  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], enabled: { ssh: true, nginx: true }, cron: '',
+  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], sshdLoaded: SSHD0, apt: { updated: false, installed: ['openssh-server', 'nginx', 'curl', 'coreutils', 'bash', 'vim-tiny'] }, remote: remotes(), enabled: { ssh: true, nginx: true }, cron: '',
     journal: {
       ssh: ['Dec 11 08:00:01 net-lab systemd[1]: Started OpenBSD Secure Shell server.', 'Dec 11 08:00:01 net-lab sshd[612]: Server listening on 0.0.0.0 port 22.', 'Dec 11 09:20:07 net-lab sshd[844]: Accepted publickey for student from 192.168.1.20 port 50211'],
       nginx: ['Dec 11 08:00:02 net-lab systemd[1]: Started A high performance web server.', 'Dec 11 08:00:02 net-lab nginx[701]: start worker processes', 'Dec 11 10:05:11 net-lab nginx[702]: client 10.0.0.5 GET /index.html 200'],
     } });
+    const remotes = () => ({
+    web01: { name: 'web01', ip: '10.0.0.21', users: ['deploy'], keys: [], ports: [22, 80], svc: { nginx: 'active', ssh: 'active' }, up: '41 days',
+      dirs: ['/home/deploy/incoming', '/var/www'], files: { '/var/www/notes.txt': 'Deploy window is Friday 18:00.\nKeep the old release for one week.\n', '/var/www/index.html': '<h1>Shop</h1>\n', '/home/deploy/server-notes.txt': 'web01 notes: nightly restart at 04:00\n' } },
+    db01: { name: 'db01', ip: '10.0.0.22', users: ['deploy'], keys: [], ports: [22, 5432], svc: { postgresql: 'active', ssh: 'active' }, up: '12 days',
+      dirs: ['/home/deploy/backups'], files: { '/home/deploy/backups/db-2026-12-08.sql': 'dump of 2026-12-08\n', '/home/deploy/backups/db-2026-12-09.sql': 'dump of 2026-12-09\n', '/home/deploy/backups/db-2026-12-10.sql': 'dump of 2026-12-10\n' } },
+  });
   const dnsOk = () => GOOD_DNS.test(read('/etc/resolv.conf') || '');
   const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? sys.nginxPorts : []), ...sys.extra.filter(p => p.port).map(p => p.port)];
   const lookup = h => isIp(h) || isLocal(h) ? { ip: h } : !dnsOk() ? { err: 'nameFail' } : NAMES[h] ? { ip: NAMES[h] } : { err: 'nameUnknown' };
@@ -70,6 +79,7 @@ export function createNet({ read, write, files }) {
       if (verb === 'is-enabled') return sys.enabled[n] ? 'enabled' : 'disabled';
       if (verb === 'enable' || verb === 'disable') { sys.enabled[n] = verb === 'enable'; return ''; }
       sys.svc[n] = verb !== 'stop';
+      if (n === 'ssh' && verb !== 'stop') sys.sshdLoaded = read('/etc/ssh/sshd_config') ?? '';
       if (n === 'nginx' && verb !== 'stop') {
         sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f)).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
         const clash = sys.extra.find(p => p.port && sys.nginxPorts.includes(p.port));

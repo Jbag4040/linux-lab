@@ -130,9 +130,10 @@ Object.assign(B, B2);
 import { B3, H3, X } from './i18n-ch3.js';
 Object.assign(B, B3);
 import { B4, H4, X4 } from './i18n-ch4.js';
-Object.assign(B, B4);
-Object.assign(H, H2, H3, H4);
+import { B5, H5, X5 } from './i18n-ch5.js';
+Object.assign(B, B4, B5);
+Object.assign(H, H2, H3, H4, H5);
 
 export const trb = (id, l) => B[id]?.[l] ?? null;
 export const trh = (id, l) => H[id]?.[l] ?? null;
-export const trx = (id, l) => (X[id] ?? X4[id])?.[l] ?? null;
+export const trx = (id, l) => (X[id] ?? X4[id] ?? X5[id])?.[l] ?? null;
