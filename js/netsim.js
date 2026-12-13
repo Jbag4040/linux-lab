@@ -9,9 +9,13 @@ const GOOD_DNS = /nameserver\s+(192\.168\.1\.1|8\.8\.8\.8|1\.1\.1\.1)\b/;
 
 export function createNet({ read, write, files }) {
   const sys = {};
-  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'] });
+  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], enabled: { ssh: true, nginx: true }, cron: '',
+    journal: {
+      ssh: ['Dec 11 08:00:01 net-lab systemd[1]: Started OpenBSD Secure Shell server.', 'Dec 11 08:00:01 net-lab sshd[612]: Server listening on 0.0.0.0 port 22.', 'Dec 11 09:20:07 net-lab sshd[844]: Accepted publickey for student from 192.168.1.20 port 50211'],
+      nginx: ['Dec 11 08:00:02 net-lab systemd[1]: Started A high performance web server.', 'Dec 11 08:00:02 net-lab nginx[701]: start worker processes', 'Dec 11 10:05:11 net-lab nginx[702]: client 10.0.0.5 GET /index.html 200'],
+    } });
   const dnsOk = () => GOOD_DNS.test(read('/etc/resolv.conf') || '');
-  const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? sys.nginxPorts : [])];
+  const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? sys.nginxPorts : []), ...sys.extra.filter(p => p.port).map(p => p.port)];
   const lookup = h => isIp(h) || isLocal(h) ? { ip: h } : !dnsOk() ? { err: 'nameFail' } : NAMES[h] ? { ip: NAMES[h] } : { err: 'nameUnknown' };
   const reachable = ip => isLocal(ip) || ip === '192.168.1.1' || sys.route;
   const LINK = 'default via 192.168.1.1 dev eth0\n192.168.1.0/24 dev eth0 scope link src 192.168.1.50';
@@ -55,14 +59,23 @@ export function createNet({ read, write, files }) {
       const r = lookup(host);
       return r.err ? `curl: (6) ${m('resolve')}: ${host}` : sys.route ? '<html><h1>Example Domain</h1></html>' : `curl: (7) ${host}:${port}: ${m('unreach')}`;
     },
-    ss: () => 'Netid State  Local Address:Port\n' + ports().map(p => `tcp   LISTEN 0.0.0.0:${p}`).join('\n') + '\nudp   UNCONN 127.0.0.53:53',
+    ss: () => 'Netid State  Local Address:Port\n' + ports().map(p => { const x = sys.extra.find(e => e.port === p); return `tcp   LISTEN 0.0.0.0:${p}` + (x ? `  users:(("${x.cmd.split(' ')[0]}",pid=${x.pid}))` : ''); }).join('\n') + '\nudp   UNCONN 127.0.0.53:53',
     systemctl(a) {
       const [verb, raw] = a, n = (raw || '').replace('.service', '');
-      if (!['status', 'start', 'stop', 'restart'].includes(verb) || !n) return `${m('try')}: systemctl status ssh`;
+      if (!['status', 'start', 'stop', 'restart', 'enable', 'disable', 'is-active', 'is-enabled'].includes(verb) || !n) return `${m('try')}: systemctl status ssh`;
       if (!(n in DESC)) return m('noUnit', n);
-      if (verb === 'status') return sys.svc[n] ? `● ${n}.service - ${DESC[n]}\n     Active: active (running) since Fri 2026-12-11 08:00:01` : `○ ${n}.service - ${DESC[n]}\n     Active: inactive (dead)`;
+      const log = t => sys.journal[n].push(`Dec 11 11:${String(sys.journal[n].length % 60).padStart(2, '0')}:00 net-lab ${n}[${n === 'ssh' ? 612 : 701}]: ${t}`);
+      if (verb === 'status') return `${sys.svc[n] ? '●' : '○'} ${n}.service - ${DESC[n]}\n     Loaded: loaded (/lib/systemd/system/${n}.service; ${sys.enabled[n] ? 'enabled' : 'disabled'})\n     Active: ${sys.svc[n] ? 'active (running) since Fri 2026-12-11 08:00:01' : 'inactive (dead)'}`;
+      if (verb === 'is-active') return sys.svc[n] ? 'active' : 'inactive';
+      if (verb === 'is-enabled') return sys.enabled[n] ? 'enabled' : 'disabled';
+      if (verb === 'enable' || verb === 'disable') { sys.enabled[n] = verb === 'enable'; return ''; }
       sys.svc[n] = verb !== 'stop';
-      if (n === 'nginx' && verb !== 'stop') sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f)).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
+      if (n === 'nginx' && verb !== 'stop') {
+        sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f)).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
+        const clash = sys.extra.find(p => p.port && sys.nginxPorts.includes(p.port));
+        if (clash) { sys.svc.nginx = false; log(`bind() to 0.0.0.0:${clash.port} failed (98: Address already in use)`); log('Failed to start A high performance web server.'); return m('jobFailed', n); }
+      }
+      log(verb === 'stop' ? `Stopped ${DESC[n]}.` : `Started ${DESC[n]}.`);
       return '';
     },
     ufw(a) {

@@ -4,7 +4,8 @@ import { lessons } from './lessons.js';
 import { scenarios } from './scenarios.js';
 import { lessons2, scenarios2 } from './chapter2.js';
 import { lessons3, scenarios3 } from './chapter3.js';
-import { exam1, exam2, exam3 } from './exams.js';
+import { lessons4, scenarios4 } from './chapter4.js';
+import { exam1, exam2, exam3, exam4 } from './exams.js';
 
 export const chapters = [
   {
@@ -21,5 +22,10 @@ export const chapters = [
     id: 'users-perms',
     title: { en: 'Users and Permissions', es: 'Usuarios y permisos', de: 'Benutzer und Rechte', la: 'Usores et permissiones', th: 'ผู้ใช้และสิทธิ์การเข้าถึง', ja: 'ユーザーと権限', zh: '用户与权限' },
     items: [...lessons3, ...scenarios3, exam3],
+  },
+  {
+    id: 'processes',
+    title: { en: 'Processes and Resources', es: 'Procesos y recursos', de: 'Prozesse und Ressourcen', la: 'Processus et opes', th: 'โพรเซสและทรัพยากร', ja: 'プロセスとリソース', zh: '进程与资源' },
+    items: [...lessons4, ...scenarios4, exam4],
   },
 ];

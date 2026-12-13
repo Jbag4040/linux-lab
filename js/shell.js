@@ -76,6 +76,7 @@ export function createShell() {
     hist = [];
     sudoed = false;
     net.reset();
+    net.sys.extra = [{ pid: 3100, user, cpu: 0.1, mem: 0.1, cmd: '/usr/bin/sleep-worker --idle' }];
     setup?.({ sys: net.sys, write, put, acct, user, sync: syncAcct });
   }
 
@@ -153,11 +154,11 @@ export function createShell() {
     hostname: () => 'net-lab',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
-      const row = (k, c) => `${mode(c)} 1 ${(c.o ?? user).padEnd(8)} ${(c.g ?? user).padEnd(8)} ${String(c.t === 'f' ? c.d.length : 4096).padStart(5)} Dec 11 ${k}`;
+      const row = (k, c) => `${mode(c)} 1 ${(c.o ?? user).padEnd(8)} ${(c.g ?? user).padEnd(8)} ${String(c.t === 'f' ? Math.round(c.sz ?? c.d.length) : 4096).padStart(5)} Dec 11 ${k}`;
       const show = n => { const names = Object.keys(n.c).filter(k => o.f.has('a') || k[0] !== '.').sort(); return long ? names.map(k => row(k, n.c[k])).join('\n') : names.join('  '); };
       return paths.map(p => {
         const n = node(abs(p));
@@ -234,6 +235,62 @@ export function createShell() {
         if (rec && n.t === 'd') for (const k of Object.keys(n.c)) { const r = go(n.c[k], label + '/' + k); if (r) return r; }
       };
       for (const f of files) { const n = node(abs(f)); if (!n) return `chmod: ${f}: ${m('nofile')}`; const r = go(n, f); if (r) return r; }
+    },
+    ps(a) {
+      const all = a.some(x => /^(-?aux|-ef|-e)$/.test(x));
+      return all ? 'USER        PID  %CPU  %MEM COMMAND\n' + procs().map(row).join('\n') : '    PID TTY          TIME CMD\n   2201 pts/0    00:00:00 bash\n   2310 pts/0    00:00:00 ps';
+    },
+    pgrep: a => { const n = a.find(x => x[0] !== '-'); return n ? procs().filter(p => p.cmd.includes(n)).map(p => p.pid).join('\n') : `${m('usage')}: pgrep NAME`; },
+    pkill(a) {
+      const n = a.find(x => x[0] !== '-');
+      if (!n) return `${m('usage')}: pkill NAME`;
+      const sig = a.some(x => /^-(9|KILL)$/.test(x)) ? 9 : 15, out = [];
+      for (const p of procs().filter(x => x.cmd.includes(n))) { const r = killPid(p.pid, sig); if (r) out.push(r); }
+      return out.join('\n');
+    },
+    kill(a) {
+      const sg = a.find(x => /^-/.test(x)), pids = a.filter(x => !/^-/.test(x));
+      if (!pids.length || pids.some(x => !/^\d+$/.test(x))) return `${m('usage')}: kill [-9] PID`;
+      const sig = sg && /^-(9|KILL|SIGKILL)$/.test(sg) ? 9 : 15;
+      return pids.map(x => killPid(+x, sig)).filter(Boolean).join('\n');
+    },
+    top() {
+      const l = procs(), top = [...l].sort((a, b) => b.cpu - a.cpu || a.pid - b.pid).slice(0, 8);
+      return `top - 09:41:12 up 12 days, 3:04, 1 user, load average: ${load()}, 0.10, 0.05\nTasks: ${l.length} total\n%Cpu(s): ${Math.min(100, net.sys.extra.reduce((t, p) => t + p.cpu, 0) + 1).toFixed(1)} us\nMiB Mem: 3900.0 total, 1900.0 free, 1200.0 used\n\n    PID USER      %CPU  %MEM COMMAND\n` + top.map(p => `${String(p.pid).padStart(7)} ${p.user.padEnd(9)} ${p.cpu.toFixed(1).padStart(5)} ${p.mem.toFixed(1).padStart(5)} ${p.cmd}`).join('\n');
+    },
+    uptime: () => ` 09:41:12 up 12 days,  3:04,  1 user,  load average: ${load()}, ${(load() * 0.8).toFixed(2)}, ${(load() * 0.6).toFixed(2)}`,
+    free: () => '               total        used        free   available\nMem:           3.8Gi       1.2Gi       1.9Gi       2.4Gi\nSwap:          2.0Gi          0B       2.0Gi',
+    df: () => `Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        20G  ${hs(used()).padStart(5)} ${hs(TOTAL - used()).padStart(5)} ${String(pct()).padStart(3)}% /`,
+    du(a) {
+      const o = parse(a), out = [];
+      for (const p of o.files.length ? o.files : ['.']) {
+        const n = node(abs(p));
+        if (!n) { out.push(`du: ${p}: ${m('nofile')}`); continue; }
+        if (!acc(p, 4)) { out.push(`du: ${p}: ${m('denied')}`); continue; }
+        if (!o.f.has('s') && n.t === 'd') { const go = (d, path) => { for (const k of Object.keys(d.c).sort()) if (d.c[k].t === 'd') { go(d.c[k], path + '/' + k); out.push(`${hs(sizeOf(d.c[k]))}\t${path}/${k}`); } }; go(n, p.replace(/\/$/, '')); }
+        out.push(`${hs(sizeOf(n))}\t${p}`);
+      }
+      return out.join('\n');
+    },
+    journalctl(a) {
+      const o = parse(a, 'un'), j = net.sys.journal, unit = o.v.u?.replace('.service', '');
+      if (unit && !j[unit]) return m('noUnit', unit);
+      let l = unit ? j[unit] : Object.values(j).flat().sort();
+      if (o.v.n) l = l.slice(-(+o.v.n));
+      return l.length ? l.join('\n') : '-- No entries --';
+    },
+    crontab(a, inp) {
+      const o = parse(a), s = net.sys;
+      if (o.f.has('l')) return s.cron ? s.cron.replace(/\n$/, '') : `crontab: ${m('noCron', user)}`;
+      if (o.f.has('r')) { s.cron = ''; return ''; }
+      if (!o.files[0]) return `${m('usage')}: crontab [-l | -r] FILE`;
+      let text;
+      if (o.files[0] === '-') text = (inp ?? '') + '\n';
+      else { const r = src('crontab', [o.files[0]], null); if (r.err) return r.err; text = r.text; }
+      const bad = l => { const f = l.trim().split(/\s+/); return f.length < 6 || !f.slice(0, 5).every(x => /^[\d*\/,-]+$/.test(x)); };
+      if (lines(text).some(l => l.trim() && l.trim()[0] !== '#' && bad(l))) return `crontab: ${m('badCron')}`;
+      s.cron = text;
+      return '';
     },
     chown: a => ownerCmd('chown', a),
     chgrp: a => ownerCmd('chgrp', a),
@@ -353,6 +410,29 @@ export function createShell() {
     },
   };
 
+  // Processes, resources and scheduling (Chapter 4).
+  const hs = n => (n >= 2 ** 30 ? (n / 2 ** 30).toFixed(1) + 'G' : n >= 2 ** 20 ? (n / 2 ** 20).toFixed(1) + 'M' : Math.max(1, Math.ceil(n / 1024)) + 'K');
+  const sizeOf = n => (n.t === 'f' ? (n.sz ?? n.d.length) : Object.values(n.c).reduce((t, c) => t + sizeOf(c), 0));
+  const TOTAL = 20 * 2 ** 30, used = () => 6.2 * 2 ** 30 + sizeOf(root), pct = () => Math.round((used() / TOTAL) * 100);
+  const procs = () => {
+    const s = net.sys, l = [{ pid: 1, user: 'root', cpu: 0, mem: 0.1, cmd: '/sbin/init' }, { pid: 455, user: 'root', cpu: 0, mem: 0.2, cmd: '/usr/sbin/cron -f' }];
+    if (s.svc.ssh) l.push({ pid: 612, user: 'root', cpu: 0, mem: 0.3, cmd: 'sshd: /usr/sbin/sshd -D' });
+    if (s.svc.nginx) l.push({ pid: 701, user: 'root', cpu: 0, mem: 0.2, cmd: 'nginx: master process /usr/sbin/nginx' }, { pid: 702, user: 'www-data', cpu: 0, mem: 0.4, cmd: 'nginx: worker process' });
+    return [...l, ...s.extra, { pid: 2201, user, cpu: 0, mem: 0.1, cmd: '-bash' }].sort((a, b) => a.pid - b.pid);
+  };
+  const row = p => `${p.user.padEnd(9)} ${String(p.pid).padStart(5)} ${p.cpu.toFixed(1).padStart(5)} ${p.mem.toFixed(1).padStart(5)} ${p.cmd}`;
+  const load = () => (0.08 + net.sys.extra.reduce((t, p) => t + p.cpu, 0) / 100).toFixed(2);
+  function killPid(pid, sig) {
+    const p = procs().find(x => x.pid === pid);
+    if (!p) return `kill: (${pid}) - ${m('noProc')}`;
+    if (pid === 1 || pid === 455 || pid === 2201 || (p.user !== user && !isRoot())) return `kill: (${pid}) - ${m('notPermitted')}`;
+    if (p.stubborn && sig !== 9) return '';
+    const s = net.sys;
+    if (pid === 612) s.svc.ssh = false;
+    else if (pid === 701 || pid === 702) s.svc.nginx = false;
+    else s.extra = s.extra.filter(x => x.pid !== pid);
+    return '';
+  }
   function ownerCmd(cmd, a) {
     const o = parse(a), [spec, ...files] = o.files;
     if (!spec || !files.length) return `${m('usage')}: ${cmd} [-R] ${cmd === 'chown' ? 'OWNER[:GROUP]' : 'GROUP'} FILE`;
@@ -424,5 +504,5 @@ export function createShell() {
   Object.assign(commands, net.commands);
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, view: { access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
+  return { run, reset, setUser: n => { user = n; }, view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
 }

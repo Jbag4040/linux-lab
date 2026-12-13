@@ -35,3 +35,14 @@ export const exam3 = exam('exam-3', 'Exam: Users and Permissions',
     { text: 'Read the private file `/etc/shadow` as an administrator.', check: v => ran(v, /^sudo\s+cat\s+\/etc\/shadow/) },
     { text: 'Save the names of all user accounts in `~/users.txt`.', check: v => { const t = v.read('~/users.txt'); return !!t && t.includes('root') && t.includes('sam'); } },
   ]);
+
+export const exam4 = exam('exam-4', 'Exam: Processes and Resources',
+  'This exam covers everything from the Processes and Resources chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'End the process called `sleep-worker`.', check: v => !v.sys.extra.some(p => p.cmd.includes('sleep-worker')) },
+    { text: 'Save the number of nginx processes in `~/nginx-count.txt`.', check: v => v.read('~/nginx-count.txt')?.trim() === '2' },
+    { text: 'Stop nginx from starting at boot, but leave it running.', check: v => !v.sys.enabled.nginx && v.sys.svc.nginx },
+    { text: 'Save the last 2 log lines of the ssh service in `~/ssh-log.txt`.', check: v => { const t = v.read('~/ssh-log.txt'); const l = t ? t.trim().split('\n') : []; return l.length === 2 && l.every(x => x.includes('sshd')); } },
+    { text: 'Schedule `/usr/local/bin/backup.sh` to run every day at 03:30 with cron.', check: v => /^30 3 \* \* \* .*backup\.sh/m.test(v.sys.cron) },
+    { text: 'Save the size of the folder `/var/log` in `~/log-size.txt`.', check: v => !!v.read('~/log-size.txt')?.includes('/var/log') },
+  ]);
