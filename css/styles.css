@@ -76,3 +76,6 @@ aside{padding-right:4px}
 aside{overflow-x:hidden}
 details.chap>button{box-sizing:border-box}
 #nav details.chap>button{width:calc(100% - 14px);margin-left:14px}
+.why{margin:8px 0 4px;padding:8px 10px;border-left:3px solid #d1242f;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:0 6px 6px 0;font-size:.92em}
+.why p{margin:6px 0}.why .wgood{border-top:1px dashed var(--line);padding-top:6px}
+.why .wopen{margin-left:6px}

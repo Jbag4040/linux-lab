@@ -7,6 +7,8 @@ import { trb, trh, trx } from './i18n-body.js';
 import { m, setLang } from './messages.js';
 import { STEPS } from './hintsteps.js';
 import { MCQ } from './i18n-mc.js';
+import { WHY } from './mcwhy.js';
+import { WHYT } from './i18n-mcwhy.js';
 
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
@@ -35,6 +37,7 @@ function check() {
 
 const allItems = () => chapters.flatMap(c => c.items);
 const itemTitle = x => tr(x.id, 'title', lang) ?? x.title;
+const itemTitleOf = itemTitle;
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
@@ -81,6 +84,16 @@ function qText(q) {
   return { s: t?.s ?? q.s, o: t?.o ?? q.o };
 }
 
+// Where a question comes from, and why the chosen answer is wrong and the right one is right.
+function whyHtml(q, tx, picked, u) {
+  const w = WHY[q.id]; if (!w) return '';
+  const e = WHYT[lang]?.[q.id] ?? w.e;
+  let ci = -1, ii = -1; chapters.forEach((c, a) => c.items.forEach((x, b) => { if (x.id === w.r) { ci = a; ii = b; } }));
+  const ref = ci < 0 ? '' : `<p class="wref">📖 ${u.wLearn} <b>${md(itemTitleOf(chapters[ci].items[ii]))}</b> (${chapters[ci].title[lang] ?? chapters[ci].title.en}) <button type="button" class="wopen" data-ch="${ci}" data-it="${ii}">${u.wOpen}</button></p>`;
+  const bad = picked === undefined ? `<p class="wbad">${u.wNone}</p>` : `<p class="wbad"><b>✗ ${u.wYour}:</b> ${md(tx.o[picked])}<br><b>${u.wBad}:</b> ${md(e[picked])}</p>`;
+  return `<div class="why">${ref}${bad}<p class="wgood"><b>✓ ${u.wGood}:</b> ${md(tx.o[q.a])}<br><b>${u.wWhyOk}:</b> ${md(e[q.a])}</p></div>`;
+}
+
 function mcHtml(it, u) {
   const st = mcState[it.id] ??= newAttempt(it), n = it.questions.length, passed = done.has(it.id);
   const head = `<p><small>${u.mcNeed(need(it), n, it.pass)}</small></p>`;
@@ -91,7 +104,7 @@ function mcHtml(it, u) {
       return `<label${mark}><input type="radio" name="q${qi}" value="${k}" ${picked === k ? 'checked' : ''} ${st.result ? 'disabled' : ''}> ${md(tx.o[k])}</label>`;
     }).join('');
     const verdict = st.result ? ` <span class="${picked === q.a ? 'ok' : 'bad'}">${picked === q.a ? '✓ ' + u.mcRight : '✗ ' + u.mcWrong}</span>` : '';
-    return `<fieldset class="mcq"><legend>${u.mcQ(pos + 1, n)}${verdict}</legend><p>${md(tx.s)}</p>${opts}</fieldset>`;
+    return `<fieldset class="mcq"><legend>${u.mcQ(pos + 1, n)}${verdict}</legend><p>${md(tx.s)}</p>${opts}${st.result && picked !== q.a ? whyHtml(q, tx, picked, u) : ''}</fieldset>`;
   }).join('');
   const answered = Object.keys(st.ans).length;
   if (st.result) {
@@ -174,6 +187,7 @@ function wireMc(it) {
     render();
     $('lesson').scrollIntoView?.({ block: 'start' });
   });
+  document.querySelectorAll('#lesson .wopen').forEach(b => b.addEventListener('click', () => go(chapters[+b.dataset.ch], +b.dataset.it)));
   $('mcretry')?.addEventListener('click', () => { mcState[it.id] = newAttempt(it); render(); });
 }
 
