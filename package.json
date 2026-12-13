@@ -3,6 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "description": "Browser-based interactive Linux trainer",
-  "scripts": { "start": "node server.js", "test": "node tests/solutions.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs" },
+  "scripts": { "start": "node server.js", "test": "node tests/solutions.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs", "bump-version": "node scripts/bump-cache.mjs" },
   "engines": { "node": ">=18" }
 }

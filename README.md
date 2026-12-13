@@ -1,7 +1,5 @@
 # Linux Lab
 
-![Tests](https://github.com/jbag4040/linux-lab/actions/workflows/tests.yml/badge.svg)
-
 A browser-based Linux trainer for aspiring network administrators: lessons on one side, a simulated terminal on the other. Every lesson checks the state of the simulated server after each command, so learners get instant feedback.
 It runs on any OS with a modern browser, and the terminal is simulated, so visitors never touch a real system.
 
@@ -33,6 +31,8 @@ Option 3, Docker (serves the site with nginx, the same way you would host it):
 ## Share it with the public
 
 The site is plain static files (index.html, css/, js/), so any static host works. It is published with GitHub Pages: push to the main branch and the site updates after a minute or two.
+
+Before pushing a change, run `npm run bump-version` once. It rewrites the version query string (`?v=...`) on the script tag in `index.html` and on every internal import in `js/`, so a browser that already has the old files cached fetches the new ones instead of silently running stale code. It only edits those query strings — the site runs the same with or without it, so there's nothing to install or configure.
 
 ## Structure
 

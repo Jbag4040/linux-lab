@@ -1,11 +1,11 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js';
-import { m, getLang } from './messages.js';
-import { createInterp } from './script.js';
-import { MAN } from './man.js';
-import { MANT } from './i18n-man.js';
+import { createNet, pubKey } from './netsim.js?v=20261213213533';
+import { m, getLang } from './messages.js?v=20261213213533';
+import { createInterp } from './script.js?v=20261213213533';
+import { MAN } from './man.js?v=20261213213533';
+import { MANT } from './i18n-man.js?v=20261213213533';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this

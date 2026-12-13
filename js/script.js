@@ -3,7 +3,7 @@
 // each simple command through `env.simple(text)` (the shell's own pipeline runner).
 //
 // env = { simple(text) -> { out, st }, tok(text) -> [{v,q}], glob(tok) -> [string], base() -> { HOME, USER, PWD, ... } }
-import { m } from './messages.js';
+import { m } from './messages.js?v=20261213213533';
 
 const LIMIT = 4000; // statements per run, a guard against endless loops
 const KW = new Set(['then', 'do', 'else', 'fi', 'done', '}', 'elif', 'if', 'while', 'until']);

@@ -9,6 +9,9 @@ import { STEPS } from './hintsteps.js';
 import { MCQ } from './i18n-mc.js';
 import { WHY } from './mcwhy.js';
 import { WHYT } from './i18n-mcwhy.js';
+import { VERSION } from './version.js';
+
+console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
