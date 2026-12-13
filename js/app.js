@@ -3,7 +3,7 @@ import { chapters } from './chapters.js';
 import { createShell } from './shell.js';
 import { createTerminal } from './terminal.js';
 import { LANGS, ui, tr } from './i18n.js';
-import { trb, trh } from './i18n-body.js';
+import { trb, trh, trx } from './i18n-body.js';
 import { m, setLang } from './messages.js';
 
 let chapter = chapters[0], items = chapter.items;
@@ -26,7 +26,7 @@ const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt
 
 function check() {
   const it = items[current];
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); } else if (it.exam) render(); // exam ticks update live
 }
 
 // An item opens once it is done or the one before it is done, so progress always runs in order.
@@ -39,7 +39,7 @@ function select(i) {
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
-    if (it.setup) term.printSys('broken', ui(lang).broken); else term.printSys('reset', ui(lang).reset);
+    if (it.setup) { const k = it.exam ? 'examStart' : 'broken'; term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
     term.prompt();
   }
   render();
@@ -62,7 +62,11 @@ function render() {
   $('progress').textContent = u.progress(items.filter(x => done.has(x.id)).length, items.length);
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
-  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
+  const ex = it.exam ? (trx(it.id, lang) ?? it.tasks.map(t => t.text)) : null;
+  const taskHtml = ex
+    ? `<div class="task"><b>${u.exam}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(ex[i])}</li>`).join('')}</ul></div>`
+    : `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>`;
+  $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${it.exam ? u.examPass : u.done}</b></p>` : ''}`;
   const last = current === items.length - 1, locked = !done.has(it.id);
   $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
   $('prev').onclick = () => select(current - 1);
@@ -70,7 +74,7 @@ function render() {
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);
-    b.className = [done.has(x.id) ? 'done' : '', x.setup ? 'sc' : ''].join(' ').trim();
+    b.className = [done.has(x.id) ? 'done' : '', x.setup ? 'sc' : '', x.exam ? 'ex' : ''].join(' ').trim();
     if (i === current) b.setAttribute('aria-current', 'step');
     b.disabled = !unlocked(i);
     b.title = b.disabled ? m('lockedItem') : '';

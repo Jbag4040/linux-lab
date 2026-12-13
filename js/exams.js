@@ -1,0 +1,37 @@
+// End-of-chapter exams. Each exam is a list of tasks checked live against the terminal state; there are no hints.
+// An exam is an item with `exam: true`. Its `setup` gives a fresh lab when it starts. Translations: see i18n-exams.js.
+const ran = (v, re) => v.ran(re);
+const exam = (id, title, body, tasks) => ({ id, title, body, exam: true, tasks, setup: () => {}, check: v => tasks.every(t => t.check(v)) });
+
+export const exam1 = exam('exam-1', 'Exam: Basics',
+  'This exam covers everything from the Basics chapter. There are no hints, and you decide which commands to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Create the folder `~/exam` and put a file `report.txt` in it that contains the word `ready`.', check: v => !!v.read('~/exam/report.txt')?.includes('ready') },
+    { text: 'Make `~/exam/report.txt` private, so that only you can read and write it.', check: v => v.node('~/exam/report.txt')?.m === '600' },
+    { text: 'Stop the web server and start it again.', check: v => v.sys.svc.nginx && ran(v, /^(sudo\s+)?systemctl\s+stop\s+nginx/) && ran(v, /^(sudo\s+)?systemctl\s+start\s+nginx/) },
+    { text: 'Open port 8443 in the firewall.', check: v => v.sys.fw.includes('8443/tcp') },
+    { text: 'Look up `example.com` with `nslookup` and test the internet by pinging `8.8.8.8`.', check: v => ran(v, /^nslookup\s+example\.com/) && ran(v, /^ping\s.*8\.8\.8\.8/) },
+    { text: 'Find the IP address behind the failed SSH logins in `/var/log/auth.log` and save it in `~/exam/attacker.txt`.', check: v => !!v.read('~/exam/attacker.txt')?.includes('203.0.113.45') },
+  ]);
+
+export const exam2 = exam('exam-2', 'Exam: Files and Text',
+  'This exam covers everything from the Files and Text chapter. There are no hints, and pipes, redirects, and wildcards are all allowed. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Copy `~/projects/report.txt` into `~/archive` under the new name `report-final.txt`, and keep the original.', check: v => !!v.node('~/archive/report-final.txt') && !!v.node('~/projects/report.txt') },
+    { text: 'Save the number of `ERROR` lines of `~/projects/server.log` in a file called `~/errors.txt`.', check: v => v.read('~/errors.txt')?.trim() === '4' },
+    { text: 'Save the most frequent name from `~/projects/names.txt` in `~/top.txt`.', check: v => !!v.read('~/top.txt')?.includes('apple') },
+    { text: 'Delete all CSV files from `~/projects`, but keep every other file there.', check: v => !v.node('~/projects/data1.csv') && !v.node('~/projects/data2.csv') && !v.node('~/projects/data3.csv') && !!v.node('~/projects/server.log') && !!v.node('~/projects/names.txt') },
+    { text: 'Replace the word `GET` with `READ` inside `~/projects/access.log`, changing the file itself.', check: v => { const t = v.read('~/projects/access.log'); return !!t && t.includes('READ') && !t.includes('GET'); } },
+    { text: 'Save the list of all `.log` files under `/var/log` in `~/logs.txt`.', check: v => !!v.read('~/logs.txt')?.includes('/var/log/auth.log') },
+  ]);
+
+export const exam3 = exam('exam-3', 'Exam: Users and Permissions',
+  'This exam covers everything from the Users and Permissions chapter. There are no hints, and you may use sudo wherever it is justified. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Create the group `ops` and the user `sam` with a home folder, and add sam to `ops`.', check: v => !!v.acct.users.sam && !!v.acct.groups.ops?.members.includes('sam') && !!v.node('/home/sam') },
+    { text: 'Make `~/scripts/backup.sh` executable for its owner and run it.', check: v => (+v.node('~/scripts/backup.sh')?.m[0] & 1) === 1 && ran(v, /^(sudo\s+)?(\.\/|\S*\/)backup\.sh/) },
+    { text: 'Set `~/projects/report.txt` so that you can read and write it, its group can only read it, and everyone else has no access.', check: v => v.node('~/projects/report.txt')?.m === '640' },
+    { text: 'Give the group `ops` ownership of `/srv/web/index.html`.', check: v => v.node('/srv/web/index.html')?.g === 'ops' },
+    { text: 'Read the private file `/etc/shadow` as an administrator.', check: v => ran(v, /^sudo\s+cat\s+\/etc\/shadow/) },
+    { text: 'Save the names of all user accounts in `~/users.txt`.', check: v => { const t = v.read('~/users.txt'); return !!t && t.includes('root') && t.includes('sam'); } },
+  ]);

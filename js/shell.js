@@ -27,7 +27,21 @@ const ACCESS = [
 ].join('\n') + '\n';
 
 export function createShell() {
-  let root, cwd, hist, user = 'student';
+  let root, cwd, hist, acct, user = 'student', sudoed = false;
+
+  const owned = (n, o, g) => Object.assign(n, { o, g });
+  // Rebuilds /etc/passwd and /etc/group from the account tables.
+  function syncAcct() {
+    const e = root.c.etc.c;
+    e.passwd = owned(file(Object.entries(acct.users).map(([n, u]) => `${n}:x:${u.uid}:${acct.groups[u.g].gid}::${u.home}:${n === 'www-data' ? '/usr/sbin/nologin' : '/bin/bash'}`).join('\n') + '\n'), 'root', 'root');
+    e.group = owned(file(Object.entries(acct.groups).map(([n, g]) => `${n}:x:${g.gid}:${g.members.join(',')}`).join('\n') + '\n'), 'root', 'root');
+  }
+  // Scenario helper: put('/srv/x', 'text' or null for a folder, { m: '640', o: 'root', g: 'root' }).
+  function put(p, d, extra) {
+    const parts = abs(p), name = parts.pop(); let n = root;
+    for (const s of parts) { n.c[s] ??= dir({}); n = n.c[s]; }
+    n.c[name] = Object.assign(d === null ? dir({}) : file(d), extra ?? {});
+  }
 
   function reset(setup) {
     root = dir({
@@ -39,7 +53,9 @@ export function createShell() {
           'server.log': file(SERVER_LOG), 'names.txt': file(NAMES), 'access.log': file(ACCESS),
         }),
         archive: dir({}),
+        scripts: dir({ 'backup.sh': file('echo Starting backup...\necho Backup complete.\n'), 'deploy.sh': file('echo Deploying...\necho Deploy finished.\n'), 'notes.txt': file('team notes\n') }),
       }) }),
+      srv: owned(dir({ web: owned(dir({ 'index.html': owned(file('<h1>Hello</h1>\n'), 'root', 'root') }), 'root', 'root') }), 'root', 'root'),
       var: dir({ log: dir({
         syslog: file('Dec 11 08:00:01 net-lab systemd: Started OpenBSD Secure Shell server.\n'), 'auth.log': file(AUTH_LOG),
         'kern.log': file('Dec 11 08:00:00 net-lab kernel: Linux version 6.8\n'), nginx: dir({ 'access.log': file('10.0.0.5 GET /index.html 200\n'), 'error.log': file('') }),
@@ -49,10 +65,18 @@ export function createShell() {
         nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }),
       }),
     });
+    acct = {
+      users: { root: { uid: 0, g: 'root', home: '/root' }, 'www-data': { uid: 33, g: 'www-data', home: '/var/www' } },
+      groups: { root: { gid: 0, members: [] }, sudo: { gid: 27, members: [user] }, shadow: { gid: 42, members: [] }, 'www-data': { gid: 33, members: [] } },
+    };
+    for (const [i, n] of [user, 'alice', 'bob'].entries()) if (!acct.users[n]) { acct.users[n] = { uid: 1000 + i, g: n, home: '/home/' + n }; acct.groups[n] ??= { gid: 1000 + i, members: [] }; }
+    syncAcct();
+    root.c.etc.c.shadow = owned(file('root:$6$salt$hash:19700:0:99999:7:::\n' + user + ':$6$salt$hash:20800:0:99999:7:::\n', '640'), 'root', 'shadow');
     cwd = '/home/' + user;
     hist = [];
+    sudoed = false;
     net.reset();
-    setup?.({ sys: net.sys, write });
+    setup?.({ sys: net.sys, write, put, acct, user, sync: syncAcct });
   }
 
   const abs = p => {
@@ -68,6 +92,14 @@ export function createShell() {
   const walk = parts => { const n = node(parts); if (!n) return []; if (n.t === 'f') return ['/' + parts.join('/')]; return Object.keys(n.c).sort().flatMap(k => walk([...parts, k])); };
   const globRe = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
 
+  // Permission model. Only nodes with an owner (`o`) are enforced; older seeded files stay open so earlier chapters keep working.
+  const member = g => g === user || !!acct.groups[g]?.members.includes(user);
+  const isRoot = () => sudoed || user === 'root';
+  const dg = n => (n.o === undefined || n.o === user ? 0 : member(n.g) ? 1 : 2);
+  const can = (n, bit) => !n || n.o === undefined || isRoot() || (+n.m[dg(n)] & bit) === bit;
+  const acc = (p, bit) => { let n = root; for (const s of abs(p)) { if (!can(n, 1)) return false; n = n.c?.[s]; if (!n) return true; } return can(n, bit); };
+  const accParent = (p, bit) => { const a = abs(p); a.pop(); return acc('/' + a.join('/'), bit); };
+
   // Reads the named files, or the pipeline input when no file is named.
   const src = (cmd, files, input) => {
     if (!files.length) return { text: input ?? '' };
@@ -76,6 +108,7 @@ export function createShell() {
       const n = node(abs(f));
       if (!n) return { err: `${cmd}: ${f}: ${m('nofile')}` };
       if (n.t === 'd') return { err: `${cmd}: ${f}: ${m('isdir')}` };
+      if (!acc(f, 4)) return { err: `${cmd}: ${f}: ${m('denied')}` };
       text += n.d;
     }
     return { text };
@@ -103,9 +136,11 @@ export function createShell() {
     for (const s of srcs) {
       const sn = node(abs(s));
       if (!sn) return `${cmd}: ${s}: ${m('nofile')}`;
+      if (!acc(s, 4) || (move && !accParent(s, 3))) return `${cmd}: ${s}: ${m('denied')}`;
       if (sn.t === 'd' && !rec && !move) return `${cmd}: ${s}: ${m('isdir')}`;
       const [dp, dname] = intoDir ? [dn, abs(s).at(-1)] : parentOf(dst);
       if (!dp || dp.t !== 'd' || !dname) return `${cmd}: ${dst}: ${m('nofile')}`;
+      if (!(intoDir ? acc(dst, 3) : accParent(dst, 3))) return `${cmd}: ${dst}: ${m('denied')}`;
       dp.c[dname] = move ? sn : structuredClone(sn);
       if (move) { const [sp, sname] = parentOf(s); if (!(sp === dp && sname === dname)) delete sp.c[sname]; }
     }
@@ -118,26 +153,32 @@ export function createShell() {
     hostname: () => 'net-lab',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
 
     ls(a) {
-      const o = parse(a), paths = o.files.length ? o.files : ['.'];
-      const show = n => {
-        const names = Object.keys(n.c).filter(k => o.f.has('a') || k[0] !== '.').sort();
-        return o.f.has('l') ? names.map(k => { const c = n.c[k]; return `${mode(c)} 1 ${user} ${user} ${String(c.t === 'f' ? c.d.length : 4096).padStart(5)} Dec 11 ${k}`; }).join('\n') : names.join('  ');
-      };
-      return paths.map(p => { const n = node(abs(p)); return !n ? `ls: ${p}: ${m('nofile')}` : n.t === 'f' ? p : (paths.length > 1 ? `${p}:\n` : '') + show(n); }).join('\n');
+      const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
+      const row = (k, c) => `${mode(c)} 1 ${(c.o ?? user).padEnd(8)} ${(c.g ?? user).padEnd(8)} ${String(c.t === 'f' ? c.d.length : 4096).padStart(5)} Dec 11 ${k}`;
+      const show = n => { const names = Object.keys(n.c).filter(k => o.f.has('a') || k[0] !== '.').sort(); return long ? names.map(k => row(k, n.c[k])).join('\n') : names.join('  '); };
+      return paths.map(p => {
+        const n = node(abs(p));
+        if (!n) return `ls: ${p}: ${m('nofile')}`;
+        if (!acc(p, 4)) return `ls: ${p}: ${m('denied')}`;
+        if (n.t === 'f' || o.f.has('d')) return long ? row(p, n) : p;
+        return (paths.length > 1 ? `${p}:\n` : '') + show(n);
+      }).join('\n');
     },
     cd(a) {
       const p = a[0] || '~', n = node(abs(p));
       if (!n) return `cd: ${p}: ${m('nofile')}`;
       if (n.t !== 'd') return `cd: ${p}: ${m('notdir')}`;
+      if (!acc(p, 1)) return `cd: ${p}: ${m('denied')}`;
       cwd = '/' + abs(p).join('/');
     },
     mkdir(a) {
       const o = parse(a);
       if (!o.files.length) return `mkdir: ${m('missing')}`;
       for (const f of o.files) {
+        if (!accParent(f, 3)) return `mkdir: ${f}: ${m('denied')}`;
         const parts = abs(f); let n = root;
         for (let i = 0; i < parts.length; i++) {
           const last = i === parts.length - 1;
@@ -152,11 +193,12 @@ export function createShell() {
       if (!a[0]) return `touch: ${m('missing')}`;
       const [p, name] = parentOf(a[0]);
       if (!p || p.t !== 'd' || !name) return `touch: ${a[0]}: ${m('nofile')}`;
+      if (!accParent(a[0], 3)) return `touch: ${a[0]}: ${m('denied')}`;
       p.c[name] ??= file();
     },
     cat(a, inp) {
       if (!a.length) return inp ?? '';
-      return a.map(x => { const n = node(abs(x)); return !n ? `cat: ${x}: ${m('nofile')}` : n.t === 'd' ? `cat: ${x}: ${m('isdir')}` : n.d.replace(/\n$/, ''); }).join('\n');
+      return a.map(x => { const n = node(abs(x)); return !n ? `cat: ${x}: ${m('nofile')}` : n.t === 'd' ? `cat: ${x}: ${m('isdir')}` : !acc(x, 4) ? `cat: ${x}: ${m('denied')}` : n.d.replace(/\n$/, ''); }).join('\n');
     },
     cp: a => transfer('cp', a, false),
     mv: a => transfer('mv', a, true),
@@ -167,14 +209,74 @@ export function createShell() {
         const [p, name] = parentOf(f);
         if (!p || !p.c?.[name]) { if (!o.f.has('f')) return `rm: ${f}: ${m('nofile')}`; continue; }
         if (p.c[name].t === 'd' && !rec) return `rm: ${f}: ${m('isdir')}`;
+        if (!accParent(f, 3)) return `rm: ${f}: ${m('denied')}`;
         delete p.c[name];
       }
     },
     chmod(a) {
-      if (a.length < 2 || !/^[0-7]{3}$/.test(a[0])) return `chmod: ${m('chmodUse')}`;
-      const n = node(abs(a[1]));
-      if (!n) return `chmod: ${a[1]}: ${m('nofile')}`;
-      n.m = a[0];
+      const o = parse(a), [spec, ...files] = o.files, rec = o.f.has('R');
+      if (!spec || !files.length) return `${m('usage')}: chmod [-R] MODE FILE`;
+      const apply = old => {
+        if (/^[0-7]{3}$/.test(spec)) return spec;
+        const cur = [...old].map(Number);
+        for (const part of spec.split(',')) {
+          const mt = /^([ugoa]*)([-+=])([rwx]*)$/.exec(part);
+          if (!mt) return null;
+          const bits = [...mt[3]].reduce((t, c) => t | { r: 4, w: 2, x: 1 }[c], 0);
+          for (const w of mt[1] === '' || mt[1].includes('a') ? 'ugo' : mt[1]) { const k = 'ugo'.indexOf(w); cur[k] = mt[2] === '+' ? cur[k] | bits : mt[2] === '-' ? cur[k] & ~bits : bits; }
+        }
+        return cur.join('');
+      };
+      if (apply('000') === null) return `chmod: ${m('chmodUse')}`;
+      const go = (n, label) => {
+        if (n.o !== undefined && n.o !== user && !isRoot()) return `chmod: ${label}: ${m('denied')}`;
+        n.m = apply(n.m);
+        if (rec && n.t === 'd') for (const k of Object.keys(n.c)) { const r = go(n.c[k], label + '/' + k); if (r) return r; }
+      };
+      for (const f of files) { const n = node(abs(f)); if (!n) return `chmod: ${f}: ${m('nofile')}`; const r = go(n, f); if (r) return r; }
+    },
+    chown: a => ownerCmd('chown', a),
+    chgrp: a => ownerCmd('chgrp', a),
+    id(a) {
+      const n = a[0] ?? user, u = acct.users[n];
+      if (!u) return `id: '${n}': ${m('noUser')}`;
+      const gs = [u.g, ...Object.keys(acct.groups).filter(g => g !== u.g && acct.groups[g].members.includes(n))];
+      return `uid=${u.uid}(${n}) gid=${acct.groups[u.g].gid}(${u.g}) groups=${gs.map(g => `${acct.groups[g].gid}(${g})`).join(',')}`;
+    },
+    groups(a) {
+      const n = a[0] ?? user, u = acct.users[n];
+      if (!u) return `groups: '${n}': ${m('noUser')}`;
+      const gs = [u.g, ...Object.keys(acct.groups).filter(g => g !== u.g && acct.groups[g].members.includes(n))].join(' ');
+      return a[0] ? `${n} : ${gs}` : gs;
+    },
+    useradd(a) {
+      if (!isRoot()) return `useradd: ${m('denied')}`;
+      const o = parse(a), n = o.files.at(-1);
+      if (!n || !/^[a-z_][a-z0-9_-]*$/.test(n)) return `${m('usage')}: useradd [-m] NAME`;
+      if (acct.users[n] || acct.groups[n]) return `useradd: '${n}': ${m('userExists')}`;
+      const id = Math.max(1000, ...Object.values(acct.users).map(u => u.uid), ...Object.values(acct.groups).map(g => g.gid)) + 1;
+      acct.users[n] = { uid: id, g: n, home: '/home/' + n }; acct.groups[n] = { gid: id, members: [] };
+      if (o.f.has('m')) put('/home/' + n, null, { o: n, g: n });
+      syncAcct();
+    },
+    groupadd(a) {
+      if (!isRoot()) return `groupadd: ${m('denied')}`;
+      const n = parse(a).files.at(-1);
+      if (!n || !/^[a-z_][a-z0-9_-]*$/.test(n)) return `${m('usage')}: groupadd NAME`;
+      if (acct.groups[n]) return `groupadd: '${n}': ${m('groupExists')}`;
+      acct.groups[n] = { gid: Math.max(1000, ...Object.values(acct.groups).map(g => g.gid)) + 1, members: [] };
+      syncAcct();
+    },
+    usermod(a) {
+      if (!isRoot()) return `usermod: ${m('denied')}`;
+      const o = parse(a, 'G'), n = o.files.at(-1);
+      if (!o.v.G || !n) return `${m('usage')}: usermod -aG GROUP USER`;
+      if (!acct.users[n]) return `usermod: '${n}': ${m('noUser')}`;
+      const gs = o.v.G.split(',');
+      for (const g of gs) if (!acct.groups[g]) return `usermod: '${g}': ${m('noGroup')}`;
+      if (!o.f.has('a')) for (const g of Object.values(acct.groups)) g.members = g.members.filter(x => x !== n);
+      for (const g of gs) if (!acct.groups[g].members.includes(n) && acct.users[n].g !== g) acct.groups[g].members.push(n);
+      syncAcct();
     },
     head(a, inp) { const o = parse(a, 'n'), s = src('head', o.files, inp); return s.err ?? lines(s.text).slice(0, +o.v.n || 10).join('\n'); },
     tail(a, inp) { const o = parse(a, 'n'), s = src('tail', o.files, inp); return s.err ?? lines(s.text).slice(-(+o.v.n || 10)).join('\n'); },
@@ -241,6 +343,7 @@ export function createShell() {
       if (o.f.has('i')) {
         const n = files[0] && node(abs(files[0]));
         if (!n || n.t !== 'f') return `sed: ${files[0] || ''}: ${m('nofile')}`;
+        if (!acc(files[0], 6)) return `sed: ${files[0]}: ${m('denied')}`;
         const nl = n.d.endsWith('\n');
         n.d = lines(n.d).map(sub).join('\n') + (nl ? '\n' : '');
         return '';
@@ -249,6 +352,26 @@ export function createShell() {
       return s.err ?? lines(s.text).map(sub).join('\n');
     },
   };
+
+  function ownerCmd(cmd, a) {
+    const o = parse(a), [spec, ...files] = o.files;
+    if (!spec || !files.length) return `${m('usage')}: ${cmd} [-R] ${cmd === 'chown' ? 'OWNER[:GROUP]' : 'GROUP'} FILE`;
+    if (!isRoot()) return `${cmd}: ${files[0]}: ${m('denied')}`;
+    const [ow, gr] = cmd === 'chown' ? spec.split(':') : [undefined, spec];
+    if (ow && !acct.users[ow]) return `${cmd}: '${ow}': ${m('noUser')}`;
+    if (gr && !acct.groups[gr]) return `${cmd}: '${gr}': ${m('noGroup')}`;
+    const go = n => { if (ow) n.o = ow; if (gr) n.g = gr; n.o ??= user; n.g ??= user; if (o.f.has('R') && n.t === 'd') Object.values(n.c).forEach(go); };
+    for (const f of files) { const n = node(abs(f)); if (!n) return `${cmd}: ${f}: ${m('nofile')}`; go(n); }
+    return '';
+  }
+  // Runs a script file line by line, if its execute permission is set.
+  function execFile(p) {
+    const n = node(abs(p));
+    if (!n) return `${p}: ${m('nofile')}`;
+    if (n.t === 'd') return `${p}: ${m('isdir')}`;
+    if (!(isRoot() ? [...n.m].some(d => d & 1) : +n.m[dg(n)] & 1) || !acc(p, 1)) return `${p}: ${m('denied')}`;
+    return lines(n.d).filter(l => l.trim() && l[0] !== '#').map(l => run(l, true)).join('\n');
+  }
 
   // Expands * and ? in unquoted arguments, like a real shell does before running the command.
   function expand(tok) {
@@ -260,8 +383,12 @@ export function createShell() {
   }
   const tokenize = line => (line.match(/(?:[^\s"'|]+|"[^"]*"|'[^']*')+|\|/g) || []).map(raw => ({ v: raw.replace(/"([^"]*)"|'([^']*)'/g, (_, x, y) => x ?? y), q: /["']/.test(raw) }));
 
-  function run(line) {
-    hist.push(line);
+  function run(line, nested = false) {
+    const outer = sudoed;
+    if (!nested) hist.push(line);
+    try { return runLine(line, outer); } finally { sudoed = outer; }
+  }
+  function runLine(line, outer) {
     const toks = tokenize(line);
     if (!toks.length) return '';
     const segs = [[]];
@@ -269,11 +396,13 @@ export function createShell() {
     let out = null;
     for (let k = 0; k < segs.length; k++) {
       let seg = segs[k];
-      if (seg[0]?.v === 'sudo') seg = seg.slice(1);
+      const isSudo = seg[0]?.v === 'sudo';
+      if (isSudo) seg = seg.slice(1);
+      sudoed = outer || isSudo;
       if (!seg.length) return k ? `${m('usage')}: COMMAND | COMMAND` : `${m('usage')}: sudo COMMAND`;
       const ri = k === segs.length - 1 ? seg.findIndex(t => !t.q && (t.v === '>' || t.v === '>>')) : -1;
       const [cmd, ...rest] = ri < 0 ? seg : seg.slice(0, ri);
-      const f = commands[cmd.v];
+      const f = commands[cmd.v] ?? (cmd.v.includes('/') ? () => execFile(cmd.v) : null);
       out = (f ? f(rest.flatMap(expand), out) : `${cmd.v}: ${m('notfound')}`) ?? '';
       if (ri >= 0) {
         const target = seg[ri + 1]?.v;
@@ -281,7 +410,8 @@ export function createShell() {
         const [p, name] = parentOf(target);
         if (!p || p.t !== 'd' || !name) return `${target}: ${m('nofile')}`;
         const old = p.c[name];
-        p.c[name] = file((seg[ri].v === '>>' && old ? old.d : '') + out + '\n', old ? old.m : '644');
+        if (old ? !acc(target, 2) : !accParent(target, 3)) return `${target}: ${m('denied')}`;
+        p.c[name] = Object.assign(file((seg[ri].v === '>>' && old ? old.d : '') + out + '\n', old ? old.m : '644'), old?.o !== undefined ? { o: old.o, g: old.g } : {});
         return '';
       }
     }
@@ -294,5 +424,5 @@ export function createShell() {
   Object.assign(commands, net.commands);
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, view: { get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
+  return { run, reset, setUser: n => { user = n; }, view: { access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
 }

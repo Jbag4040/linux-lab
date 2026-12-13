@@ -3,16 +3,23 @@
 import { lessons } from './lessons.js';
 import { scenarios } from './scenarios.js';
 import { lessons2, scenarios2 } from './chapter2.js';
+import { lessons3, scenarios3 } from './chapter3.js';
+import { exam1, exam2, exam3 } from './exams.js';
 
 export const chapters = [
   {
     id: 'basics',
     title: { en: 'Basics', es: 'Fundamentos', de: 'Grundlagen', la: 'Elementa', th: 'พื้นฐาน', ja: '基礎', zh: '基础' },
-    items: [...lessons, ...scenarios],
+    items: [...lessons, ...scenarios, exam1],
   },
   {
     id: 'files-text',
     title: { en: 'Files and Text', es: 'Archivos y texto', de: 'Dateien und Text', la: 'Tabulae et textus', th: 'ไฟล์และข้อความ', ja: 'ファイルとテキスト', zh: '文件与文本' },
-    items: [...lessons2, ...scenarios2],
+    items: [...lessons2, ...scenarios2, exam2],
+  },
+  {
+    id: 'users-perms',
+    title: { en: 'Users and Permissions', es: 'Usuarios y permisos', de: 'Benutzer und Rechte', la: 'Usores et permissiones', th: 'ผู้ใช้และสิทธิ์การเข้าถึง', ja: 'ユーザーと権限', zh: '用户与权限' },
+    items: [...lessons3, ...scenarios3, exam3],
   },
 ];

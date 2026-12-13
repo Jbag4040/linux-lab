@@ -3,13 +3,13 @@
 export const LANGS = [['en', 'English'], ['es', 'Español'], ['th', 'ไทย'], ['ja', '日本語'], ['zh', '中文'], ['de', 'Deutsch'], ['la', 'Latina']];
 
 const UI = {
-  en: { progress: (n, m) => `${n} of ${m} complete`, task: 'Task', hint: 'Hint', done: 'Complete.', lang: 'Language', note: '', welcome: 'Welcome to Linux Lab. Type a command to begin.', broken: 'You are logged in to a server that has a problem. Investigate with the terminal.', reset: 'Lab reset.' },
-  es: { progress: (n, m) => `${n} de ${m} completados`, task: 'Tarea', hint: 'Pista', done: 'Completado.', lang: 'Idioma', note: '', welcome: 'Bienvenido a Linux Lab. Escribe un comando para empezar.', broken: 'Has iniciado sesión en un servidor con un problema. Investiga con la terminal.', reset: 'Laboratorio reiniciado.' },
-  th: { progress: (n, m) => `เสร็จแล้ว ${n} จาก ${m}`, task: 'งาน', hint: 'คำใบ้', done: 'เสร็จสมบูรณ์', lang: 'ภาษา', note: '', welcome: 'ยินดีต้อนรับสู่ Linux Lab พิมพ์คำสั่งเพื่อเริ่ม', broken: 'คุณล็อกอินอยู่ในเซิร์ฟเวอร์ที่มีปัญหา ตรวจสอบด้วยเทอร์มินัล', reset: 'รีเซ็ตแล็บแล้ว' },
-  ja: { progress: (n, m) => `${m}件中${n}件完了`, task: '課題', hint: 'ヒント', done: '完了しました。', lang: '言語', note: '', welcome: 'Linux Lab へようこそ。コマンドを入力して始めましょう。', broken: '問題のあるサーバーにログインしています。ターミナルで調査してください。', reset: 'ラボをリセットしました。' },
-  zh: { progress: (n, m) => `已完成 ${n}/${m}`, task: '任务', hint: '提示', done: '已完成。', lang: '语言', note: '', welcome: '欢迎使用 Linux Lab。输入命令开始。', broken: '你已登录到一台有问题的服务器。请用终端排查。', reset: '实验环境已重置。' },
-  de: { progress: (n, m) => `${n} von ${m} abgeschlossen`, task: 'Aufgabe', hint: 'Hinweis', done: 'Abgeschlossen.', lang: 'Sprache', note: '', welcome: 'Willkommen bei Linux Lab. Gib einen Befehl ein, um zu beginnen.', broken: 'Du bist auf einem Server mit einem Problem angemeldet. Untersuche ihn mit dem Terminal.', reset: 'Labor zurückgesetzt.' },
-  la: { progress: (n, m) => `${n} ex ${m} perfecta`, task: 'Munus', hint: 'Indicium', done: 'Perfectum.', lang: 'Lingua', note: '', welcome: 'Salve in Linux Lab. Scribe mandatum ut incipias.', broken: 'In servitorem cum vitio ingressus es. Terminali investiga.', reset: 'Laboratorium restitutum.' },
+  en: { exam: 'Exam tasks', examStart: 'Exam started. No hints are available. Complete every task.', examPass: 'Exam passed!', progress: (n, m) => `${n} of ${m} complete`, task: 'Task', hint: 'Hint', done: 'Complete.', lang: 'Language', note: '', welcome: 'Welcome to Linux Lab. Type a command to begin.', broken: 'You are logged in to a server that has a problem. Investigate with the terminal.', reset: 'Lab reset.' },
+  es: { exam: 'Tareas del examen', examStart: 'Examen iniciado. No hay pistas. Completa todas las tareas.', examPass: '¡Examen aprobado!', progress: (n, m) => `${n} de ${m} completados`, task: 'Tarea', hint: 'Pista', done: 'Completado.', lang: 'Idioma', note: '', welcome: 'Bienvenido a Linux Lab. Escribe un comando para empezar.', broken: 'Has iniciado sesión en un servidor con un problema. Investiga con la terminal.', reset: 'Laboratorio reiniciado.' },
+  th: { exam: 'งานในข้อสอบ', examStart: 'เริ่มสอบแล้ว ไม่มีคำใบ้ ให้ทำทุกงานให้เสร็จ', examPass: 'สอบผ่านแล้ว!', progress: (n, m) => `เสร็จแล้ว ${n} จาก ${m}`, task: 'งาน', hint: 'คำใบ้', done: 'เสร็จสมบูรณ์', lang: 'ภาษา', note: '', welcome: 'ยินดีต้อนรับสู่ Linux Lab พิมพ์คำสั่งเพื่อเริ่ม', broken: 'คุณล็อกอินอยู่ในเซิร์ฟเวอร์ที่มีปัญหา ตรวจสอบด้วยเทอร์มินัล', reset: 'รีเซ็ตแล็บแล้ว' },
+  ja: { exam: '試験の課題', examStart: '試験を開始しました。ヒントはありません。すべての課題を完了してください。', examPass: '試験に合格しました！', progress: (n, m) => `${m}件中${n}件完了`, task: '課題', hint: 'ヒント', done: '完了しました。', lang: '言語', note: '', welcome: 'Linux Lab へようこそ。コマンドを入力して始めましょう。', broken: '問題のあるサーバーにログインしています。ターミナルで調査してください。', reset: 'ラボをリセットしました。' },
+  zh: { exam: '考试任务', examStart: '考试开始。没有提示。请完成所有任务。', examPass: '考试通过！', progress: (n, m) => `已完成 ${n}/${m}`, task: '任务', hint: '提示', done: '已完成。', lang: '语言', note: '', welcome: '欢迎使用 Linux Lab。输入命令开始。', broken: '你已登录到一台有问题的服务器。请用终端排查。', reset: '实验环境已重置。' },
+  de: { exam: 'Prüfungsaufgaben', examStart: 'Prüfung gestartet. Es gibt keine Hinweise. Erledige alle Aufgaben.', examPass: 'Prüfung bestanden!', progress: (n, m) => `${n} von ${m} abgeschlossen`, task: 'Aufgabe', hint: 'Hinweis', done: 'Abgeschlossen.', lang: 'Sprache', note: '', welcome: 'Willkommen bei Linux Lab. Gib einen Befehl ein, um zu beginnen.', broken: 'Du bist auf einem Server mit einem Problem angemeldet. Untersuche ihn mit dem Terminal.', reset: 'Labor zurückgesetzt.' },
+  la: { exam: 'Munera examinis', examStart: 'Examen incepit. Indicia non sunt. Omnia munera perfice.', examPass: 'Examen superatum!', progress: (n, m) => `${n} ex ${m} perfecta`, task: 'Munus', hint: 'Indicium', done: 'Perfectum.', lang: 'Lingua', note: '', welcome: 'Salve in Linux Lab. Scribe mandatum ut incipias.', broken: 'In servitorem cum vitio ingressus es. Terminali investiga.', reset: 'Laboratorium restitutum.' },
 };
 
 // id: { lang: [title, task] }
@@ -30,7 +30,8 @@ const T = {
 };
 
 import { T2 } from './i18n-ch2.js';
-Object.assign(T, T2);
+import { T3 } from './i18n-ch3.js';
+Object.assign(T, T2, T3);
 
 export const ui = l => ({ ...UI.en, ...UI[l] });
 export const tr = (id, field, l) => T[id]?.[l]?.[field === 'title' ? 0 : 1] ?? null;
