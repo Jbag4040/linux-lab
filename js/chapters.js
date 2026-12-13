@@ -40,7 +40,7 @@ export const chapters = [
     items: [midterm],
   },
   {
-    id: 'remote', requires: 'midterm',
+    id: 'remote',
     title: { en: 'Remote Access and Packages', es: 'Acceso remoto y paquetes', de: 'Fernzugriff und Pakete', la: 'Accessus remotus et fasciculi', th: 'การเข้าถึงระยะไกลและแพ็กเกจ', ja: 'リモートアクセスとパッケージ', zh: '远程访问与软件包' },
     items: [...lessons5, ...scenarios5, exam5],
   },
