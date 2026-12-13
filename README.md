@@ -1,5 +1,7 @@
 # Linux Lab
 
+![Tests](https://github.com/jbag4040/linux-lab/actions/workflows/tests.yml/badge.svg)
+
 A browser-based Linux trainer for aspiring network administrators: lessons on one side, a simulated terminal on the other. Every lesson checks the state of the simulated server after each command, so learners get instant feedback.
 It runs on any OS with a modern browser, and the terminal is simulated, so visitors never touch a real system.
 
