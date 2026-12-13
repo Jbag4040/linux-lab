@@ -39,3 +39,6 @@ aside{align-self:start;position:sticky;top:12px}
 .pager button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
 #prev{background:none;color:var(--accent)}
 .pager button:disabled{opacity:.4;cursor:not-allowed}
+.login label{display:block;text-align:left;font-weight:600;margin-top:10px}
+.login select{width:100%;padding:10px;margin:8px 0 14px;border-radius:8px;font:inherit}
+#chap{margin:0 0 8px;font-size:1rem;color:var(--muted)}

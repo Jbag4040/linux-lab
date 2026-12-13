@@ -1,13 +1,12 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { lessons } from './lessons.js';
-import { scenarios } from './scenarios.js';
+import { chapters } from './chapters.js';
 import { createShell } from './shell.js';
 import { createTerminal } from './terminal.js';
 import { LANGS, ui, tr } from './i18n.js';
 import { trb, trh } from './i18n-body.js';
 import { m, setLang } from './messages.js';
 
-const items = [...lessons, ...scenarios];
+let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress';
 let done = new Set(), current = 0, user = '';
@@ -16,6 +15,8 @@ try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /
 try {
   lang = localStorage.getItem('linuxlab-lang') || (LANGS.map(l => l[0]).find(c => navigator.language?.startsWith(c)) ?? 'en');
   user = localStorage.getItem('linuxlab-user') || '';
+  chapter = chapters.find(c => c.id === localStorage.getItem('linuxlab-chapter')) ?? chapters[0];
+  items = chapter.items;
 } catch { /* defaults */ }
 setLang(lang);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ignore */ } };
@@ -41,6 +42,10 @@ function select(i) {
 }
 
 function labels() {
+  $('cl').textContent = m('chapterLabel');
+  const sel = $('chapter'), cur = sel.value || chapter.id;
+  sel.replaceChildren(...chapters.map(c => Object.assign(document.createElement('option'), { value: c.id, textContent: c.title[lang] ?? c.title.en })));
+  sel.value = cur;
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
@@ -50,7 +55,8 @@ function render() {
   const it = items[current], u = ui(lang), md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
   const tb = trb(it.id, lang), th = trh(it.id, lang), task = tr(it.id, 'task', lang);
   const title = x => tr(x.id, 'title', lang) ?? x.title;
-  $('progress').textContent = u.progress(done.size, items.length);
+  $('progress').textContent = u.progress(items.filter(x => done.has(x.id)).length, items.length);
+  $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
   $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
   const last = current === items.length - 1, locked = !done.has(it.id);
@@ -69,6 +75,10 @@ function render() {
 
 function start(name) {
   user = name;
+  chapter = chapters.find(c => c.id === $('chapter').value) ?? chapters[0];
+  items = chapter.items;
+  try { localStorage.setItem('linuxlab-chapter', chapter.id); } catch { /* ignore */ }
+  current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
   try { localStorage.setItem('linuxlab-user', name); } catch { /* ignore */ }
   shell.setUser(name);
   shell.reset(items[current].setup);
@@ -89,7 +99,7 @@ function submit() {
 
 $('go').onclick = submit;
 $('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
-$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('user').focus(); };
+$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('chapter').value = chapter.id; $('user').focus(); };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
