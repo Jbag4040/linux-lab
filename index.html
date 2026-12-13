@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=14">
+  <link rel="stylesheet" href="css/styles.css?v=15">
 </head>
 <body>
   <header class="top">
@@ -19,13 +19,26 @@
       <button id="chg" hidden></button>
     </div>
   </header>
-  <section id="login" class="login">
+  <section id="modesel" class="login">
+    <h2 id="mst"></h2>
+    <div class="modebtns">
+      <button id="modeTutorial" type="button" class="modebtn"><span class="modeicon">💻</span><span id="mtt"></span></button>
+      <button id="modeScenarios" type="button" class="modebtn"><span class="modeicon">🧪</span><span id="mst2"></span></button>
+    </div>
+  </section>
+  <section id="login" class="login" hidden>
     <h2 id="lt"></h2>
     <p id="lh"></p>
     <label id="ll" for="user"></label>
     <input id="user" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button id="go"></button>
+    <button id="modeBackBtn" type="button" class="modeback"></button>
     <p id="err" role="alert"></p>
+  </section>
+  <section id="scenarios" class="login" hidden>
+    <h2 id="scTitle"></h2>
+    <p id="scBody"></p>
+    <button id="scBack" type="button"></button>
   </section>
   <div class="layout" id="app" hidden>
     <aside><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
@@ -38,6 +51,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261213213533"></script>
+  <script type="module" src="js/app.js?v=20261213214908"></script>
 </body>
 </html>

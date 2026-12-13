@@ -121,3 +121,12 @@ details.chap>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6
 .celebrate.show{opacity:1;transform:translateY(0)}
 
 @media (prefers-color-scheme:dark){:root{--term:#05080b}}
+
+.modebtns{display:flex;gap:14px;justify-content:center;margin-top:18px}
+.modebtn{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;max-width:180px;padding:22px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);cursor:pointer;font:inherit;transition:border-color .15s ease,transform .1s ease,box-shadow .15s ease}
+.modebtn:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.modebtn:active{transform:translateY(1px)}
+.modeicon{font-size:2em}
+.modeback{background:none;border:none;color:var(--muted);cursor:pointer;font:inherit;margin-top:4px;padding:4px;text-decoration:underline}
+.modeback:hover{color:var(--fg)}
+#scenarios p{color:var(--muted)}

@@ -125,16 +125,16 @@ const H = {
   'sc-net': { es: 'Haz ping a `192.168.1.1`, luego a `8.8.8.8` y después a un nombre. Revisa `ip route` y `cat /etc/resolv.conf`. Una ruta predeterminada se añade con: `sudo ip route add default via PUERTA`', de: 'Pinge `192.168.1.1`, dann `8.8.8.8`, dann einen Namen. Prüfe `ip route` und `cat /etc/resolv.conf`. Eine Standardroute fügst du hinzu mit: `sudo ip route add default via GATEWAY`', la: 'Pinga `192.168.1.1`, deinde `8.8.8.8`, deinde nomen. Inspice `ip route` et `cat /etc/resolv.conf`. Iter praefinitum additur per: `sudo ip route add default via PORTA`', th: 'ping `192.168.1.1` จากนั้น `8.8.8.8` แล้วจึงชื่อโดเมน ตรวจ `ip route` และ `cat /etc/resolv.conf` เพิ่มเส้นทางเริ่มต้นด้วย: `sudo ip route add default via เกตเวย์`', ja: '`192.168.1.1`、次に `8.8.8.8`、最後に名前へpingします。`ip route` と `cat /etc/resolv.conf` を確認してください。デフォルトルートの追加方法：`sudo ip route add default via ゲートウェイ`', zh: '依次 ping `192.168.1.1`、`8.8.8.8`，最后是域名。检查 `ip route` 和 `cat /etc/resolv.conf`。添加默认路由：`sudo ip route add default via 网关`' },
   'sc-web': { es: 'Compara `systemctl status nginx` con `ss -tuln`. Luego lee `/etc/nginx/nginx.conf`. Los cambios de configuración solo se aplican tras reiniciar. Para editar un archivo: `sudo sed -i \'s/viejo/nuevo/\' ARCHIVO`', de: 'Vergleiche `systemctl status nginx` mit `ss -tuln`. Lies dann `/etc/nginx/nginx.conf`. Konfigurationsänderungen wirken erst nach einem Neustart. Eine Datei bearbeitest du mit: `sudo sed -i \'s/alt/neu/\' DATEI`', la: 'Compara `systemctl status nginx` cum `ss -tuln`. Deinde lege `/etc/nginx/nginx.conf`. Mutationes configurationis post reinitium tantum valent. Ad tabulam mutandam: `sudo sed -i \'s/vetus/novum/\' TABULA`', th: 'เปรียบเทียบ `systemctl status nginx` กับ `ss -tuln` แล้วอ่าน `/etc/nginx/nginx.conf` การเปลี่ยนค่าตั้งค่าจะมีผลหลังรีสตาร์ตเท่านั้น วิธีแก้ไฟล์: `sudo sed -i \'s/เก่า/ใหม่/\' ไฟล์`', ja: '`systemctl status nginx` と `ss -tuln` を比較し、`/etc/nginx/nginx.conf` を読みます。設定の変更は再起動後にのみ反映されます。ファイル編集：`sudo sed -i \'s/旧/新/\' ファイル`', zh: '对比 `systemctl status nginx` 和 `ss -tuln`，再阅读 `/etc/nginx/nginx.conf`。配置更改只有在重启后才会生效。编辑文件：`sudo sed -i \'s/旧/新/\' 文件`' },
 };
-import { B2, H2 } from './i18n-ch2.js?v=20261213214908';
+import { B2, H2 } from './i18n-ch2.js?v=20261213220916';
 Object.assign(B, B2);
-import { B3, H3, X } from './i18n-ch3.js?v=20261213214908';
+import { B3, H3, X } from './i18n-ch3.js?v=20261213220916';
 Object.assign(B, B3);
-import { B4, H4, X4 } from './i18n-ch4.js?v=20261213214908';
-import { B5, H5, X5 } from './i18n-ch5.js?v=20261213214908';
-import { B6, H6, X6 } from './i18n-ch6.js?v=20261213214908';
-import { B7, H7, X7 } from './i18n-ch7.js?v=20261213214908';
-import { B8, H8, X8 } from './i18n-ch8.js?v=20261213214908';
-import { B9, H9, X9 } from './i18n-ch9.js?v=20261213214908';
+import { B4, H4, X4 } from './i18n-ch4.js?v=20261213220916';
+import { B5, H5, X5 } from './i18n-ch5.js?v=20261213220916';
+import { B6, H6, X6 } from './i18n-ch6.js?v=20261213220916';
+import { B7, H7, X7 } from './i18n-ch7.js?v=20261213220916';
+import { B8, H8, X8 } from './i18n-ch8.js?v=20261213220916';
+import { B9, H9, X9 } from './i18n-ch9.js?v=20261213220916';
 Object.assign(B, B4, B5, B6, B7, B8, B9);
 Object.assign(H, H2, H3, H4, H5, H6, H7, H8, H9);
 

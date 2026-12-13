@@ -1,15 +1,15 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261213214810';
-import { createShell } from './shell.js?v=20261213214810';
-import { createTerminal } from './terminal.js?v=20261213214810';
-import { LANGS, ui, tr } from './i18n.js?v=20261213214810';
-import { trb, trh, trx } from './i18n-body.js?v=20261213214810';
-import { m, setLang } from './messages.js?v=20261213214810';
-import { STEPS } from './hintsteps.js?v=20261213214810';
-import { MCQ } from './i18n-mc.js?v=20261213214810';
-import { WHY } from './mcwhy.js?v=20261213214810';
-import { WHYT } from './i18n-mcwhy.js?v=20261213214810';
-import { VERSION } from './version.js?v=20261213214810';
+import { chapters } from './chapters.js?v=20261213214908';
+import { createShell } from './shell.js?v=20261213214908';
+import { createTerminal } from './terminal.js?v=20261213214908';
+import { LANGS, ui, tr } from './i18n.js?v=20261213214908';
+import { trb, trh, trx } from './i18n-body.js?v=20261213214908';
+import { m, setLang } from './messages.js?v=20261213214908';
+import { STEPS } from './hintsteps.js?v=20261213214908';
+import { MCQ } from './i18n-mc.js?v=20261213214908';
+import { WHY } from './mcwhy.js?v=20261213214908';
+import { WHYT } from './i18n-mcwhy.js?v=20261213214908';
+import { VERSION } from './version.js?v=20261213214908';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -91,6 +91,9 @@ function labels() {
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
   $('tagline').textContent = ui(lang).tagline;
+  $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios');
+  $('modeBackBtn').textContent = m('modeBack');
+  $('scTitle').textContent = m('modeScenarios'); $('scBody').textContent = m('modeComingSoon'); $('scBack').textContent = m('modeBack');
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -249,6 +252,12 @@ function submit() {
 $('go').onclick = submit;
 $('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
 $('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('user').focus(); };
+
+// Logon screen: pick tutorial (the existing username flow) or practice scenarios (a coming-soon placeholder for now).
+$('modeTutorial').onclick = () => { $('modesel').hidden = true; $('login').hidden = false; $('user').focus(); };
+$('modeScenarios').onclick = () => { $('modesel').hidden = true; $('scenarios').hidden = false; };
+$('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
+$('scBack').onclick = () => { $('scenarios').hidden = true; $('modesel').hidden = false; };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
