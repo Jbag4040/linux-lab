@@ -79,3 +79,23 @@ export const exam7 = exam('exam-7', 'Exam: Shell Scripting',
     { text: 'Create `~/lib.sh` with a function `double` that prints twice its first argument, and let the script call it for `21` so that it prints `42`.', check: v => /double\s*\(\s*\)/.test(v.read('~/lib.sh') ?? '') && v.exec('bash ~/lib.sh').out === '42' },
     { text: 'Schedule your script `~/countdown.sh` with cron to run every Monday at 06:15.', check: v => /^15 6 \* \* 1 \S*countdown\.sh/m.test(v.sys.cron) },
   ]);
+
+// Capstone: a broken server that needs skills from every chapter. The lab is rebuilt when the exam starts.
+export const exam8 = {
+  ...exam('exam-8', 'Capstone Exam: Rescue the Server',
+    'This final exam combines everything from all eight chapters. The server is broken in several ways at once, and there are no hints. Each task below gets a check mark as soon as the terminal matches it, and some tasks depend on others, so work out a sensible order. Complete all six tasks to finish the course.',
+    [
+      { text: 'Stop the unknown program that holds port 80.', check: v => !v.sys.extra.some(p => p.pid === 6666) },
+      { text: 'Block the stranger `198.51.100.99` in the firewall, but do not block `192.168.1.20`.', check: v => v.sys.deny.includes('198.51.100.99') && !v.sys.deny.includes('192.168.1.20') },
+      { text: 'Get the website running: start nginx, make it start at boot, and open port 80 for TCP.', check: v => v.sys.svc.nginx && v.sys.enabled.nginx && v.sys.fw.includes('80/tcp') },
+      { text: 'Free disk space so that the disk is below 70% full, but keep `/var/log/auth.log`.', check: v => v.disk < 70 && !!v.node('/var/log/auth.log') },
+      { text: 'Make `~/scripts/backup.sh` executable and run it.', check: v => (+(v.node('~/scripts/backup.sh')?.m[0] ?? 0) & 1) === 1 && ran(v, /backup\.sh\s*$/) },
+      { text: 'Create the executable script `~/status.sh` that prints `web: up` when nginx is active and `web: down` otherwise.', check: v => { const s = v.read('~/status.sh') ?? ''; return (+(v.node('~/status.sh')?.m[0] ?? 0) & 1) === 1 && /nginx/.test(s) && v.exec('~/status.sh').out === (v.sys.svc.nginx ? 'web: up' : 'web: down') && v.exec('systemctl stop nginx; ~/status.sh').out === 'web: down'; } },
+    ]),
+  setup: ({ sys, put }) => {
+    sys.svc.nginx = false; sys.enabled.nginx = false; sys.fw = ['22/tcp'];
+    sys.extra.push({ pid: 6666, user: 'root', cpu: 0.2, mem: 0.3, cmd: 'nc -l 80', port: 80 });
+    sys.conns.push({ l: '192.168.1.50:80', p: '198.51.100.99:51022' });
+    put('/var/log/app/debug.log', 'debug trace...\n', { sz: 13.1 * 2 ** 30 });
+  },
+};

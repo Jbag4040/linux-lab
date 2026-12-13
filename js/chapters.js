@@ -8,7 +8,8 @@ import { lessons4, scenarios4 } from './chapter4.js';
 import { lessons5, scenarios5 } from './chapter5.js';
 import { lessons6, scenarios6 } from './chapter6.js';
 import { lessons7, scenarios7 } from './chapter7.js';
-import { exam1, exam2, exam3, exam4, exam5, exam6, exam7 } from './exams.js';
+import { lessons8, scenarios8 } from './chapter8.js';
+import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.js';
 
 export const chapters = [
   {
@@ -45,5 +46,10 @@ export const chapters = [
     id: 'scripting',
     title: { en: 'Shell Scripting', es: 'Scripts de shell', de: 'Shell-Skripte', la: 'Scripta testae', th: 'การเขียนเชลล์สคริปต์', ja: 'シェルスクリプト', zh: 'Shell 脚本' },
     items: [...lessons7, ...scenarios7, exam7],
+  },
+  {
+    id: 'troubleshoot',
+    title: { en: 'Troubleshooting and Capstone', es: 'Solución de problemas y proyecto final', de: 'Fehlersuche und Abschlussprojekt', la: 'Inquisitio errorum et opus finale', th: 'การแก้ไขปัญหาและโปรเจกต์สรุป', ja: 'トラブルシューティングと総合演習', zh: '故障排查与综合实战' },
+    items: [...lessons8, ...scenarios8, exam8],
   },
 ];
