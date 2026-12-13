@@ -10,9 +10,9 @@ const isIp = h => /^\d+\.\d+\.\d+\.\d+$/.test(h);
 const isLocal = h => ['localhost', '127.0.0.1', '192.168.1.50'].includes(h);
 const GOOD_DNS = /nameserver\s+(192\.168\.1\.1|8\.8\.8\.8|1\.1\.1\.1)\b/;
 
-export function createNet({ read, write, files }) {
+export function createNet({ read, write, files, isRoot }) {
   const sys = {};
-  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], sshdLoaded: SSHD0, apt: { updated: false, installed: ['openssh-server', 'nginx', 'curl', 'coreutils', 'bash', 'vim-tiny'] }, remote: remotes(), enabled: { ssh: true, nginx: true }, cron: '',
+  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], sshdLoaded: SSHD0, fwDeny: [], fwFrom: [], addr: '192.168.1.50/24', conns: [{ l: '192.168.1.50:22', p: '192.168.1.20:50211' }], apt: { updated: false, installed: ['openssh-server', 'nginx', 'curl', 'coreutils', 'bash', 'vim-tiny'] }, remote: remotes(), enabled: { ssh: true, nginx: true }, cron: '',
     journal: {
       ssh: ['Dec 11 08:00:01 net-lab systemd[1]: Started OpenBSD Secure Shell server.', 'Dec 11 08:00:01 net-lab sshd[612]: Server listening on 0.0.0.0 port 22.', 'Dec 11 09:20:07 net-lab sshd[844]: Accepted publickey for student from 192.168.1.20 port 50211'],
       nginx: ['Dec 11 08:00:02 net-lab systemd[1]: Started A high performance web server.', 'Dec 11 08:00:02 net-lab nginx[701]: start worker processes', 'Dec 11 10:05:11 net-lab nginx[702]: client 10.0.0.5 GET /index.html 200'],
@@ -29,10 +29,33 @@ export function createNet({ read, write, files }) {
   const reachable = ip => isLocal(ip) || ip === '192.168.1.1' || sys.route;
   const LINK = 'default via 192.168.1.1 dev eth0\n192.168.1.0/24 dev eth0 scope link src 192.168.1.50';
 
+  const remoteOf = h => Object.values(sys.remote).find(r => r.name === h || r.ip === h);
+  const fwAllows = p => sys.fw.includes(p + '/tcp') && !sys.fwDeny.includes(String(p));
+  // Fetches a URL: { err } or { code, body, local }.
+  const http = url => {
+    const u = /^(?:https?:\/\/)?([^:/]+)(?::(\d+))?(\/[^?#]*)?/.exec(url || '');
+    if (!u) return { err: `curl: ${m('try')}: curl localhost` };
+    const [, host, port = 80, path = '/'] = u;
+    if (isLocal(host)) return sys.svc.nginx && sys.nginxPorts.includes(+port) ? { code: 200, body: '<html><h1>Welcome to nginx!</h1></html>', local: true, path } : { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
+    const r = lookup(host);
+    if (r.err) return { err: `curl: (6) ${m('resolve')}: ${host}` };
+    if (!sys.route) return { err: `curl: (7) ${host}:${port}: ${m('unreach')}` };
+    const rem = remoteOf(r.ip);
+    if (!rem) return { code: 200, body: '<html><h1>Example Domain</h1></html>', path };
+    if (!rem.ports.includes(+port)) return { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
+    const body = rem.files['/var/www' + (path === '/' ? '/index.html' : path)];
+    return body === undefined ? { code: 404, body: '404 Not Found', path } : { code: 200, body, path };
+  };
+  const ZONES = {
+    'example.com': { A: ['93.184.216.34'], MX: ['10 mail.example.com.'], NS: ['a.iana-servers.net.', 'b.iana-servers.net.'], TXT: ['"v=spf1 -all"'] },
+    'google.com': { A: ['142.250.80.46'], MX: ['10 smtp.google.com.'], NS: ['ns1.google.com.'], TXT: ['"v=spf1 include:_spf.google.com ~all"'] },
+    web01: { A: ['10.0.0.21'] }, db01: { A: ['10.0.0.22'] },
+  };
+
   const commands = {
     ip(a) {
       const s = a.join(' ');
-      if (/^a(ddr)?\b/.test(s)) return '1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet 192.168.1.50/24 brd 192.168.1.255 scope global eth0';
+      if (/^a(ddr)?\b/.test(s)) return '1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet ' + sys.addr + ' brd 192.168.1.255 scope global eth0';
       if (/^r(oute)?$/.test(s)) return sys.route ? LINK : LINK.split('\n')[1];
       if (/^r(oute)? add default via /.test(s)) { if (!/via 192\.168\.1\.1$/.test(s)) return m('badGw'); sys.route = true; return ''; }
       return `${m('try')}: ip a   or   ip route`;
@@ -57,18 +80,56 @@ export function createNet({ read, write, files }) {
     nc(a) {
       const [host, port] = a.filter(x => x[0] !== '-');
       if (!host || !port) return `${m('usage')}: nc -zv HOST PORT`;
-      if (!isLocal(host)) return `nc: ${host} ${port}: ${m('ncTimeout')}`;
-      return ports().includes(+port) ? m('ncOk', host, port) : `nc: ${host} ${port}: ${m('refused')}`;
+      const p = +port, ok = m('ncOk', host, port), no = `nc: ${host} ${port}: ${m('refused')}`, to = `nc: ${host} ${port}: ${m('ncTimeout')}`;
+      if (['localhost', '127.0.0.1'].includes(host)) return ports().includes(p) ? ok : no;
+      if (host === '192.168.1.50') return !ports().includes(p) ? no : fwAllows(p) ? ok : to;
+      const r = lookup(host);
+      if (r.err) return `nc: ${host}: ${m(r.err)}`;
+      if (!reachable(r.ip)) return to;
+      const rem = remoteOf(r.ip);
+      return !rem ? to : rem.ports.includes(p) ? ok : no;
+    },
+    traceroute(a) {
+      const host = a.find(x => x[0] !== '-');
+      if (!host) return `${m('usage')}: traceroute HOST`;
+      const r = lookup(host);
+      if (r.err) return `traceroute: ${host}: ${m(r.err)}`;
+      const head = `traceroute to ${host} (${r.ip}), 30 hops max`, row = (n, ip, ms) => ` ${n}  ${ip}  ${ms} ms`;
+      if (isLocal(r.ip) && r.ip !== '192.168.1.1') return head + '\n' + row(1, r.ip, '0.05');
+      if (!sys.route) return head + '\n 1  * * *\n 2  * * *\n 3  * * *';
+      const hops = remoteOf(r.ip) ? ['192.168.1.1', '10.0.0.1', r.ip] : ['192.168.1.1', '10.20.0.1', '72.14.215.1', r.ip];
+      return head + '\n' + hops.map((ip, i) => row(i + 1, ip, (0.8 + i * 3.4).toFixed(1))).join('\n');
+    },
+    dig(a) {
+      const short = a.includes('+short'), rest = a.filter(x => x[0] !== '+'), types = ['A', 'MX', 'NS', 'TXT'];
+      const type = rest.find(x => types.includes(x.toUpperCase()))?.toUpperCase() ?? 'A', name = rest.find(x => !types.includes(x.toUpperCase()));
+      if (!name) return `${m('usage')}: dig [TYPE] HOST`;
+      if (!dnsOk()) return `;; ${m('nsTimeout')}`;
+      const z = ZONES[name], recs = z?.[type] ?? [];
+      if (short) return recs.join('\n');
+      const status = z ? 'NOERROR' : 'NXDOMAIN';
+      return `; <<>> dig <<>> ${name}\n;; status: ${status}\n\n;; ANSWER SECTION:\n` + recs.map(x => `${(name + '.').padEnd(15)} 300 IN ${type.padEnd(4)} ${x}`).join('\n') + `\n\n;; Query time: 12 msec\n;; SERVER: 192.168.1.1#53`;
+    },
+    netplan(a) {
+      if (a[0] !== 'apply') return `${m('usage')}: netplan apply`;
+      if (!isRoot()) return m('rootReq');
+      const t = read('/etc/netplan/01-net.yaml') ?? '', gw = /gateway4:\s*(\S+)/.exec(t)?.[1], ad = [...t.matchAll(/addresses:\s*\[([^\]]*)\]/g)].map(x => x[1].split(',')[0].trim());
+      if (!gw || ad.length < 2) return 'Error: invalid YAML in /etc/netplan/01-net.yaml';
+      sys.route = gw === '192.168.1.1'; sys.addr = ad[0];
+      write('/etc/resolv.conf', `nameserver ${ad[1]}\n`);
+      return '';
     },
     curl(a) {
-      const u = /^(?:https?:\/\/)?([^:/]+)(?::(\d+))?/.exec(a.filter(x => x[0] !== '-')[0] || '');
-      if (!u) return `curl: ${m('try')}: curl localhost`;
-      const [, host, port = 80] = u;
-      if (isLocal(host)) return sys.svc.nginx && sys.nginxPorts.includes(+port) ? 'HTTP/1.1 200 OK\n<html><h1>Welcome to nginx!</h1></html>' : `curl: (7) ${host}:${port}: ${m('refused')}`;
-      const r = lookup(host);
-      return r.err ? `curl: (6) ${m('resolve')}: ${host}` : sys.route ? '<html><h1>Example Domain</h1></html>' : `curl: (7) ${host}:${port}: ${m('unreach')}`;
+      const h = http(a.find(x => x[0] !== '-'));
+      if (h.err) return h.err;
+      if (a.includes('-I')) return `HTTP/1.1 ${h.code} ${h.code === 200 ? 'OK' : 'Not Found'}\nServer: nginx\nContent-Type: text/html`;
+      return (h.local ? 'HTTP/1.1 200 OK\n' : '') + h.body.replace(/\n$/, '');
     },
-    ss: () => 'Netid State  Local Address:Port\n' + ports().map(p => { const x = sys.extra.find(e => e.port === p); return `tcp   LISTEN 0.0.0.0:${p}` + (x ? `  users:(("${x.cmd.split(' ')[0]}",pid=${x.pid}))` : ''); }).join('\n') + '\nudp   UNCONN 127.0.0.53:53',
+    ss(a = []) {
+      const fl = a.join('');
+      if (fl && !fl.includes('l')) return 'State  Recv-Q Send-Q Local Address:Port  Peer Address:Port\n' + sys.conns.filter(c => ports().includes(+c.l.split(':')[1])).map(c => `ESTAB  0      0      ${c.l.padEnd(19)} ${c.p}`).join('\n');
+      return 'Netid State  Local Address:Port\n' + ports().map(p => { const x = sys.extra.find(e => e.port === p); return `tcp   LISTEN 0.0.0.0:${p}` + (x ? `  users:(("${x.cmd.split(' ')[0]}",pid=${x.pid}))` : ''); }).join('\n') + '\nudp   UNCONN 127.0.0.53:53';
+    },
     systemctl(a) {
       const [verb, raw] = a, n = (raw || '').replace('.service', '');
       if (!['status', 'start', 'stop', 'restart', 'enable', 'disable', 'is-active', 'is-enabled'].includes(verb) || !n) return `${m('try')}: systemctl status ssh`;
@@ -89,11 +150,22 @@ export function createNet({ read, write, files }) {
       return '';
     },
     ufw(a) {
-      if (a[0] === 'status') return 'Status: active\n\nTo         Action\n' + sys.fw.map(p => `${p.padEnd(10)} ALLOW`).join('\n') + sys.deny.map(ip => `\nAnywhere   DENY       ${ip}`).join('');
+      const spec = a.slice(1).join(' '), port = x => /^\d+(\/tcp)?$/.test(x ?? '') && x.replace('/tcp', '');
+      const rules = () => [...sys.fw.map(p => `${p.padEnd(26)}ALLOW IN    Anywhere`), ...sys.fwDeny.map(p => `${p.padEnd(26)}DENY IN     Anywhere`), ...sys.fwFrom.map(f => `${f.split(' ')[0].padEnd(26)}ALLOW IN    ${f.split(' ')[2]}`), ...sys.deny.map(ip => `${'Anywhere'.padEnd(26)}DENY IN     ${ip}`)];
+      if (a[0] === 'status') { const n = a[1] === 'numbered'; return 'Status: active\n\n' + (n ? '     ' : '') + 'To'.padEnd(26) + 'Action      From\n' + rules().map((r, i) => (n ? `[${String(i + 1).padStart(2)}] ` : '') + r).join('\n'); }
       if (a[0] === 'deny' && a[1] === 'from' && /^\d+\.\d+\.\d+\.\d+$/.test(a[2])) { if (!sys.deny.includes(a[2])) sys.deny.push(a[2]); return m('ruleAdded'); }
-      if (a[0] === 'allow' && /^\d+$/.test(a[1])) { if (!sys.fw.includes(a[1] + '/tcp')) sys.fw.push(a[1] + '/tcp'); return m('ruleAdded'); }
-      return `${m('try')}: ufw status   or   ufw allow 443`;
+      const from = /^from (\d+\.\d+\.\d+\.\d+\/\d+) to any port (\d+)$/.exec(spec);
+      if (a[0] === 'allow' && from) { const f = `${from[2]}/tcp from ${from[1]}`; if (!sys.fwFrom.includes(f)) sys.fwFrom.push(f); return m('ruleAdded'); }
+      if (a[0] === 'allow' && port(a[1])) { const p = port(a[1]); if (!sys.fw.includes(p + '/tcp')) sys.fw.push(p + '/tcp'); sys.fwDeny = sys.fwDeny.filter(x => x !== p); return m('ruleAdded'); }
+      if (a[0] === 'deny' && port(a[1])) { const p = port(a[1]); if (!sys.fwDeny.includes(p)) sys.fwDeny.push(p); sys.fw = sys.fw.filter(x => x !== p + '/tcp'); return m('ruleAdded'); }
+      if (a[0] === 'delete') {
+        const d = a.slice(2).join(' '), df = /^from (\d+\.\d+\.\d+\.\d+\/\d+) to any port (\d+)$/.exec(d);
+        if (a[1] === 'allow' && df) { const f = `${df[2]}/tcp from ${df[1]}`, n = sys.fwFrom.length; sys.fwFrom = sys.fwFrom.filter(x => x !== f); return n === sys.fwFrom.length ? m('ruleNone') : m('ruleDeleted'); }
+        if (a[1] === 'allow' && port(a[2])) { const f = port(a[2]) + '/tcp', n = sys.fw.length; sys.fw = sys.fw.filter(x => x !== f); return n === sys.fw.length ? m('ruleNone') : m('ruleDeleted'); }
+        if (a[1] === 'deny' && port(a[2])) { const p = port(a[2]), n = sys.fwDeny.length; sys.fwDeny = sys.fwDeny.filter(x => x !== p); return n === sys.fwDeny.length ? m('ruleNone') : m('ruleDeleted'); }
+      }
+      return `${m('try')}: ufw status   or   ufw allow 443/tcp`;
     },
   };
-  return { sys, reset, commands };
+  return { sys, reset, commands, http };
 }

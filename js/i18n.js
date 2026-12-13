@@ -33,7 +33,8 @@ import { T2 } from './i18n-ch2.js';
 import { T3 } from './i18n-ch3.js';
 import { T4 } from './i18n-ch4.js';
 import { T5 } from './i18n-ch5.js';
-Object.assign(T, T2, T3, T4, T5);
+import { T6 } from './i18n-ch6.js';
+Object.assign(T, T2, T3, T4, T5, T6);
 
 export const ui = l => ({ ...UI.en, ...UI[l] });
 export const tr = (id, field, l) => T[id]?.[l]?.[field === 'title' ? 0 : 1] ?? null;

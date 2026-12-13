@@ -6,7 +6,8 @@ import { lessons2, scenarios2 } from './chapter2.js';
 import { lessons3, scenarios3 } from './chapter3.js';
 import { lessons4, scenarios4 } from './chapter4.js';
 import { lessons5, scenarios5 } from './chapter5.js';
-import { exam1, exam2, exam3, exam4, exam5 } from './exams.js';
+import { lessons6, scenarios6 } from './chapter6.js';
+import { exam1, exam2, exam3, exam4, exam5, exam6 } from './exams.js';
 
 export const chapters = [
   {
@@ -33,5 +34,10 @@ export const chapters = [
     id: 'remote',
     title: { en: 'Remote Access and Packages', es: 'Acceso remoto y paquetes', de: 'Fernzugriff und Pakete', la: 'Accessus remotus et fasciculi', th: 'การเข้าถึงระยะไกลและแพ็กเกจ', ja: 'リモートアクセスとパッケージ', zh: '远程访问与软件包' },
     items: [...lessons5, ...scenarios5, exam5],
+  },
+  {
+    id: 'netadv',
+    title: { en: 'Advanced Networking', es: 'Redes avanzadas', de: 'Fortgeschrittene Netzwerke', la: 'Retia provectiora', th: 'เครือข่ายขั้นสูง', ja: '高度なネットワーク', zh: '高级网络' },
+    items: [...lessons6, ...scenarios6, exam6],
   },
 ];

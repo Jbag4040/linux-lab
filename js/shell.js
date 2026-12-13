@@ -62,6 +62,7 @@ export function createShell() {
       }) }),
       etc: dir({
         hostname: file('net-lab\n'), hosts: file('127.0.0.1 localhost\n192.168.1.1 gateway\n'), 'resolv.conf': file('nameserver 192.168.1.1\n'),
+        netplan: owned(dir({ '01-net.yaml': owned(file('network:\n  version: 2\n  ethernets:\n    eth0:\n      addresses: [192.168.1.50/24]\n      gateway4: 192.168.1.1\n      nameservers:\n        addresses: [192.168.1.1]\n'), 'root', 'root') }), 'root', 'root'),
         ssh: owned(dir({ sshd_config: owned(file('Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPubkeyAuthentication yes\nX11Forwarding yes\n'), 'root', 'root') }), 'root', 'root'),
         nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }),
       }),
@@ -155,7 +156,7 @@ export function createShell() {
     hostname: () => 'net-lab',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
@@ -611,6 +612,16 @@ export function createShell() {
       write(out, data);
       return `${name}    100%   ${data.length}B`;
     },
+    wget(a) {
+      const url = a.find(x => x[0] !== '-');
+      if (!url) return `${m('usage')}: wget URL`;
+      const r = net.http(url);
+      if (r.err) return r.err.replace('curl', 'wget');
+      if (r.code !== 200) return `wget: ${m('wget404')}`;
+      const name = (/\/([^/]+)$/.exec(url.replace(/^https?:\/\/[^/]+/, ''))?.[1]) || 'index.html';
+      write(name, r.body);
+      return `${m('saved')}: ${name}`;
+    },
     which(a) {
       const c = a[0];
       if (!c) return `${m('usage')}: which COMMAND`;
@@ -670,7 +681,7 @@ export function createShell() {
       return `Starting Nmap 7.94\nPORT      STATE SERVICE\n${ports.map(p => `${(p + '/tcp').padEnd(9)} open  ${SV[p] ?? 'unknown'}`).join('\n')}\n\nNmap done: 1 IP address (1 host up)`;
     },
   });
-  const net = createNet({ read, write, files: p => walk(abs(p)) });
+  const net = createNet({ read, write, files: p => walk(abs(p)), isRoot });
   Object.assign(commands, net.commands);
   reset();
   // `view` is what lesson checks can see.

@@ -57,3 +57,14 @@ export const exam5 = exam('exam-5', 'Exam: Remote Access and Packages',
     { text: 'Switch off password logins for the SSH server and apply the change.', check: v => /^PasswordAuthentication\s+no/m.test(v.sys.sshdLoaded) && v.sys.svc.ssh },
     { text: 'Copy `~/projects/todo.txt` to the folder `/home/deploy/` on web01.', check: v => v.sys.remote.web01.files['/home/deploy/todo.txt'] === v.read('~/projects/todo.txt') },
   ]);
+
+export const exam6 = exam('exam-6', 'Exam: Advanced Networking',
+  'This exam covers everything from the Advanced Networking chapter. There are no hints, and you decide which tools to use. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Check whether port 5432 on `db01` is open and save the result in `~/db-check.txt`.', check: v => { const t = v.read('~/db-check.txt') ?? ''; return t.includes('db01') && t.includes('5432') && v.ran(/^nc\s/); } },
+    { text: 'Save only the IP address of `example.com` in `~/ip.txt`.', check: v => v.read('~/ip.txt')?.trim() === '93.184.216.34' },
+    { text: 'Open port 443 for TCP in the firewall.', check: v => v.sys.fw.includes('443/tcp') },
+    { text: 'Block Telnet (port 23) in the firewall.', check: v => v.sys.fwDeny.includes('23') },
+    { text: 'Make the machine use `1.1.1.1` as its DNS server, permanently.', check: v => /nameserver\s+1\.1\.1\.1/.test(v.read('/etc/resolv.conf') ?? '') && /1\.1\.1\.1/.test(v.read('/etc/netplan/01-net.yaml') ?? '') },
+    { text: 'Save only the first line of the HTTP headers of `http://web01` in `~/status.txt`.', check: v => v.read('~/status.txt')?.trim() === 'HTTP/1.1 200 OK' },
+  ]);
