@@ -1,9 +1,10 @@
-// Simulated shell: an in-memory filesystem plus a table of commands.
-// To add a command, add one function to `commands` (it receives an args array and returns output text).
-const dir = c => ({ t: 'd', c, m: '755' });
-const file = (d = '', m = '644') => ({ t: 'f', d, m });
+// Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
+// To add a command, add a function to `commands`. It receives (args, input) and returns output text;
+// `input` is the previous command's output when used in a pipeline, otherwise null.
 import { createNet } from './netsim.js';
 import { m } from './messages.js';
+const dir = c => ({ t: 'd', c, m: '755' });
+const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
 
 const AUTH_LOG = [
@@ -13,15 +14,40 @@ const AUTH_LOG = [
   'Dec 11 09:20:07 sshd[844]: Accepted publickey for student from 192.168.1.20 port 50211',
   'Dec 11 09:41:12 sshd[912]: Failed password for admin from 203.0.113.45 port 52301 ssh2',
 ].join('\n') + '\n';
+const SERVER_LOG = [
+  '2026-12-10 08:00:01 INFO service started', '2026-12-10 08:00:05 INFO listening on port 80', '2026-12-10 08:12:44 WARN slow response from database',
+  '2026-12-10 08:15:02 ERROR database connection lost', '2026-12-10 08:15:09 INFO retrying connection', '2026-12-10 08:15:12 ERROR database connection lost',
+  '2026-12-10 09:30:30 INFO connection restored', '2026-12-10 10:05:11 WARN disk usage at 81 percent', '2026-12-10 11:42:50 ERROR upload failed for user mara',
+  '2026-12-10 12:00:00 INFO nightly job finished', '2026-12-10 13:21:37 ERROR timeout while calling payment api', '2026-12-10 14:00:03 INFO service healthy',
+].join('\n') + '\n';
+const NAMES = 'mango\napple\nbanana\napple\ncherry\nbanana\napple\n';
+const ACCESS = [
+  '10.0.0.5 GET /index.html 200', '10.0.0.8 GET /about.html 200', '10.0.0.5 GET /shop.html 200', '10.0.0.9 POST /login 401', '10.0.0.5 GET /index.html 304',
+  '10.0.0.8 GET /index.html 200', '10.0.0.9 POST /login 401', '10.0.0.9 POST /login 200', '10.0.0.5 GET /about.html 200',
+].join('\n') + '\n';
 
 export function createShell() {
   let root, cwd, hist, user = 'student';
 
   function reset(setup) {
     root = dir({
-      home: dir({ [user]: dir({ 'readme.txt': file('Welcome to the lab.\n'), 'secret.txt': file('api-key=abc123\n') }) }),
-      var: dir({ log: dir({ syslog: file('Dec 11 08:00:01 net-lab systemd: Started OpenBSD Secure Shell server.\n'), 'auth.log': file(AUTH_LOG) }) }),
-      etc: dir({ hostname: file('net-lab\n'), hosts: file('127.0.0.1 localhost\n192.168.1.1 gateway\n'), 'resolv.conf': file('nameserver 192.168.1.1\n'), nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }) }),
+      home: dir({ [user]: dir({
+        'readme.txt': file('Welcome to the lab.\n'), 'secret.txt': file('api-key=abc123\n'),
+        projects: dir({
+          'report.txt': file('Q4 report draft\n'), 'report-old.txt': file('outdated figures\n'), 'todo.txt': file('call the supplier\n'),
+          'data1.csv': file('id,total\n1,40\n'), 'data2.csv': file('id,total\n2,55\n'), 'data3.csv': file('id,total\n3,12\n'),
+          'server.log': file(SERVER_LOG), 'names.txt': file(NAMES), 'access.log': file(ACCESS),
+        }),
+        archive: dir({}),
+      }) }),
+      var: dir({ log: dir({
+        syslog: file('Dec 11 08:00:01 net-lab systemd: Started OpenBSD Secure Shell server.\n'), 'auth.log': file(AUTH_LOG),
+        'kern.log': file('Dec 11 08:00:00 net-lab kernel: Linux version 6.8\n'), nginx: dir({ 'access.log': file('10.0.0.5 GET /index.html 200\n'), 'error.log': file('') }),
+      }) }),
+      etc: dir({
+        hostname: file('net-lab\n'), hosts: file('127.0.0.1 localhost\n192.168.1.1 gateway\n'), 'resolv.conf': file('nameserver 192.168.1.1\n'),
+        nginx: dir({ 'nginx.conf': file('server {\n    listen 80;\n    root /var/www/html;\n}\n') }),
+      }),
     });
     cwd = '/home/' + user;
     hist = [];
@@ -38,7 +64,53 @@ export function createShell() {
   const node = a => { let n = root; for (const s of a) { if (!n || n.t !== 'd') return null; n = n.c[s]; } return n || null; };
   const parentOf = p => { const a = abs(p), name = a.pop(); return [node(a), name]; };
   const mode = n => (n.t === 'd' ? 'd' : '-') + [...n.m].map(d => (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-')).join('');
-  const lines = n => n.d.replace(/\n$/, '').split('\n');
+  const lines = s => (s === '' ? [] : s.replace(/\n$/, '').split('\n'));
+  const walk = parts => { const n = node(parts); if (!n) return []; if (n.t === 'f') return ['/' + parts.join('/')]; return Object.keys(n.c).sort().flatMap(k => walk([...parts, k])); };
+  const globRe = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+
+  // Reads the named files, or the pipeline input when no file is named.
+  const src = (cmd, files, input) => {
+    if (!files.length) return { text: input ?? '' };
+    let text = '';
+    for (const f of files) {
+      const n = node(abs(f));
+      if (!n) return { err: `${cmd}: ${f}: ${m('nofile')}` };
+      if (n.t === 'd') return { err: `${cmd}: ${f}: ${m('isdir')}` };
+      text += n.d;
+    }
+    return { text };
+  };
+  // Splits arguments into single-letter flags, flags that take a value (listed in `valued`), and plain operands.
+  function parse(a, valued = '') {
+    const o = { f: new Set(), v: {}, files: [] };
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      if (/^-\d+$/.test(x)) o.v.n = x.slice(1);
+      else if (x[0] === '-' && x.length > 1) {
+        for (let j = 1; j < x.length; j++) {
+          if (valued.includes(x[j])) { o.v[x[j]] = x.slice(j + 1) || a[++i]; break; }
+          o.f.add(x[j]);
+        }
+      } else o.files.push(x);
+    }
+    return o;
+  }
+  function transfer(cmd, a, move) {
+    const o = parse(a), rec = o.f.has('r') || o.f.has('R');
+    if (o.files.length < 2) return `${cmd}: ${m('missing')}`;
+    const dst = o.files.at(-1), srcs = o.files.slice(0, -1), dn = node(abs(dst)), intoDir = dn?.t === 'd';
+    if (srcs.length > 1 && !intoDir) return `${cmd}: ${dst}: ${m('notdir')}`;
+    for (const s of srcs) {
+      const sn = node(abs(s));
+      if (!sn) return `${cmd}: ${s}: ${m('nofile')}`;
+      if (sn.t === 'd' && !rec && !move) return `${cmd}: ${s}: ${m('isdir')}`;
+      const [dp, dname] = intoDir ? [dn, abs(s).at(-1)] : parentOf(dst);
+      if (!dp || dp.t !== 'd' || !dname) return `${cmd}: ${dst}: ${m('nofile')}`;
+      dp.c[dname] = move ? sn : structuredClone(sn);
+      if (move) { const [sp, sname] = parentOf(s); if (!(sp === dp && sname === dname)) delete sp.c[sname]; }
+    }
+    return '';
+  }
 
   const commands = {
     pwd: () => cwd,
@@ -46,17 +118,15 @@ export function createShell() {
     hostname: () => 'net-lab',
     clear: () => CLEAR,
     echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo rm chmod grep tail sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help
-${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod head tail wc grep sort uniq cut find sed sudo whoami hostname ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
 
     ls(a) {
-      const flags = a.filter(x => x[0] === '-').join(''), paths = a.filter(x => x[0] !== '-');
-      const n = node(abs(paths[0] || '.'));
-      if (!n) return `ls: ${paths[0]}: ${m('nofile')}`;
-      if (n.t === 'f') return paths[0];
-      const names = Object.keys(n.c).filter(k => flags.includes('a') || k[0] !== '.').sort();
-      if (!flags.includes('l')) return names.join('  ');
-      return names.map(k => { const c = n.c[k]; return `${mode(c)} 1 ${user} ${user} ${String(c.t === 'f' ? c.d.length : 4096).padStart(5)} Dec 11 ${k}`; }).join('\n');
+      const o = parse(a), paths = o.files.length ? o.files : ['.'];
+      const show = n => {
+        const names = Object.keys(n.c).filter(k => o.f.has('a') || k[0] !== '.').sort();
+        return o.f.has('l') ? names.map(k => { const c = n.c[k]; return `${mode(c)} 1 ${user} ${user} ${String(c.t === 'f' ? c.d.length : 4096).padStart(5)} Dec 11 ${k}`; }).join('\n') : names.join('  ');
+      };
+      return paths.map(p => { const n = node(abs(p)); return !n ? `ls: ${p}: ${m('nofile')}` : n.t === 'f' ? p : (paths.length > 1 ? `${p}:\n` : '') + show(n); }).join('\n');
     },
     cd(a) {
       const p = a[0] || '~', n = node(abs(p));
@@ -65,11 +135,18 @@ ${m('redir')}`,
       cwd = '/' + abs(p).join('/');
     },
     mkdir(a) {
-      if (!a[0]) return `mkdir: ${m('missing')}`;
-      const [p, name] = parentOf(a[0]);
-      if (!p || p.t !== 'd' || !name) return `mkdir: ${a[0]}: ${m('nofile')}`;
-      if (p.c[name]) return `mkdir: ${a[0]}: ${m('exists')}`;
-      p.c[name] = dir({});
+      const o = parse(a);
+      if (!o.files.length) return `mkdir: ${m('missing')}`;
+      for (const f of o.files) {
+        const parts = abs(f); let n = root;
+        for (let i = 0; i < parts.length; i++) {
+          const last = i === parts.length - 1;
+          if (!n.c[parts[i]]) { if (!last && !o.f.has('p')) return `mkdir: ${f}: ${m('nofile')}`; n.c[parts[i]] = dir({}); }
+          else if (last && !o.f.has('p')) return `mkdir: ${f}: ${m('exists')}`;
+          n = n.c[parts[i]];
+          if (n.t !== 'd') return `mkdir: ${f}: ${m('notdir')}`;
+        }
+      }
     },
     touch(a) {
       if (!a[0]) return `touch: ${m('missing')}`;
@@ -77,15 +154,21 @@ ${m('redir')}`,
       if (!p || p.t !== 'd' || !name) return `touch: ${a[0]}: ${m('nofile')}`;
       p.c[name] ??= file();
     },
-    cat(a) {
-      if (!a[0]) return '';
+    cat(a, inp) {
+      if (!a.length) return inp ?? '';
       return a.map(x => { const n = node(abs(x)); return !n ? `cat: ${x}: ${m('nofile')}` : n.t === 'd' ? `cat: ${x}: ${m('isdir')}` : n.d.replace(/\n$/, ''); }).join('\n');
     },
+    cp: a => transfer('cp', a, false),
+    mv: a => transfer('mv', a, true),
     rm(a) {
-      const [p, name] = parentOf(a[0] || '');
-      if (!p || !p.c?.[name]) return `rm: ${a[0] || ''}: ${m('nofile')}`;
-      if (p.c[name].t === 'd') return `rm: ${a[0]}: ${m('isdir')}`;
-      delete p.c[name];
+      const o = parse(a), rec = o.f.has('r') || o.f.has('R');
+      if (!o.files.length) return `rm: ${m('missing')}`;
+      for (const f of o.files) {
+        const [p, name] = parentOf(f);
+        if (!p || !p.c?.[name]) { if (!o.f.has('f')) return `rm: ${f}: ${m('nofile')}`; continue; }
+        if (p.c[name].t === 'd' && !rec) return `rm: ${f}: ${m('isdir')}`;
+        delete p.c[name];
+      }
     },
     chmod(a) {
       if (a.length < 2 || !/^[0-7]{3}$/.test(a[0])) return `chmod: ${m('chmodUse')}`;
@@ -93,38 +176,121 @@ ${m('redir')}`,
       if (!n) return `chmod: ${a[1]}: ${m('nofile')}`;
       n.m = a[0];
     },
-    grep(a) {
-      if (a.length < 2) return `${m('usage')}: grep PATTERN FILE`;
-      const n = node(abs(a[1]));
-      if (!n || n.t !== 'f') return `grep: ${a[1]}: ${m('nofile')}`;
-      return lines(n).filter(l => l.includes(a[0])).join('\n');
+    head(a, inp) { const o = parse(a, 'n'), s = src('head', o.files, inp); return s.err ?? lines(s.text).slice(0, +o.v.n || 10).join('\n'); },
+    tail(a, inp) { const o = parse(a, 'n'), s = src('tail', o.files, inp); return s.err ?? lines(s.text).slice(-(+o.v.n || 10)).join('\n'); },
+    wc(a, inp) {
+      const o = parse(a), s = src('wc', o.files, inp);
+      if (s.err) return s.err;
+      const L = lines(s.text).length, W = s.text.split(/\s+/).filter(Boolean).length, C = s.text.length;
+      const pick = [o.f.has('l') && L, o.f.has('w') && W, o.f.has('c') && C].filter(x => x !== false);
+      return (pick.length ? pick : [L, W, C]).join(' ') + (o.files.length === 1 ? ' ' + o.files[0] : '');
     },
-    tail(a) {
-      const i = a.indexOf('-n'), count = i >= 0 ? +a[i + 1] || 10 : 10, f = a.filter((x, j) => x[0] !== '-' && j !== i + 1).pop();
-      const n = f && node(abs(f));
-      return !n || n.t !== 'f' ? `tail: ${f || ''}: ${m('nofile')}` : lines(n).slice(-count).join('\n');
+    grep(a, inp) {
+      const o = parse(a), [pat, ...files] = o.files;
+      if (pat == null) return `${m('usage')}: grep [-i -c -n -v -r] PATTERN FILE`;
+      const has = o.f.has('i') ? l => l.toLowerCase().includes(pat.toLowerCase()) : l => l.includes(pat);
+      const targets = o.f.has('r') ? files.flatMap(f => (node(abs(f))?.t === 'd' ? walk(abs(f)) : [f])) : files;
+      const multi = targets.length > 1 || o.f.has('r'), out = [];
+      for (const f of targets.length ? targets : [null]) {
+        const s = f === null ? { text: inp ?? '' } : src('grep', [f], inp), pre = multi ? f + ':' : '';
+        if (s.err) { out.push(s.err); continue; }
+        const hits = lines(s.text).map((l, i) => [l, i + 1]).filter(([l]) => has(l) !== o.f.has('v'));
+        if (o.f.has('c')) out.push(pre + hits.length);
+        else out.push(...hits.map(([l, n]) => pre + (o.f.has('n') ? n + ':' : '') + l));
+      }
+      return out.join('\n');
+    },
+    sort(a, inp) {
+      const o = parse(a), s = src('sort', o.files, inp);
+      if (s.err) return s.err;
+      const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0), l = lines(s.text);
+      l.sort(o.f.has('n') ? (x, y) => parseFloat(x) - parseFloat(y) || cmp(x, y) : cmp);
+      return (o.f.has('r') ? l.reverse() : l).join('\n');
+    },
+    uniq(a, inp) {
+      const o = parse(a), s = src('uniq', o.files, inp);
+      if (s.err) return s.err;
+      const rows = [];
+      for (const l of lines(s.text)) { const last = rows.at(-1); if (last && last.l === l) last.n++; else rows.push({ l, n: 1 }); }
+      return rows.map(r => (o.f.has('c') ? `${String(r.n).padStart(7)} ${r.l}` : r.l)).join('\n');
+    },
+    cut(a, inp) {
+      const o = parse(a, 'df'), s = src('cut', o.files, inp);
+      if (s.err) return s.err;
+      if (!o.v.f) return `${m('usage')}: cut -d ' ' -f 1 FILE`;
+      const d = o.v.d ?? '\t', idx = o.v.f.split(',').map(x => +x - 1);
+      return lines(s.text).map(l => { const p = l.split(d); return idx.map(i => p[i] ?? '').join(d); }).join('\n');
+    },
+    find(a) {
+      let start = '.', name = null, type = null;
+      for (let i = 0; i < a.length; i++) { if (a[i] === '-name') name = a[++i]; else if (a[i] === '-type') type = a[++i]; else if (a[i][0] !== '-') start = a[i]; }
+      if (!node(abs(start))) return `find: ${start}: ${m('nofile')}`;
+      const re = name && globRe(name), out = [];
+      const go = (parts, shown) => {
+        const n = node(parts);
+        if ((!re || re.test(parts.at(-1) ?? '/')) && (!type || (type === 'f') === (n.t === 'f'))) out.push(shown);
+        if (n.t === 'd') for (const k of Object.keys(n.c).sort()) go([...parts, k], shown.replace(/\/$/, '') + '/' + k);
+      };
+      go(abs(start), start);
+      return out.join('\n');
+    },
+    sed(a, inp) {
+      const o = parse(a), [expr, ...files] = o.files, mt = /^s\/(.*?)\/(.*?)\/(g?)$/.exec(expr || '');
+      if (!mt) return `${m('usage')}: sed [-i] 's/old/new/[g]' FILE`;
+      const sub = l => (mt[3] ? l.split(mt[1]).join(mt[2]) : l.replace(mt[1], () => mt[2]));
+      if (o.f.has('i')) {
+        const n = files[0] && node(abs(files[0]));
+        if (!n || n.t !== 'f') return `sed: ${files[0] || ''}: ${m('nofile')}`;
+        const nl = n.d.endsWith('\n');
+        n.d = lines(n.d).map(sub).join('\n') + (nl ? '\n' : '');
+        return '';
+      }
+      const s = src('sed', files, inp);
+      return s.err ?? lines(s.text).map(sub).join('\n');
     },
   };
 
+  // Expands * and ? in unquoted arguments, like a real shell does before running the command.
+  function expand(tok) {
+    if (tok.q || !/[*?]/.test(tok.v)) return [tok.v];
+    const i = tok.v.lastIndexOf('/'), base = i < 0 ? '' : tok.v.slice(0, i + 1), pat = tok.v.slice(i + 1), d = node(abs(base || '.'));
+    if (!d || d.t !== 'd') return [tok.v];
+    const hits = Object.keys(d.c).filter(k => (k[0] !== '.' || pat[0] === '.') && globRe(pat).test(k)).sort();
+    return hits.length ? hits.map(k => base + k) : [tok.v];
+  }
+  const tokenize = line => (line.match(/(?:[^\s"'|]+|"[^"]*"|'[^']*')+|\|/g) || []).map(raw => ({ v: raw.replace(/"([^"]*)"|'([^']*)'/g, (_, x, y) => x ?? y), q: /["']/.test(raw) }));
+
   function run(line) {
     hist.push(line);
-    const t = (line.match(/"[^"]*"|'[^']*'|\S+/g) || []).map(x => x.replace(/^["']|["']$/g, ''));
-    if (t[0] === 'sudo') t.shift();
-    if (!t.length) return `${m('usage')}: sudo COMMAND`;
-    const i = t.findIndex(x => x === '>' || x === '>>');
-    const out = (commands[t[0]] || (() => `${t[0]}: ${m('notfound')}`))(t.slice(1, i < 0 ? undefined : i));
-    if (i < 0) return out || '';
-    if (!t[i + 1]) return m('redirect');
-    const [p, name] = parentOf(t[i + 1]);
-    if (!p || p.t !== 'd' || !name) return `${t[i + 1]}: ${m('nofile')}`;
-    const old = p.c[name];
-    p.c[name] = file((t[i] === '>>' && old ? old.d : '') + (out || '') + '\n', old ? old.m : '644');
-    return '';
+    const toks = tokenize(line);
+    if (!toks.length) return '';
+    const segs = [[]];
+    for (const t of toks) (t.v === '|' && !t.q ? segs.push([]) : segs.at(-1).push(t));
+    let out = null;
+    for (let k = 0; k < segs.length; k++) {
+      let seg = segs[k];
+      if (seg[0]?.v === 'sudo') seg = seg.slice(1);
+      if (!seg.length) return k ? `${m('usage')}: COMMAND | COMMAND` : `${m('usage')}: sudo COMMAND`;
+      const ri = k === segs.length - 1 ? seg.findIndex(t => !t.q && (t.v === '>' || t.v === '>>')) : -1;
+      const [cmd, ...rest] = ri < 0 ? seg : seg.slice(0, ri);
+      const f = commands[cmd.v];
+      out = (f ? f(rest.flatMap(expand), out) : `${cmd.v}: ${m('notfound')}`) ?? '';
+      if (ri >= 0) {
+        const target = seg[ri + 1]?.v;
+        if (!target) return m('redirect');
+        const [p, name] = parentOf(target);
+        if (!p || p.t !== 'd' || !name) return `${target}: ${m('nofile')}`;
+        const old = p.c[name];
+        p.c[name] = file((seg[ri].v === '>>' && old ? old.d : '') + out + '\n', old ? old.m : '644');
+        return '';
+      }
+    }
+    return out;
   }
 
   const read = p => { const n = node(abs(p)); return n && n.t === 'f' ? n.d : null; };
-  const write = (p, d) => { const [par, name] = parentOf(p); if (par?.t === 'd' && name) par.c[name] = file(d); };
-  const net = createNet({ read, write });
+  const write = (p, d) => { const parts = abs(p), name = parts.pop(); let n = root; for (const s of parts) { n.c[s] ??= dir({}); n = n.c[s]; } if (n.t === 'd' && name) n.c[name] = file(d); };
+  const net = createNet({ read, write, files: p => walk(abs(p)) });
   Object.assign(commands, net.commands);
   reset();
   // `view` is what lesson checks can see.

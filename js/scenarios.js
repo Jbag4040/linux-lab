@@ -22,7 +22,7 @@ export const scenarios = [
     body: 'The website shows a connection error, yet the web service claims to be running. The symptom looks like an outage, but is the service really the problem?',
     task: 'Get <code>curl localhost</code> to return the welcome page.',
     hint: 'Compare systemctl status nginx with ss -tuln. Then read /etc/nginx/nginx.conf. Config changes only apply after a restart. To edit a file: sudo sed -i \'s/old/new/\' FILE',
-    setup: ({ sys, write }) => { write('/etc/nginx/nginx.conf', 'server {\n    listen 8080;\n    root /var/www/html;\n}\n'); sys.nginxPort = 8080; },
-    check: v => v.sys.svc.nginx && v.sys.nginxPort === 80 && v.ran(/^curl\s.*localhost/),
+    setup: ({ sys, write }) => { write('/etc/nginx/nginx.conf', 'server {\n    listen 8080;\n    root /var/www/html;\n}\n'); sys.nginxPorts = [8080]; },
+    check: v => v.sys.svc.nginx && v.sys.nginxPorts.includes(80) && v.ran(/^curl\s.*localhost/),
   },
 ];

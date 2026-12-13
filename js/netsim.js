@@ -7,11 +7,11 @@ const isIp = h => /^\d+\.\d+\.\d+\.\d+$/.test(h);
 const isLocal = h => ['localhost', '127.0.0.1', '192.168.1.50'].includes(h);
 const GOOD_DNS = /nameserver\s+(192\.168\.1\.1|8\.8\.8\.8|1\.1\.1\.1)\b/;
 
-export function createNet({ read, write }) {
+export function createNet({ read, write, files }) {
   const sys = {};
-  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPort: 80, fw: ['22/tcp', '80/tcp'] });
+  const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'] });
   const dnsOk = () => GOOD_DNS.test(read('/etc/resolv.conf') || '');
-  const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? [sys.nginxPort] : [])];
+  const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? sys.nginxPorts : [])];
   const lookup = h => isIp(h) || isLocal(h) ? { ip: h } : !dnsOk() ? { err: 'nameFail' } : NAMES[h] ? { ip: NAMES[h] } : { err: 'nameUnknown' };
   const reachable = ip => isLocal(ip) || ip === '192.168.1.1' || sys.route;
   const LINK = 'default via 192.168.1.1 dev eth0\n192.168.1.0/24 dev eth0 scope link src 192.168.1.50';
@@ -51,7 +51,7 @@ export function createNet({ read, write }) {
       const u = /^(?:https?:\/\/)?([^:/]+)(?::(\d+))?/.exec(a.filter(x => x[0] !== '-')[0] || '');
       if (!u) return `curl: ${m('try')}: curl localhost`;
       const [, host, port = 80] = u;
-      if (isLocal(host)) return sys.svc.nginx && sys.nginxPort === +port ? 'HTTP/1.1 200 OK\n<html><h1>Welcome to nginx!</h1></html>' : `curl: (7) ${host}:${port}: ${m('refused')}`;
+      if (isLocal(host)) return sys.svc.nginx && sys.nginxPorts.includes(+port) ? 'HTTP/1.1 200 OK\n<html><h1>Welcome to nginx!</h1></html>' : `curl: (7) ${host}:${port}: ${m('refused')}`;
       const r = lookup(host);
       return r.err ? `curl: (6) ${m('resolve')}: ${host}` : sys.route ? '<html><h1>Example Domain</h1></html>' : `curl: (7) ${host}:${port}: ${m('unreach')}`;
     },
@@ -62,20 +62,14 @@ export function createNet({ read, write }) {
       if (!(n in DESC)) return m('noUnit', n);
       if (verb === 'status') return sys.svc[n] ? `● ${n}.service - ${DESC[n]}\n     Active: active (running) since Fri 2026-12-11 08:00:01` : `○ ${n}.service - ${DESC[n]}\n     Active: inactive (dead)`;
       sys.svc[n] = verb !== 'stop';
-      if (n === 'nginx' && verb !== 'stop') sys.nginxPort = +/listen\s+(\d+)/.exec(read('/etc/nginx/nginx.conf') || '')?.[1] || 80;
+      if (n === 'nginx' && verb !== 'stop') sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f)).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
       return '';
     },
     ufw(a) {
-      if (a[0] === 'status') return 'Status: active\n\nTo         Action\n' + sys.fw.map(p => `${p.padEnd(10)} ALLOW`).join('\n');
+      if (a[0] === 'status') return 'Status: active\n\nTo         Action\n' + sys.fw.map(p => `${p.padEnd(10)} ALLOW`).join('\n') + sys.deny.map(ip => `\nAnywhere   DENY       ${ip}`).join('');
+      if (a[0] === 'deny' && a[1] === 'from' && /^\d+\.\d+\.\d+\.\d+$/.test(a[2])) { if (!sys.deny.includes(a[2])) sys.deny.push(a[2]); return m('ruleAdded'); }
       if (a[0] === 'allow' && /^\d+$/.test(a[1])) { if (!sys.fw.includes(a[1] + '/tcp')) sys.fw.push(a[1] + '/tcp'); return m('ruleAdded'); }
       return `${m('try')}: ufw status   or   ufw allow 443`;
-    },
-    sed(a) {
-      const f = a[a.length - 1], mt = /^s\/(.*?)\/(.*?)\/g?$/.exec(a.find(x => x[0] === 's' && x[1] === '/') || '');
-      const text = read(f);
-      if (!mt || text == null) return `${m('usage')}: sed -i 's/old/new/' FILE`;
-      write(f, text.split(mt[1]).join(mt[2]));
-      return '';
     },
   };
   return { sys, reset, commands };
