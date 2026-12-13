@@ -12,11 +12,10 @@ import { WHYT } from './i18n-mcwhy.js';
 
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
-const KEY = 'linuxlab-progress';
+const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
 let done = new Set(), current = 0, user = '', admin = false;
 const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
 let lang = 'en';
-try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* progress will not persist */ }
 try {
   lang = localStorage.getItem('linuxlab-lang') || (LANGS.map(l => l[0]).find(c => navigator.language?.startsWith(c)) ?? 'en');
   user = localStorage.getItem('linuxlab-user') || '';
@@ -24,20 +23,28 @@ try {
   items = chapter.items;
 } catch { /* defaults */ }
 setLang(lang);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { /* ignore */ } };
+// Progress is stored per user. The admin account never saves, so reviewing the course cannot unlock anything for real users.
+const save = () => { if (admin || !user) return; try { localStorage.setItem(`${KEY}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ } };
+function load(name) {
+  try {
+    let raw = localStorage.getItem(`${KEY}:${name}`);
+    const legacy = localStorage.getItem(KEY); // progress saved before it was per user goes to the first user who signs in
+    if (raw === null && legacy !== null) { raw = legacy; localStorage.setItem(`${KEY}:${name}`, legacy); localStorage.removeItem(KEY); }
+    return new Set(JSON.parse(raw || '[]'));
+  } catch { return new Set(); }
+}
 
 const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
 
 function check() {
   const it = items[current];
-  if (it.mc) return;
+  if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); } else if (it.tasks) render(); // checklist ticks update live
 }
 
 const allItems = () => chapters.flatMap(c => c.items);
 const itemTitle = x => tr(x.id, 'title', lang) ?? x.title;
-const itemTitleOf = itemTitle;
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
@@ -89,13 +96,13 @@ function whyHtml(q, tx, picked, u) {
   const w = WHY[q.id]; if (!w) return '';
   const e = WHYT[lang]?.[q.id] ?? w.e;
   let ci = -1, ii = -1; chapters.forEach((c, a) => c.items.forEach((x, b) => { if (x.id === w.r) { ci = a; ii = b; } }));
-  const ref = ci < 0 ? '' : `<p class="wref">📖 ${u.wLearn} <b>${md(itemTitleOf(chapters[ci].items[ii]))}</b> (${chapters[ci].title[lang] ?? chapters[ci].title.en}) <button type="button" class="wopen" data-ch="${ci}" data-it="${ii}">${u.wOpen}</button></p>`;
+  const ref = ci < 0 ? '' : `<p class="wref">📖 ${u.wLearn} <b>${md(itemTitle(chapters[ci].items[ii]))}</b> (${chapters[ci].title[lang] ?? chapters[ci].title.en}) <button type="button" class="wopen" data-ch="${ci}" data-it="${ii}" ${unlockedIn(chapters[ci], ii) ? '' : `disabled title="${m('lockedItem')}"`}>${u.wOpen}</button></p>`;
   const bad = picked === undefined ? `<p class="wbad">${u.wNone}</p>` : `<p class="wbad"><b>✗ ${u.wYour}:</b> ${md(tx.o[picked])}<br><b>${u.wBad}:</b> ${md(e[picked])}</p>`;
   return `<div class="why">${ref}${bad}<p class="wgood"><b>✓ ${u.wGood}:</b> ${md(tx.o[q.a])}<br><b>${u.wWhyOk}:</b> ${md(e[q.a])}</p></div>`;
 }
 
 function mcHtml(it, u) {
-  const st = mcState[it.id] ??= newAttempt(it), n = it.questions.length, passed = done.has(it.id);
+  const st = mcState[it.id] ??= newAttempt(it), n = it.questions.length;
   const head = `<p><small>${u.mcNeed(need(it), n, it.pass)}</small></p>`;
   const qs = st.order.map((qi, pos) => {
     const q = it.questions[qi], tx = qText(q), picked = st.ans[qi];
@@ -109,7 +116,7 @@ function mcHtml(it, u) {
   const answered = Object.keys(st.ans).length;
   if (st.result) {
     const { c, p } = st.result, ok = c >= need(it);
-    return `${head}<div class="task mcres"><b>${u.mcScore(c, n, p)}</b> ${ok ? u.mcPassed : u.mcFailed(need(it), n)}</div>${ok ? '' : `<button id="mcretry">${u.mcRetry}</button>`}${qs}${passed ? '' : ''}`;
+    return `${head}<div class="task mcres"><b>${u.mcScore(c, n, p)}</b> ${ok ? u.mcPassed : u.mcFailed(need(it), n)}</div>${ok ? '' : `<button id="mcretry">${u.mcRetry}</button>`}${qs}`;
   }
   return `${head}${qs}<div class="mcbar"><span id="mcn">${u.mcAnswered(answered, n)}</span> <button id="mcsubmit">${u.mcSubmit}</button></div>`;
 }
@@ -144,7 +151,7 @@ function render() {
     else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
     const passMsg = it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) && !it.mc ? `<p><b>${passMsg}</b></p>` : ''}${done.has(it.id) && it.mc ? `<p><b>${passMsg}</b></p>` : ''}`;
+    $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
     const last = current === items.length - 1, locked = !done.has(it.id) && !admin;
     $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
     $('prev').onclick = () => select(current - 1);
@@ -192,7 +199,9 @@ function wireMc(it) {
 }
 
 function start(name, isAdmin = false) {
+  if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
   user = name; admin = isAdmin;
+  done = isAdmin ? new Set() : load(name);
   items = chapter.items;
   try { localStorage.setItem('linuxlab-chapter', chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item

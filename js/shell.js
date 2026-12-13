@@ -147,6 +147,8 @@ export function createShell() {
       const [dp, dname] = intoDir ? [dn, abs(s).at(-1)] : parentOf(dst);
       if (!dp || dp.t !== 'd' || !dname) return `${cmd}: ${dst}: ${m('nofile')}`;
       if (!(intoDir ? acc(dst, 3) : accParent(dst, 3))) return `${cmd}: ${dst}: ${m('denied')}`;
+      const from = abs(s), to = intoDir ? [...abs(dst), dname] : abs(dst); // refuse to put a folder inside itself (mv / /x made the tree loop forever)
+      if (sn.t === 'd' && to.length > from.length && from.every((x, k) => x === to[k])) return `${cmd}: ${s}: ${m('intoSelf')}`;
       dp.c[dname] = move ? sn : structuredClone(sn);
       if (move) { const [sp, sname] = parentOf(s); if (!(sp === dp && sname === dname)) delete sp.c[sname]; }
     }

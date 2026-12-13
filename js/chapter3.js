@@ -67,7 +67,7 @@ export const scenarios3 = [
     task: 'Make it possible to <code>cat /srv/shared/plan.txt</code> as yourself, without using <code>chmod 777</code> and without giving write access to others.',
     hint: 'ls -ld /srv/shared, then either sudo chown -R YOUR_NAME /srv/shared, or sudo chmod 755 on the folder and sudo chmod 644 on the file. Finish with cat /srv/shared/plan.txt',
     setup: ({ put }) => { put('/srv/shared', null, { m: '700', ...root }); put('/srv/shared/plan.txt', 'Q1 plan: migrate the mail server\n', { m: '600', ...root }); },
-    check: v => v.access('/srv/shared/plan.txt', 'r') && v.access('/srv/shared', 'x') && (+v.node('/srv/shared').m[2] & 2) === 0 && (+v.node('/srv/shared/plan.txt').m[2] & 2) === 0 && v.ran(/^cat\s+\/srv\/shared\/plan\.txt/),
+    check: v => v.access('/srv/shared/plan.txt', 'r') && v.access('/srv/shared', 'x') && !!v.node('/srv/shared') && !!v.node('/srv/shared/plan.txt') && (+v.node('/srv/shared').m[2] & 2) === 0 && (+v.node('/srv/shared/plan.txt').m[2] & 2) === 0 && v.ran(/^cat\s+\/srv\/shared\/plan\.txt/),
   },
   {
     id: 'c3-sc-onboard', title: 'Scenario 2: New team member',
@@ -79,7 +79,7 @@ export const scenarios3 = [
       put('/srv/support', null, { m: '755', o: 'root', g: 'support' });
       put('/srv/support/tickets.txt', 'ticket 1: printer jam\nticket 2: password reset\n', { m: '600', ...root });
     },
-    check: v => !!v.acct.users.erin && !!v.acct.groups.support.members.includes('erin') && !!v.node('/home/erin') && v.node('/srv/support/tickets.txt').g === 'support' && v.node('/srv/support/tickets.txt').m === '660',
+    check: v => !!v.acct.users.erin && !!v.acct.groups.support.members.includes('erin') && !!v.node('/home/erin') && v.node('/srv/support/tickets.txt')?.g === 'support' && v.node('/srv/support/tickets.txt')?.m === '660',
   },
   {
     id: 'c3-sc-audit', title: 'Scenario 3: Who opened the door?',
@@ -93,6 +93,6 @@ export const scenarios3 = [
       put('/srv/app/keys.txt', 'key=abc\n', { m: '600', ...root });
       write('/var/log/audit.log', ['Dec 12 10:02:11 alice chmod 644 /srv/app/config.ini', 'Dec 12 10:15:40 bob chmod 777 /srv/app/deploy.sh', 'Dec 12 10:20:05 alice chmod 600 /srv/app/keys.txt', 'Dec 12 11:45:19 carol chmod 755 /srv/app/start.sh'].join('\n') + '\n');
     },
-    check: v => v.read('~/culprit.txt')?.trim() === 'bob' && (+v.node('/srv/app/deploy.sh').m[1] & 2) === 0 && (+v.node('/srv/app/deploy.sh').m[2] & 2) === 0 && (+v.node('/srv/app/deploy.sh').m[0] & 1) === 1,
+    check: v => v.read('~/culprit.txt')?.trim() === 'bob' && !!v.node('/srv/app/deploy.sh') && (+v.node('/srv/app/deploy.sh').m[1] & 2) === 0 && (+v.node('/srv/app/deploy.sh').m[2] & 2) === 0 && (+v.node('/srv/app/deploy.sh').m[0] & 1) === 1,
   },
 ];

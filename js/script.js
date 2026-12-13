@@ -139,7 +139,9 @@ export function createInterp(env) {
         out += capture(text.slice(i + 2, j), ctx); i = j; continue;
       }
       if (rest[0] === '{') {
-        const j = text.indexOf('}', i), inner = text.slice(i + 2, j), mt = /^([A-Za-z_]\w*)(?::?-(.*))?$/.exec(inner);
+        const j = text.indexOf('}', i);
+        if (j < 0) { out += text.slice(i); break; } // unclosed ${ : keep the text as typed (looping back to i = -1 froze the tab)
+        const inner = text.slice(i + 2, j), mt = /^([A-Za-z_]\w*)(?::?-(.*))?$/.exec(inner);
         if (inner[0] === '#') out += (ctx.vars[inner.slice(1)] ?? '').length;
         else if (mt) out += ctx.vars[mt[1]] || mt[2] || '';
         i = j; continue;
