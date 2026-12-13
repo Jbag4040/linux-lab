@@ -2,8 +2,10 @@
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
 import { createNet, pubKey } from './netsim.js';
-import { m } from './messages.js';
+import { m, getLang } from './messages.js';
 import { createInterp } from './script.js';
+import { MAN } from './man.js';
+import { MANT } from './i18n-man.js';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -166,7 +168,26 @@ export function createShell() {
       const t = a.join(' ');
       return e ? t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\') : t;
     },
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}\n${m('manHint')}`,
+
+    man(a) {
+      if (!a[0]) return m('manUsage');
+      const cmd = a[0].toLowerCase();
+      const page = MAN[cmd];
+      if (!page) return m('noManPage', cmd);
+      const l = getLang();
+      const desc = MANT[l]?.[cmd]?.desc ?? page.desc;
+      const what = MANT[l]?.[cmd]?.what ?? page.what;
+      const lines = [
+        `${m('manName')}`, `    ${cmd} - ${what}`, '',
+        `${m('manSynopsis')}`, `    ${page.synopsis}`, '',
+        `${m('manDesc')}`, `    ${desc}`,
+      ];
+      if (page.examples?.length) {
+        lines.push('', `${m('manExamples')}`, ...page.examples.map(e => `    ${e}`));
+      }
+      return lines.join('\n');
+    },
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
@@ -811,5 +832,5 @@ export function createShell() {
   }
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), exec: execCheck } };
+  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), exec: execCheck } };
 }
