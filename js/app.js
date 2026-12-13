@@ -1,18 +1,22 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261213214908';
-import { createShell } from './shell.js?v=20261213214908';
-import { createTerminal } from './terminal.js?v=20261213214908';
-import { LANGS, ui, tr } from './i18n.js?v=20261213214908';
-import { trb, trh, trx } from './i18n-body.js?v=20261213214908';
-import { m, setLang } from './messages.js?v=20261213214908';
-import { STEPS } from './hintsteps.js?v=20261213214908';
-import { MCQ } from './i18n-mc.js?v=20261213214908';
-import { WHY } from './mcwhy.js?v=20261213214908';
-import { WHYT } from './i18n-mcwhy.js?v=20261213214908';
-import { VERSION } from './version.js?v=20261213214908';
+import { chapters } from './chapters.js?v=20261213223440';
+import { practiceChapters } from './practice.js?v=20261213223440';
+import { trp } from './i18n-practice.js?v=20261213223440';
+import { createShell } from './shell.js?v=20261213223440';
+import { createTerminal } from './terminal.js?v=20261213223440';
+import { LANGS, ui, tr } from './i18n.js?v=20261213223440';
+import { trb, trh, trx } from './i18n-body.js?v=20261213223440';
+import { m, setLang } from './messages.js?v=20261213223440';
+import { STEPS } from './hintsteps.js?v=20261213223440';
+import { MCQ } from './i18n-mc.js?v=20261213223440';
+import { WHY } from './mcwhy.js?v=20261213223440';
+import { WHYT } from './i18n-mcwhy.js?v=20261213223440';
+import { VERSION } from './version.js?v=20261213223440';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
+let mode = 'tutorial'; // 'tutorial' (the course) or 'practice' (the 20 practice scenarios), chosen on the first screen
+let course = chapters; // the chapter list of the current mode
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
@@ -28,11 +32,13 @@ try {
 } catch { /* defaults */ }
 setLang(lang);
 // Progress is stored per user. The admin account never saves, so reviewing the course cannot unlock anything for real users.
-const save = () => { if (admin || !user) return; try { localStorage.setItem(`${KEY}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ } };
+const pkey = () => mode === 'practice' ? 'linuxlab-practice' : KEY; // practice progress is kept apart from the tutorial
+const chkey = () => mode === 'practice' ? 'linuxlab-pchapter' : 'linuxlab-chapter';
+const save = () => { if (admin || !user) return; try { localStorage.setItem(`${pkey()}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ } };
 function load(name) {
   try {
-    let raw = localStorage.getItem(`${KEY}:${name}`);
-    const legacy = localStorage.getItem(KEY); // progress saved before it was per user goes to the first user who signs in
+    let raw = localStorage.getItem(`${pkey()}:${name}`);
+    const legacy = mode === 'practice' ? null : localStorage.getItem(KEY); // progress saved before it was per user goes to the first user who signs in
     if (raw === null && legacy !== null) { raw = legacy; localStorage.setItem(`${KEY}:${name}`, legacy); localStorage.removeItem(KEY); }
     return new Set(JSON.parse(raw || '[]'));
   } catch { return new Set(); }
@@ -53,18 +59,19 @@ function celebrate(c) {
   celebrated.add(c.id);
   const el = document.createElement('div');
   el.className = 'celebrate';
-  el.textContent = ui(lang).chapDone(c.title[lang] ?? c.title.en);
+  el.textContent = (mode === 'practice' ? ui(lang).levelDone : ui(lang).chapDone)(c.title[lang] ?? c.title.en);
   $('lesson').prepend(el);
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => { el.classList.remove('show'); el.addEventListener('transitionend', () => el.remove(), { once: true }); }, 3200);
 }
 
-const allItems = () => chapters.flatMap(c => c.items);
-const itemTitle = x => tr(x.id, 'title', lang) ?? x.title;
+const allItems = () => course.flatMap(c => c.items);
+const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
+const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
-const unlockedIn = (c, i) => admin || (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id)));
+const unlockedIn = (c, i) => admin || c.free || (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id)));
 const unlocked = i => unlockedIn(chapter, i);
 const openCh = new Set(); // chapters whose lesson list is expanded in the sidebar
 
@@ -74,7 +81,7 @@ function select(i) { go(chapter, i); }
 function go(c, i) {
   if (!c.items[i] || !unlockedIn(c, i)) return;
   const prev = items[current], it = c.items[i];
-  if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem('linuxlab-chapter', c.id); } catch { /* ignore */ } }
+  if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem(chkey(), c.id); } catch { /* ignore */ } }
   openCh.add(c.id);
   current = i;
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
@@ -92,8 +99,7 @@ function labels() {
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
   $('tagline').textContent = ui(lang).tagline;
   $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios');
-  $('modeBackBtn').textContent = m('modeBack');
-  $('scTitle').textContent = m('modeScenarios'); $('scBody').textContent = m('modeComingSoon'); $('scBack').textContent = m('modeBack');
+  $('modeBackBtn').textContent = m('modeBack'); $('menu').textContent = m('modeMenu');
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -154,35 +160,64 @@ function hintsHtml(it, u) {
   return `<div class="hints"><button id="hintbtn" ${n >= 3 ? 'disabled' : ''}>${u.hint} (${n}/3)</button><ol>${shown}</ol></div>`;
 }
 
+// Practice scenarios: hints belong to the first stage that is not solved yet, and they start fresh for every stage.
+function stageHintsHtml(it, u, cs, key) {
+  if (cs < 0) return '';
+  const n = hintLevel[key] ?? 0, list = trp(it.id, lang)?.h?.[cs] ?? it.stageHints[cs];
+  const shown = list.slice(0, n).map(h => `<li><small>${md(h)}</small></li>`).join('');
+  return `<div class="hints"><button id="hintbtn" ${n >= 3 ? 'disabled' : ''}>${u.hint} (${n}/3) · ${u.stageN(cs + 1)}</button><ol>${shown}</ol></div>`;
+}
+
+// Opens a practice scenario by its position in the whole list (the Previous and Next buttons run across levels).
+function goPractice(x) {
+  const c = course.find(k => k.items.includes(x));
+  if (c) go(c, c.items.indexOf(x));
+}
+
+function restartScenario() {
+  const it = items[current];
+  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys('broken', ui(lang).broken); term.prompt();
+  render();
+}
+
 function render() {
-  const it = items[current], u = ui(lang);
-  const tb = trb(it.id, lang), task = tr(it.id, 'task', lang);
-  const title = itemTitle;
-  const doneN = items.filter(x => done.has(x.id)).length;
-  $('progress').textContent = u.progress(doneN, items.length) + (admin ? ' · ' + u.adminMode : '');
-  $('progressfill').style.width = items.length ? `${Math.round(100 * doneN / items.length)}%` : '0%';
+  const it = items[current], u = ui(lang), practice = mode === 'practice';
+  const pt = it.practice ? trp(it.id, lang) : null;
+  const tb = it.practice ? (pt?.b ?? it.body) : trb(it.id, lang), task = tr(it.id, 'task', lang);
+  const title = numbered;
+  const pool = practice ? allItems() : items; // practice shows progress over all 20 scenarios, the tutorial over the current chapter
+  const doneN = pool.filter(x => done.has(x.id)).length;
+  $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : '');
+  $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
   const lock = lockedBy(chapter);
   if (lock) {
     $('lesson').innerHTML = `<h2>🔒 ${chapter.title[lang] ?? chapter.title.en}</h2><p>${u.chLocked(md(`"${title(lock)}"`))}</p>`;
   } else {
-    const listed = it.tasks ? (trx(it.id, lang) ?? it.tasks.map(t => t.text)) : null;
-    let taskHtml = '';
-    if (it.mc) taskHtml = mcHtml(it, u);
+    const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
+    let taskHtml = '', hk = it.id;
+    if (it.practice) {
+      const ok = it.tasks.map(t => { try { return !!t.check(shell.view); } catch { return false; } }), cs = ok.indexOf(false);
+      hk = `${it.id}#${cs}`;
+      taskHtml = `<div class="task"><b>${u.stagesH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${ok[i] ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${stageHintsHtml(it, u, cs, hk)}`;
+    } else if (it.mc) taskHtml = mcHtml(it, u);
     else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
-    const passMsg = it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
-    const last = current === items.length - 1, locked = !done.has(it.id) && !admin;
-    $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
-    $('prev').onclick = () => select(current - 1);
-    $('next').onclick = () => select(current + 1);
-    $('hintbtn')?.addEventListener('click', () => { hintLevel[it.id] = Math.min(3, (hintLevel[it.id] ?? 0) + 1); render(); });
+    const passMsg = it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
+    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}<p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
+    const all = practice ? allItems() : items, pos = all.indexOf(it);
+    const last = pos === all.length - 1, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked
+    $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${pos ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
+    $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
+    $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
+    $('restart')?.addEventListener('click', restartScenario);
+    $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
     if (it.mc) wireMc(it);
   }
   openCh.add(chapter.id);
-  $('nav').replaceChildren(...chapters.map(c => {
+  $('nav').replaceChildren(...course.map(c => {
     const d = document.createElement('details'), sm = document.createElement('summary'), locked = !!lockedBy(c);
     d.className = 'chap'; d.open = openCh.has(c.id);
     if (c === chapter) d.classList.add('cur');
@@ -227,16 +262,20 @@ function start(name, isAdmin = false) {
   if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
   user = name; admin = isAdmin;
   done = isAdmin ? new Set() : load(name);
+  course = mode === 'practice' ? practiceChapters : chapters;
+  if (mode === 'practice') chapter = course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
+  else { let saved = null; try { saved = localStorage.getItem(chkey()); } catch { /* ignore */ } chapter = course.find(c => c === chapter) ?? course.find(c => c.id === saved) ?? course[0]; }
   items = chapter.items;
-  try { localStorage.setItem('linuxlab-chapter', chapter.id); } catch { /* ignore */ }
+  try { localStorage.setItem(chkey(), chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
   try { localStorage.setItem('linuxlab-user', isAdmin ? '' : name); } catch { /* ignore */ }
   shell.setUser(isAdmin ? 'admin' : name);
   shell.reset(items[current].setup);
   term.clear();
-  term.printSys('welcome', ui(lang).welcome);
+  term.printSys('welcome', ui(lang)[mode === 'practice' ? 'practiceWelcome' : 'welcome']);
+  if (items[current].setup) term.printSys('broken', ui(lang).broken);
   term.prompt();
-  $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false;
+  $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false; $('menu').hidden = false;
   render();
   $('in').focus();
 }
@@ -251,13 +290,14 @@ function submit() {
 
 $('go').onclick = submit;
 $('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
-$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('user').focus(); };
+$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('user').value = user; $('user').focus(); };
 
-// Logon screen: pick tutorial (the existing username flow) or practice scenarios (a coming-soon placeholder for now).
-$('modeTutorial').onclick = () => { $('modesel').hidden = true; $('login').hidden = false; $('user').focus(); };
-$('modeScenarios').onclick = () => { $('modesel').hidden = true; $('scenarios').hidden = false; };
+// First screen: pick the tutorial or the practice scenarios. Both then ask for the username; `mode` decides what starts.
+const pick = m2 => { mode = m2; $('modesel').hidden = true; $('login').hidden = false; $('user').focus(); };
+$('modeTutorial').onclick = () => pick('tutorial');
+$('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
-$('scBack').onclick = () => { $('scenarios').hidden = true; $('modesel').hidden = false; };
+$('menu').onclick = () => { $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;

@@ -36,8 +36,8 @@ aside{align-self:start;position:sticky;top:12px}
 .exam li.ok::before{content:"✓ ";color:#1a7f37;opacity:1}
 .login{max-width:420px;margin:48px auto;text-align:center}
 .login input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:inherit;margin:8px 0}
-.login button,#chg{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 18px;cursor:pointer;font:inherit}
-#chg{padding:4px 10px;background:none;color:var(--accent)}
+.login button,#chg,#menu{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 18px;cursor:pointer;font:inherit}
+#chg,#menu{padding:4px 10px;background:none;color:var(--accent)}
 #err{color:#e5484d;min-height:1.5em}
 .globe{font-size:1.3rem;line-height:1;cursor:default}
 .pager{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
@@ -103,7 +103,7 @@ main.grid{gap:20px}
 button{transition:background-color .15s ease,color .15s ease,border-color .15s ease,filter .15s ease,transform .08s ease}
 button:active:not(:disabled){transform:translateY(1px)}
 #nav button:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
-.login button:not(:disabled):hover,#chg:not(:disabled):hover,.pager button:not(:disabled):hover{filter:brightness(1.1)}
+.login button:not(:disabled):hover,#chg:not(:disabled):hover,#menu:not(:disabled):hover,.pager button:not(:disabled):hover{filter:brightness(1.1)}
 .hints button:not(:disabled):hover,.mcbar button:not(:disabled):hover,#mcretry:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 
 .termbar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:color-mix(in srgb,var(--term) 80%,#fff 8%);border-bottom:1px solid rgba(255,255,255,.08);flex:none}
@@ -130,3 +130,8 @@ details.chap>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6
 .modeback{background:none;border:none;color:var(--muted);cursor:pointer;font:inherit;margin-top:4px;padding:4px;text-decoration:underline}
 .modeback:hover{color:var(--fg)}
 #scenarios p{color:var(--muted)}
+
+/* Practice scenarios */
+.pmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:.9em;margin:-4px 0 10px}
+#restart{margin-left:auto;border:1px solid var(--line);background:none;color:var(--muted);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.95em}
+#restart:hover{color:var(--fg);border-color:var(--accent)}

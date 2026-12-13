@@ -1,11 +1,11 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20261213220916';
-import { m, getLang } from './messages.js?v=20261213220916';
-import { createInterp } from './script.js?v=20261213220916';
-import { MAN } from './man.js?v=20261213220916';
-import { MANT } from './i18n-man.js?v=20261213220916';
+import { createNet, pubKey } from './netsim.js?v=20261213223440';
+import { m, getLang } from './messages.js?v=20261213223440';
+import { createInterp } from './script.js?v=20261213223440';
+import { MAN } from './man.js?v=20261213223440';
+import { MANT } from './i18n-man.js?v=20261213223440';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -832,5 +832,5 @@ export function createShell() {
   }
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), exec: execCheck } };
+  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), get history() { return [...hist]; }, exec: execCheck } };
 }

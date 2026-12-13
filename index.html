@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=15">
+  <link rel="stylesheet" href="css/styles.css?v=16">
 </head>
 <body>
   <header class="top">
@@ -16,6 +16,7 @@
     <div class="meta">
       <span id="langl" role="img" class="globe">🌍</span><select id="lang"></select>
       <span class="progwrap"><span id="progress" aria-live="polite"></span><span class="bar" aria-hidden="true"><i id="progressfill"></i></span></span>
+      <button id="menu" hidden></button>
       <button id="chg" hidden></button>
     </div>
   </header>
@@ -35,11 +36,6 @@
     <button id="modeBackBtn" type="button" class="modeback"></button>
     <p id="err" role="alert"></p>
   </section>
-  <section id="scenarios" class="login" hidden>
-    <h2 id="scTitle"></h2>
-    <p id="scBody"></p>
-    <button id="scBack" type="button"></button>
-  </section>
   <div class="layout" id="app" hidden>
     <aside><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
     <main class="grid">
@@ -51,6 +47,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261213214908"></script>
+  <script type="module" src="js/app.js?v=20261213223440"></script>
 </body>
 </html>
