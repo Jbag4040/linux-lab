@@ -35,3 +35,7 @@ aside{align-self:start;position:sticky;top:12px}
 #chg{padding:4px 10px;background:none;color:var(--accent)}
 #err{color:#e5484d;min-height:1.5em}
 .globe{font-size:1.3rem;line-height:1;cursor:default}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.pager button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
+#prev{background:none;color:var(--accent)}
+.pager button:disabled{opacity:.4;cursor:not-allowed}

@@ -53,6 +53,10 @@ function render() {
   $('progress').textContent = u.progress(done.size, items.length);
   labels();
   $('lesson').innerHTML = `<h2>${title(it)}</h2><p>${md(tb ?? it.body)}</p><div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div><details><summary>${u.hint}</summary><p><small>${th ? md(th) : it.hint}</small></p></details>${done.has(it.id) ? `<p><b>${u.done}</b></p>` : ''}`;
+  const last = current === items.length - 1, locked = !done.has(it.id);
+  $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${current ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
+  $('prev').onclick = () => select(current - 1);
+  $('next').onclick = () => select(current + 1);
   $('nav').replaceChildren(...items.map((x, i) => {
     const b = document.createElement('button');
     b.textContent = title(x);
