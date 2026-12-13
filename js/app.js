@@ -29,7 +29,11 @@ function check() {
   if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); }
 }
 
+// An item opens once it is done or the one before it is done, so progress always runs in order.
+const unlocked = i => i === 0 || done.has(items[i].id) || done.has(items[i - 1].id);
+
 function select(i) {
+  if (!items[i] || !unlocked(i)) return;
   const prev = items[current], it = items[i];
   current = i;
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
@@ -68,6 +72,8 @@ function render() {
     b.textContent = title(x);
     b.className = [done.has(x.id) ? 'done' : '', x.setup ? 'sc' : ''].join(' ').trim();
     if (i === current) b.setAttribute('aria-current', 'step');
+    b.disabled = !unlocked(i);
+    b.title = b.disabled ? m('lockedItem') : '';
     b.onclick = () => select(i);
     return b;
   }));
