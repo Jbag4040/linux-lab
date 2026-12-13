@@ -38,11 +38,18 @@ const itemTitle = x => tr(x.id, 'title', lang) ?? x.title;
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
-const unlocked = i => admin || (!lockedBy(chapter) && (i === 0 || done.has(items[i].id) || done.has(items[i - 1].id)));
+const unlockedIn = (c, i) => admin || (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id)));
+const unlocked = i => unlockedIn(chapter, i);
+const openCh = new Set(); // chapters whose lesson list is expanded in the sidebar
 
-function select(i) {
-  if (!items[i] || !unlocked(i)) return;
-  const prev = items[current], it = items[i];
+function select(i) { go(chapter, i); }
+
+// Opens lesson i of chapter c (the sidebar can jump to any unlocked lesson of any chapter).
+function go(c, i) {
+  if (!c.items[i] || !unlockedIn(c, i)) return;
+  const prev = items[current], it = c.items[i];
+  if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem('linuxlab-chapter', c.id); } catch { /* ignore */ } }
+  openCh.add(c.id);
   current = i;
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
@@ -54,10 +61,6 @@ function select(i) {
 }
 
 function labels() {
-  $('cl').textContent = m('chapterLabel');
-  const sel = $('chapter'), cur = sel.value || chapter.id;
-  sel.replaceChildren(...chapters.map(c => Object.assign(document.createElement('option'), { value: c.id, textContent: (lockedBy(c) ? '🔒 ' : '') + (c.title[lang] ?? c.title.en) })));
-  sel.value = cur;
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
@@ -136,15 +139,25 @@ function render() {
     $('hintbtn')?.addEventListener('click', () => { hintLevel[it.id] = Math.min(3, (hintLevel[it.id] ?? 0) + 1); render(); });
     if (it.mc) wireMc(it);
   }
-  $('nav').replaceChildren(...items.map((x, i) => {
-    const b = document.createElement('button');
-    b.textContent = title(x);
-    b.className = [done.has(x.id) ? 'done' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
-    if (i === current) b.setAttribute('aria-current', 'step');
-    b.disabled = !unlocked(i);
-    b.title = b.disabled ? m('lockedItem') : '';
-    b.onclick = () => select(i);
-    return b;
+  openCh.add(chapter.id);
+  $('nav').replaceChildren(...chapters.map(c => {
+    const d = document.createElement('details'), sm = document.createElement('summary'), locked = !!lockedBy(c);
+    d.className = 'chap'; d.open = openCh.has(c.id);
+    if (c === chapter) d.classList.add('cur');
+    sm.textContent = `${locked ? '🔒 ' : ''}${c.title[lang] ?? c.title.en}  ${c.items.filter(x => done.has(x.id)).length}/${c.items.length}`;
+    d.append(sm);
+    d.addEventListener('toggle', () => { d.open ? openCh.add(c.id) : openCh.delete(c.id); });
+    c.items.forEach((x, i) => {
+      const b = document.createElement('button');
+      b.textContent = title(x);
+      b.className = [done.has(x.id) ? 'done' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
+      if (c === chapter && i === current) b.setAttribute('aria-current', 'step');
+      b.disabled = !unlockedIn(c, i);
+      b.title = b.disabled ? m('lockedItem') : '';
+      b.onclick = () => go(c, i);
+      d.append(b);
+    });
+    return d;
   }));
 }
 
@@ -166,7 +179,6 @@ function wireMc(it) {
 
 function start(name, isAdmin = false) {
   user = name; admin = isAdmin;
-  chapter = chapters.find(c => c.id === $('chapter').value) ?? chapters[0];
   items = chapter.items;
   try { localStorage.setItem('linuxlab-chapter', chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
@@ -191,7 +203,7 @@ function submit() {
 
 $('go').onclick = submit;
 $('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
-$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('chapter').value = chapter.id; $('user').focus(); };
+$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('user').value = user; $('user').focus(); };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;

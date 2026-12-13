@@ -63,3 +63,16 @@ aside{align-self:start;position:sticky;top:12px}
 .mcbar{position:sticky;bottom:0;background:var(--panel);padding:8px 0;display:flex;gap:12px;align-items:center}
 .mcbar button,#mcretry{background:var(--accent);color:#fff}
 .mcres{margin:12px 0}
+aside{max-height:calc(100vh - 24px);overflow-y:auto}
+details.chap{margin-bottom:6px}
+details.chap>summary{cursor:pointer;font-weight:600;padding:6px 8px;border-radius:8px;list-style-position:inside}
+details.chap.cur>summary{color:var(--accent)}
+details.chap>button{margin-left:14px;width:calc(100% - 14px);margin-top:4px}
+details.chap>summary{list-style:none;padding:6px 8px 6px 4px}
+details.chap>summary::-webkit-details-marker{display:none}
+details.chap>summary::before{content:"▸ ";display:inline-block;width:1.1em}
+details.chap[open]>summary::before{content:"▾ "}
+aside{padding-right:4px}
+aside{overflow-x:hidden}
+details.chap>button{box-sizing:border-box}
+#nav details.chap>button{width:calc(100% - 14px);margin-left:14px}

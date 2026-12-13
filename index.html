@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
-  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=12">
 </head>
 <body>
   <header class="top">
@@ -20,13 +20,11 @@
     <p id="lh"></p>
     <label id="ll" for="user"></label>
     <input id="user" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label id="cl" for="chapter"></label>
-    <select id="chapter"></select>
     <button id="go"></button>
     <p id="err" role="alert"></p>
   </section>
   <div class="layout" id="app" hidden>
-    <aside><h3 id="chap"></h3><nav id="nav" aria-label="Lessons"></nav></aside>
+    <aside><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
     <main class="grid">
       <section id="lesson" class="panel"></section>
       <section class="term" aria-label="Practice terminal">
