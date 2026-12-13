@@ -29,5 +29,8 @@ const T = {
   'sc-web': { es: ['Escenario 3: Sitio web inaccesible', 'Haz que `curl localhost` devuelva la página de bienvenida.'], th: ['สถานการณ์ที่ 3: เข้าเว็บไซต์ไม่ได้', 'ทำให้ `curl localhost` แสดงหน้าต้อนรับ'], ja: ['シナリオ3：Webサイトに接続できない', '`curl localhost` でウェルカムページが返るようにしてください。'], zh: ['场景 3：网站无法访问', '让 `curl localhost` 返回欢迎页面。'], de: ['Szenario 3: Website nicht erreichbar', 'Sorge dafür, dass `curl localhost` die Willkommensseite zurückgibt.'], la: ['Casus 3: Pagina interretialis inaccessa', 'Effice ut `curl localhost` paginam salutationis reddat.'] },
 };
 
+import { T2 } from './i18n-ch2.js';
+Object.assign(T, T2);
+
 export const ui = l => ({ ...UI.en, ...UI[l] });
 export const tr = (id, field, l) => T[id]?.[l]?.[field === 'title' ? 0 : 1] ?? null;
