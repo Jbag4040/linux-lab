@@ -68,3 +68,14 @@ export const exam6 = exam('exam-6', 'Exam: Advanced Networking',
     { text: 'Make the machine use `1.1.1.1` as its DNS server, permanently.', check: v => /nameserver\s+1\.1\.1\.1/.test(v.read('/etc/resolv.conf') ?? '') && /1\.1\.1\.1/.test(v.read('/etc/netplan/01-net.yaml') ?? '') },
     { text: 'Save only the first line of the HTTP headers of `http://web01` in `~/status.txt`.', check: v => v.read('~/status.txt')?.trim() === 'HTTP/1.1 200 OK' },
   ]);
+
+export const exam7 = exam('exam-7', 'Exam: Shell Scripting',
+  'This exam covers everything from the Shell Scripting chapter. There are no hints, and you decide how to write each script. Each task below gets a check mark as soon as the terminal matches it. Complete all six tasks to pass.',
+  [
+    { text: 'Create the executable script `~/sum.sh` that prints the sum of its first two arguments.', check: v => (+(v.node('~/sum.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/sum.sh 4 5').out === '9' && v.exec('~/sum.sh 10 32').out === '42' },
+    { text: 'Create the executable script `~/countdown.sh` that prints `3`, `2`, `1` and `Go!`, each on its own line.', check: v => (+(v.node('~/countdown.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/countdown.sh').out === '3\n2\n1\nGo!' },
+    { text: 'Create the executable script `~/exists.sh` that exits with code 0 when the file given as its first argument exists, and with code 1 when it does not.', check: v => (+(v.node('~/exists.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/exists.sh ~/readme.txt').st === 0 && v.exec('~/exists.sh ~/zzz.txt').st === 1 },
+    { text: 'Create the executable script `~/count.sh` that prints only the number of lines of the file given as its first argument.', check: v => (+(v.node('~/count.sh')?.m[0] ?? 0) & 1) === 1 && v.exec('~/count.sh ~/projects/server.log').out === '12' && v.exec('~/count.sh ~/projects/names.txt').out === '7' },
+    { text: 'Create `~/lib.sh` with a function `double` that prints twice its first argument, and let the script call it for `21` so that it prints `42`.', check: v => /double\s*\(\s*\)/.test(v.read('~/lib.sh') ?? '') && v.exec('bash ~/lib.sh').out === '42' },
+    { text: 'Schedule your script `~/countdown.sh` with cron to run every Monday at 06:15.', check: v => /^15 6 \* \* 1 \S*countdown\.sh/m.test(v.sys.cron) },
+  ]);

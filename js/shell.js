@@ -3,6 +3,7 @@
 // `input` is the previous command's output when used in a pipeline, otherwise null.
 import { createNet, pubKey } from './netsim.js';
 import { m } from './messages.js';
+import { createInterp } from './script.js';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -27,7 +28,8 @@ const ACCESS = [
 ].join('\n') + '\n';
 
 export function createShell() {
-  let root, cwd, hist, acct, user = 'student', sudoed = false;
+  let root, cwd, hist, acct, user = 'student', sudoed = false, st = 0, stSet = false;
+  const setSt = n => { st = n; stSet = true; };
 
   const owned = (n, o, g) => Object.assign(n, { o, g });
   // Rebuilds /etc/passwd and /etc/group from the account tables.
@@ -76,6 +78,7 @@ export function createShell() {
     root.c.etc.c.shadow = owned(file('root:$6$salt$hash:19700:0:99999:7:::\n' + user + ':$6$salt$hash:20800:0:99999:7:::\n', '640'), 'root', 'shadow');
     cwd = '/home/' + user;
     hist = [];
+    interp.reset();
     sudoed = false;
     net.reset();
     net.sys.extra = [{ pid: 3100, user, cpu: 0.1, mem: 0.1, cmd: '/usr/bin/sleep-worker --idle' }];
@@ -155,8 +158,13 @@ export function createShell() {
     whoami: () => user,
     hostname: () => 'net-lab',
     clear: () => CLEAR,
-    echo: a => a.join(' '),
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw clear help\n${m('redir')}`,
+    echo(a) {
+      let e = false;
+      while (a[0] && /^-[neE]+$/.test(a[0])) { if (a[0].includes('e')) e = true; a = a.slice(1); }
+      const t = a.join(' ');
+      return e ? t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\') : t;
+    },
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}`,
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
@@ -352,13 +360,17 @@ export function createShell() {
       const has = o.f.has('i') ? l => l.toLowerCase().includes(pat.toLowerCase()) : l => l.includes(pat);
       const targets = o.f.has('r') ? files.flatMap(f => (node(abs(f))?.t === 'd' ? walk(abs(f)) : [f])) : files;
       const multi = targets.length > 1 || o.f.has('r'), out = [];
+      let total = 0;
       for (const f of targets.length ? targets : [null]) {
         const s = f === null ? { text: inp ?? '' } : src('grep', [f], inp), pre = multi ? f + ':' : '';
         if (s.err) { out.push(s.err); continue; }
         const hits = lines(s.text).map((l, i) => [l, i + 1]).filter(([l]) => has(l) !== o.f.has('v'));
+        total += hits.length;
         if (o.f.has('c')) out.push(pre + hits.length);
         else out.push(...hits.map(([l, n]) => pre + (o.f.has('n') ? n + ':' : '') + l));
       }
+      if (o.f.has('q')) { setSt(total ? 0 : 1); return ''; }
+      if (!o.f.has('c') && !total && !out.length) setSt(1);
       return out.join('\n');
     },
     sort(a, inp) {
@@ -446,17 +458,20 @@ export function createShell() {
     for (const f of files) { const n = node(abs(f)); if (!n) return `${cmd}: ${f}: ${m('nofile')}`; go(n); }
     return '';
   }
-  // Runs a script file line by line, if its execute permission is set.
-  function execFile(p) {
+  // Runs a script file through the script interpreter. `viaBash` skips the execute-permission check.
+  function execFile(p, args = [], viaBash = false) {
     const n = node(abs(p));
-    if (!n) return `${p}: ${m('nofile')}`;
-    if (n.t === 'd') return `${p}: ${m('isdir')}`;
-    if (!(isRoot() ? [...n.m].some(d => d & 1) : +n.m[dg(n)] & 1) || !acc(p, 1)) return `${p}: ${m('denied')}`;
-    return lines(n.d).filter(l => l.trim() && l[0] !== '#').map(l => run(l, true)).join('\n');
+    if (!n) { setSt(127); return `${p}: ${m('nofile')}`; }
+    if (n.t === 'd') { setSt(126); return `${p}: ${m('isdir')}`; }
+    if (!acc(p, 4) || (!viaBash && (!(isRoot() ? [...n.m].some(d => d & 1) : +n.m[dg(n)] & 1) || !acc(p, 1)))) { setSt(126); return `${p}: ${m('denied')}`; }
+    const r = interp.runFile(n.d, args, p);
+    setSt(r.st);
+    return r.out;
   }
 
   // Expands * and ? in unquoted arguments, like a real shell does before running the command.
   function expand(tok) {
+    if (!tok.q && /^\{\d+\.\.\d+\}$/.test(tok.v)) { const [x, y] = tok.v.slice(1, -1).split('..').map(Number); return Array.from({ length: Math.abs(y - x) + 1 }, (_, i) => String(x <= y ? x + i : x - i)); }
     if (tok.q || !/[*?]/.test(tok.v)) return [tok.v];
     const i = tok.v.lastIndexOf('/'), base = i < 0 ? '' : tok.v.slice(0, i + 1), pat = tok.v.slice(i + 1), d = node(abs(base || '.'));
     if (!d || d.t !== 'd') return [tok.v];
@@ -465,39 +480,138 @@ export function createShell() {
   }
   const tokenize = line => (line.match(/(?:[^\s"'|]+|"[^"]*"|'[^']*')+|\|/g) || []).map(raw => ({ v: raw.replace(/"([^"]*)"|'([^']*)'/g, (_, x, y) => x ?? y), q: /["']/.test(raw) }));
 
-  function run(line, nested = false) {
-    const outer = sudoed;
-    if (!nested) hist.push(line);
-    try { return runLine(line, outer); } finally { sudoed = outer; }
+  // Conditions for `[ ... ]` and `test`.
+  function testExpr(a) {
+    if (a[0] === '!') return !testExpr(a.slice(1));
+    if (a.length > 3 && a.includes('-o')) { const i = a.indexOf('-o'); return testExpr(a.slice(0, i)) || testExpr(a.slice(i + 1)); }
+    if (a.length > 3 && a.includes('-a')) { const i = a.indexOf('-a'); return testExpr(a.slice(0, i)) && testExpr(a.slice(i + 1)); }
+    if (a.length === 0) return false;
+    if (a.length === 1) return a[0] !== '';
+    const num = x => (/^-?\d+$/.test(x) ? +x : NaN);
+    if (a.length === 2) {
+      const [op, x] = a, n = node(abs(x));
+      if (op === '-z') return x === '';
+      if (op === '-n') return x !== '';
+      if (op === '-f') return n?.t === 'f';
+      if (op === '-d') return n?.t === 'd';
+      if (op === '-e') return !!n;
+      if (op === '-s') return n?.t === 'f' && n.d.length > 0;
+      if (op === '-r') return !!n && acc(x, 4);
+      if (op === '-w') return !!n && acc(x, 2);
+      if (op === '-x') return !!n && (isRoot() ? [...n.m].some(d => d & 1) : (+n.m[dg(n)] & 1) === 1);
+      return false;
+    }
+    const [x, op, y] = a;
+    if (op === '=' || op === '==') return x === y;
+    if (op === '!=') return x !== y;
+    const [p, q] = [num(x), num(y)];
+    return { '-eq': p === q, '-ne': p !== q, '-lt': p < q, '-le': p <= q, '-gt': p > q, '-ge': p >= q }[op] ?? false;
   }
-  function runLine(line, outer) {
-    const toks = tokenize(line);
+  Object.assign(commands, {
+    '[': a => { if (a.at(-1) !== ']') { setSt(2); return `[: ${m('syntax')}`; } setSt(testExpr(a.slice(0, -1)) ? 0 : 1); return ''; },
+    '[[': a => { if (a.at(-1) !== ']]') { setSt(2); return `[[: ${m('syntax')}`; } setSt(testExpr(a.slice(0, -1)) ? 0 : 1); return ''; },
+    test: a => { setSt(testExpr(a) ? 0 : 1); return ''; },
+    true: () => '',
+    false: () => { setSt(1); return ''; },
+    sleep: () => '',
+    bash(a) {
+      if (a[0] === '-c') { const r = interp.runFile(a[1] ?? '', a.slice(2), 'bash'); setSt(r.st); return r.out; }
+      if (!a[0]) return `${m('usage')}: bash SCRIPT [ARGS]`;
+      return execFile(a[0], a.slice(1), true);
+    },
+    printf(a) {
+      const [f, ...r] = a;
+      if (f === undefined) return `${m('usage')}: printf FORMAT [ARGS]`;
+      const fmt = f.replace(/\\n/g, '\n').replace(/\\t/g, '\t'); let i = 0, out = '';
+      do out += fmt.replace(/%([sd%])/g, (_, c) => (c === '%' ? '%' : r[i++] ?? (c === 'd' ? '0' : ''))); while (i < r.length && /%[sd]/.test(fmt));
+      return out.replace(/\n$/, '');
+    },
+    seq(a) {
+      const n = a.map(Number);
+      if (!n.length || n.some(Number.isNaN)) return `${m('usage')}: seq [FIRST [STEP]] LAST`;
+      const [x, step, y] = n.length === 1 ? [1, 1, n[0]] : n.length === 2 ? [n[0], 1, n[1]] : n;
+      const out = []; for (let v = x; step > 0 ? v <= y : v >= y; v += step) { out.push(v); if (out.length > 1000) break; }
+      return out.join('\n');
+    },
+    date(a) {
+      const f = a.find(x => x[0] === '+');
+      if (!f) return 'Sun Dec 13 13:05:00 EST 2026';
+      return f.slice(1).replace(/%([YmdHMSFTs])/g, (_, c) => ({ Y: '2026', m: '12', d: '13', H: '13', M: '05', S: '00', F: '2026-12-13', T: '13:05:00', s: '1797185100' })[c]);
+    },
+    basename: a => (a[0] ?? '').replace(/\/+$/, '').split('/').pop().replace(a[1] && (a[0] ?? '').endsWith(a[1]) ? new RegExp(a[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') : /$^/, ''),
+    dirname: a => { const p = (a[0] ?? '').replace(/\/+$/, '').split('/'); p.pop(); return p.join('/') || (a[0]?.startsWith('/') ? '/' : '.'); },
+  });
+  commands.sh = commands.bash;
+
+  // Runs one simple command line (pipes and redirects included) and reports its exit status.
+  function runPipe(line, outer) {
+    let toks = tokenize(line);
     if (!toks.length) return '';
+    toks = toks.flatMap(t => { const mt = !t.q && /^(\d?>>?|&>|<)([^>].*)$/.exec(t.v); return mt && mt[2] !== '&1' ? [{ v: mt[1], q: false }, { v: mt[2], q: false }] : [t]; });
     const segs = [[]];
     for (const t of toks) (t.v === '|' && !t.q ? segs.push([]) : segs.at(-1).push(t));
     let out = null;
     for (let k = 0; k < segs.length; k++) {
-      let seg = segs[k];
-      const isSudo = seg[0]?.v === 'sudo';
-      if (isSudo) seg = seg.slice(1);
+      const seg = segs[k], last = k === segs.length - 1;
+      let outR = null, inF = null, errNull = false, args = [];
+      for (let j = 0; j < seg.length; j++) {
+        const t = seg[j];
+        if (!t.q) {
+          if (last && ['>', '>>', '1>', '1>>', '&>'].includes(t.v)) { outR = { app: t.v.endsWith('>>'), to: seg[++j]?.v }; continue; }
+          if (t.v === '<' && k === 0) { inF = seg[++j]?.v; continue; }
+          if (/^2>>?$/.test(t.v)) { errNull = true; j++; continue; }
+          if (t.v === '2>&1') continue;
+        }
+        args.push(t);
+      }
+      const isSudo = args[0]?.v === 'sudo';
+      if (isSudo) args = args.slice(1);
       sudoed = outer || isSudo;
-      if (!seg.length) return k ? `${m('usage')}: COMMAND | COMMAND` : `${m('usage')}: sudo COMMAND`;
-      const ri = k === segs.length - 1 ? seg.findIndex(t => !t.q && (t.v === '>' || t.v === '>>')) : -1;
-      const [cmd, ...rest] = ri < 0 ? seg : seg.slice(0, ri);
-      const f = commands[cmd.v] ?? (cmd.v.includes('/') ? () => execFile(cmd.v) : null);
-      out = (f ? f(rest.flatMap(expand), out) : `${cmd.v}: ${m('notfound')}`) ?? '';
-      if (ri >= 0) {
-        const target = seg[ri + 1]?.v;
+      if (!args.length) return k ? `${m('usage')}: COMMAND | COMMAND` : `${m('usage')}: sudo COMMAND`;
+      const [cmd, ...rest] = args;
+      let inp = out;
+      if (inF !== null) {
+        if (!inF) return m('redirect');
+        const r = src('cat', [inF], null);
+        if (r.err) { setSt(1); return r.err; }
+        inp = r.text;
+      }
+      st = 0; stSet = false;
+      const f = commands[cmd.v] ?? (cmd.v.includes('/') ? a => execFile(cmd.v, a) : null);
+      out = (f ? f(rest.flatMap(expand), inp) : `${cmd.v}: ${m('notfound')}`) ?? '';
+      if (!stSet) {
+        if (!f) st = 127;
+        else if (typeof out === 'string' && out.startsWith(cmd.v + ': ')) st = cmd.v === 'ls' ? 2 : 1;
+        else if (cmd.v === 'systemctl' && rest[0]?.v === 'is-active' && out !== 'active') st = 3;
+      }
+      if (errNull && st && out.startsWith(cmd.v + ': ')) out = '';
+      if (outR) {
+        const target = outR.to;
         if (!target) return m('redirect');
+        if (target === '/dev/null') return '';
         const [p, name] = parentOf(target);
-        if (!p || p.t !== 'd' || !name) return `${target}: ${m('nofile')}`;
+        if (!p || p.t !== 'd' || !name) { st = 1; return `${target}: ${m('nofile')}`; }
         const old = p.c[name];
-        if (old ? !acc(target, 2) : !accParent(target, 3)) return `${target}: ${m('denied')}`;
-        p.c[name] = Object.assign(file((seg[ri].v === '>>' && old ? old.d : '') + out + '\n', old ? old.m : '644'), old?.o !== undefined ? { o: old.o, g: old.g } : {});
+        if (old ? !acc(target, 2) : !accParent(target, 3)) { st = 1; return `${target}: ${m('denied')}`; }
+        p.c[name] = Object.assign(file((outR.app && old ? old.d : '') + out + '\n', old ? old.m : '644'), old?.o !== undefined ? { o: old.o, g: old.g } : {});
         return '';
       }
     }
     return out;
+  }
+
+  const base = () => ({ HOME: '/home/' + user, USER: user, PWD: cwd, HOSTNAME: 'net-lab', SHELL: '/bin/bash' });
+  const interp = createInterp({
+    tok: tokenize,
+    glob: t => expand(t),
+    base,
+    simple(text) { const o = sudoed; try { const out = runPipe(text, o); return { out, st }; } finally { sudoed = o; } },
+  });
+
+  function run(line, nested = false) {
+    const outer = sudoed;
+    if (!nested) hist.push(line);
+    try { return interp.runLine(line).out; } finally { sudoed = outer; }
   }
 
   const read = p => { const n = node(abs(p)); return n && n.t === 'f' ? n.d : null; };
@@ -683,7 +797,17 @@ export function createShell() {
   });
   const net = createNet({ read, write, files: p => walk(abs(p)), isRoot });
   Object.assign(commands, net.commands);
+  // For checks: runs a command line on a copy of the lab and restores everything afterwards. Returns { out, st }.
+  function execCheck(line, probe) {
+    const snap = { root: structuredClone(root), acct: structuredClone(acct), sys: structuredClone(net.sys), cwd, hist: [...hist], sudoed, g: structuredClone(interp.global) };
+    try { const out = run(line, true); return { out, st: interp.global.st, probe: probe?.(net.sys) }; }
+    finally {
+      root = snap.root; acct = snap.acct; cwd = snap.cwd; hist = snap.hist; sudoed = snap.sudoed;
+      for (const k of Object.keys(net.sys)) delete net.sys[k];
+      Object.assign(net.sys, snap.sys); Object.assign(interp.global, snap.g);
+    }
+  }
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)) } };
+  return { run, reset, setUser: n => { user = n; }, view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), exec: execCheck } };
 }

@@ -7,7 +7,8 @@ import { lessons3, scenarios3 } from './chapter3.js';
 import { lessons4, scenarios4 } from './chapter4.js';
 import { lessons5, scenarios5 } from './chapter5.js';
 import { lessons6, scenarios6 } from './chapter6.js';
-import { exam1, exam2, exam3, exam4, exam5, exam6 } from './exams.js';
+import { lessons7, scenarios7 } from './chapter7.js';
+import { exam1, exam2, exam3, exam4, exam5, exam6, exam7 } from './exams.js';
 
 export const chapters = [
   {
@@ -39,5 +40,10 @@ export const chapters = [
     id: 'netadv',
     title: { en: 'Advanced Networking', es: 'Redes avanzadas', de: 'Fortgeschrittene Netzwerke', la: 'Retia provectiora', th: 'เครือข่ายขั้นสูง', ja: '高度なネットワーク', zh: '高级网络' },
     items: [...lessons6, ...scenarios6, exam6],
+  },
+  {
+    id: 'scripting',
+    title: { en: 'Shell Scripting', es: 'Scripts de shell', de: 'Shell-Skripte', la: 'Scripta testae', th: 'การเขียนเชลล์สคริปต์', ja: 'シェルスクリプト', zh: 'Shell 脚本' },
+    items: [...lessons7, ...scenarios7, exam7],
   },
 ];
