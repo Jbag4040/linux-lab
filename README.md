@@ -1,23 +1,77 @@
 # Linux Lab
 
-A browser-based Linux trainer for aspiring network administrators: lessons on one side, a simulated terminal on the other. Every lesson checks the state of the simulated server after each command, so learners get instant feedback.
-It runs on any OS with a modern browser, and the terminal is simulated, so visitors never touch a real system.
+**Learn Linux by doing it, right in your browser.** Linux Lab is an interactive trainer for aspiring network administrators: a lesson on one side, a simulated terminal on the other. After every command the lab checks the state of the simulated server, so learners get instant feedback and never touch a real system.
 
-Live site: https://jbag4040.github.io/linux-lab/
+**Live demo: https://jbag4040.github.io/linux-lab/**
 
-## What is inside
+![Linux Lab landing page](docs/landing.webp)
 
-- 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each chapter has lessons, 3 hands-on scenarios and a quiz.
-- A 20-question midterm (unlocks Chapter 5) and a 30-question final exam (unlocks 3 final scenarios). Both need 70% to pass and explain every wrong answer, with a link back to the lesson that teaches it.
-- Progressive hints (3 per lesson or scenario).
-- 7 languages: English, Spanish, German, Latin, Thai, Japanese, Chinese.
-- Progress is saved in the browser, separately for each username.
+## Why I built it
 
-## Run it on Windows
+I wanted to learn Linux properly, and most tutorials let you read without ever running anything. So I built the trainer I wished I had: a browser-based lab where every lesson is a task you complete in a working terminal, and every mistake teaches you something. It is also a design and engineering exercise. It is a complete product with no framework, no build step and no dependencies: plain HTML, CSS and ES modules.
 
-Option 1, double-click: open `start.bat`. It starts the server and opens your browser.
+## What it does
 
-Option 2, Git Bash or any terminal (needs Node.js 18+):
+- **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
+- **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
+- **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. Run out of time and a doomsday screen plays. Win and you get a victory celebration.
+- **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
+- **Light and dark themes** that follow the operating system, a layout that works from phone to desktop, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
+- Progress is saved in the browser, separately for each username. There are no accounts and no passwords.
+
+| Lesson with live checking | Practice scenario in dark mode |
+| --- | --- |
+| ![A tutorial lesson with the simulated terminal](docs/lesson.webp) | ![A practice scenario with staged objectives](docs/scenario-dark.webp) |
+
+## The Impossible scenario
+
+This is the part where I let the product have some personality. The mission is to disarm an automated launch system in 90 minutes, while a hostile program tries to mislead you.
+
+![The time limit, misleading alerts and a mistake penalty](docs/impossible-clock.webp)
+
+- A 2-minute briefing countdown runs first, then a 1 hour 30 minute clock. Alerts appear in the terminal every 10 minutes, and some of them are lies.
+- Twelve kinds of mistake cost 5 minutes each, such as rebooting the machine, blocking the wrong address or deleting something that belongs there. The same mistake is only charged once.
+- If the clock runs out, the world ends on screen, with sound you can mute. If you succeed, you get fireworks, fighter jets and a bowing crowd.
+
+| Time runs out | Mission complete |
+| --- | --- |
+| ![The doomsday screen](docs/doomsday.webp) | ![The victory celebration](docs/finale.webp) |
+
+## Design
+
+The look is meant to feel like a calm, modern product rather than a school exercise.
+
+- **Palette.** One indigo accent on a calm base, with teal reserved for the prompt, progress and success. I checked the choices against how real products do it: [most SaaS sites are light by default and most dark UIs use a cool charcoal rather than saturated navy or pure black](https://www.saasframe.io/foundations/colors), and [dark themes work best with softened accents and at least 4.5:1 contrast on controls](https://smashingmagazine.com/2025/04/inclusive-dark-mode-designing-accessible-dark-themes/).
+- **Terminal as the hero.** It is the one dark, high-contrast surface in the app, with a teal focus bar on the input line.
+- **First screen.** A short headline, two clear choices with one-line descriptions, a language picker, and a live preview of a terminal session.
+- **Design tokens.** Colors, shadows and fonts are CSS custom properties in `css/styles.css`, so the light and dark themes share one set of rules.
+
+| Phone, Japanese | Phone, dark mode |
+| --- | --- |
+| ![The landing page on a phone in Japanese](docs/phone-landing.webp) | ![The course view on a phone in dark mode](docs/phone-course.webp) |
+
+## How it works
+
+- **A simulated Linux server in JavaScript.** `js/shell.js` implements a filesystem, users and permissions, processes, a command table and a pipe-capable parser. `js/script.js` interprets bash-like scripts (variables, `if`, `for`, functions). `js/netsim.js` simulates a network with services, a firewall and remote machines.
+- **Lessons check state, not text.** Each lesson or scenario defines a `check(view)` function that inspects the simulated machine, so any correct way of solving a task counts.
+- **No dependencies and no build step.** The site is static files, so any static host works. A zero-dependency Node server and a Dockerfile are included for local use.
+- **Cache busting.** `npm run bump-version` rewrites the `?v=` query strings so returning visitors always load the current code.
+
+## Testing
+
+`npm test` runs five suites, and the same command runs in GitHub Actions on every push:
+
+- **solutions:** the reference solution of every tutorial item is replayed and must pass.
+- **fuzz:** about 190,000 random and malformed commands must never crash the shell.
+- **i18n:** every language must have every text key.
+- **practice:** all 21 scenarios must be solvable by following their hints, and the reference solution must trigger no time penalties.
+- **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
+
+## Run it locally
+
+Option 1, Windows: double-click `start.bat`. It starts the server and opens your browser.
+
+Option 2, any terminal (needs Node.js 18+):
 
     npm start
 
@@ -28,33 +82,34 @@ Option 3, Docker (serves the site with nginx, the same way you would host it):
     docker build -t linux-lab .
     docker run -p 8080:80 linux-lab
 
-## Share it with the public
+## Deploy
 
-The site is plain static files (index.html, css/, js/), so any static host works. It is published with GitHub Pages: push to the main branch and the site updates after a minute or two.
+The site is plain static files (`index.html`, `css/`, `js/`), so any static host works. It is published with GitHub Pages: push to the main branch and the site updates after a minute or two. Run `npm run bump-version` before pushing so browsers fetch the new files instead of cached ones.
 
-Before pushing a change, run `npm run bump-version` once. It rewrites the version query string (`?v=...`) on the script tag in `index.html` and on every internal import in `js/`, so a browser that already has the old files cached fetches the new ones instead of silently running stale code. It only edits those query strings — the site runs the same with or without it, so there's nothing to install or configure.
-
-## Structure
+## Project structure
 
     index.html          page skeleton
-    css/styles.css      layout and theme tokens (light and dark)
-    js/app.js           wiring: login, sidebar tree, lessons, hints, exams, saved progress
+    css/styles.css      theme tokens (light and dark), layout and components
+    js/app.js           wiring: login, sidebar, lessons, hints, exams, saved progress
     js/terminal.js      terminal input and output
-    js/shell.js         simulated filesystem, users and command table
-    js/script.js        bash-like script interpreter (variables, if, for, functions)
+    js/shell.js         simulated filesystem, users, processes and command table
+    js/script.js        bash-like script interpreter
     js/netsim.js        simulated network, services, firewall and remote machines
-    js/chapters.js      list of chapters and what unlocks them
-    js/lessons.js       Chapter 1 lessons; scenarios.js and exams.js hold its scenarios and the quizzes
-    js/chapter2-9.js    Chapters 2 to 8 and the final scenarios
+    js/chapters.js      chapters and what unlocks them
+    js/lessons.js       Chapter 1; chapter2-9.js hold the other chapters and the final scenarios
+    js/practice.js      the 20 practice scenarios and the Impossible bonus scenario
+    js/clock.js         countdown, alerts and mistake penalties
+    js/doomsday.js      the game-over screen (canvas, SVG and Web Audio)
+    js/finale.js        the victory celebration
     js/mc.js            midterm and final exam questions; mcwhy.js explains each answer
-    js/hintsteps.js     command outlines for the first two hint levels
     js/i18n*.js         translations; messages.js holds terminal messages
+    tests/              the five test suites
+    docs/               screenshots used in this README
     server.js           zero-dependency local server
     Dockerfile          nginx image for deployment
-    start.bat           Windows double-click launcher
 
 ## Extend it
 
 - New lesson: add an object `{ id, title, body, task, hint, check(view) }` to a chapter's `items`.
-- New command: add a function to `commands` in js/shell.js.
+- New command: add a function to `commands` in `js/shell.js`.
 - New translation: add the text to the matching i18n file; anything missing falls back to English.
