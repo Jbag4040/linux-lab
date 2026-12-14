@@ -1,20 +1,20 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214021613';
-import { practiceChapters } from './practice.js?v=20261214021613';
-import { trp } from './i18n-practice.js?v=20261214021613';
-import { createShell } from './shell.js?v=20261214021613';
-import { createTerminal } from './terminal.js?v=20261214021613';
-import { LANGS, ui, tr } from './i18n.js?v=20261214021613';
-import { trb, trh, trx } from './i18n-body.js?v=20261214021613';
-import { m, setLang } from './messages.js?v=20261214021613';
-import { STEPS } from './hintsteps.js?v=20261214021613';
-import { MCQ } from './i18n-mc.js?v=20261214021613';
-import { WHY } from './mcwhy.js?v=20261214021613';
-import { WHYT } from './i18n-mcwhy.js?v=20261214021613';
-import { VERSION } from './version.js?v=20261214021613';
-import { playFinale } from './finale.js?v=20261214021613';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214021613';
-import { playDoomsday } from './doomsday.js?v=20261214021613';
+import { chapters } from './chapters.js?v=20261214025534';
+import { practiceChapters } from './practice.js?v=20261214025534';
+import { trp } from './i18n-practice.js?v=20261214025534';
+import { createShell } from './shell.js?v=20261214025534';
+import { createTerminal } from './terminal.js?v=20261214025534';
+import { LANGS, ui, tr } from './i18n.js?v=20261214025534';
+import { trb, trh, trx } from './i18n-body.js?v=20261214025534';
+import { m, setLang } from './messages.js?v=20261214025534';
+import { STEPS } from './hintsteps.js?v=20261214025534';
+import { MCQ } from './i18n-mc.js?v=20261214025534';
+import { WHY } from './mcwhy.js?v=20261214025534';
+import { WHYT } from './i18n-mcwhy.js?v=20261214025534';
+import { VERSION } from './version.js?v=20261214025534';
+import { playFinale } from './finale.js?v=20261214025534';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214025534';
+import { playDoomsday } from './doomsday.js?v=20261214025534';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -51,9 +51,9 @@ const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
 // The time limit of the Impossible scenario (see clock.js). It runs only while that scenario is open and unsolved.
 const clock = createClock({ el: $('clock'), input: $('in'), ui: () => ui(lang), say: (k, cls) => term.printSys(k, ui(lang)[k], cls), onRetry: () => restartScenario(), onOver: () => showDoom() });
-let stopDoom = null, penSeen = new Set(), penCount = 0;
+let stopDoom = null, penSeen = new Set(), penCount = 0, rigShown = false;
 const endDoom = () => { stopDoom?.(); stopDoom = null; };
-const startClock = () => { endDoom(); penSeen = new Set(); penCount = 0; clock.begin(); term.printSys('impTime', ui(lang).impTime, 'alert'); };
+const startClock = () => { endDoom(); penSeen = new Set(); penCount = 0; rigShown = false; clock.begin(); term.printSys('impTime', ui(lang).impTime, 'alert'); };
 const syncClock = () => { const it = items[current]; if (mode === 'practice' && it.bonus && !done.has(it.id)) startClock(); else { endDoom(); clock.cancel(); } };
 
 // Mistakes in the Impossible scenario: every new one takes 5:00 off the clock (the list is `penalties` of the scenario).
@@ -70,24 +70,31 @@ function applyPenalties(it) {
 }
 
 // The doomsday screen: the time ran out.
-function showDoom() {
+function showDoom(rigged = false) { // `rigged`: every objective is done, but the scenario cannot be won by the rules
   const u = ui(lang), it = items[current];
   const doneN = it.tasks.filter(t => { try { return t.check(shell.view); } catch { return false; } }).length;
   endDoom();
-  stopDoom = playDoomsday({ title: u.doomTitle, sub: u.doomSub, stats: u.doomStats(doneN, it.tasks.length, penCount, '−' + fmt(penCount * PENALTY_S)), retry: u.clkRetry, close: u.finaleClose, sound: u.doomSound, onRetry: () => restartScenario() });
+  stopDoom = playDoomsday({ title: rigged ? u.rigTitle : u.doomTitle, sub: rigged ? u.rigSub : u.doomSub, stats: u.doomStats(doneN, it.tasks.length, penCount, '−' + fmt(penCount * PENALTY_S)), retry: u.clkRetry, close: u.finaleClose, sound: u.doomSound, onRetry: () => restartScenario() });
 }
 
 function check() {
   const it = items[current];
   if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
+  else if (it.tasks) {
+    render(); // checklist ticks update live
+    // The Kobayashi Maru moment: every objective is done and the scenario is still lost, because it is rigged. It is shown once; the player may keep going and look for the way out.
+    if (it.rig && clock.phase() === 'run' && !rigShown && it.tasks.every(t => { try { return t.check(shell.view); } catch { return false; } })) {
+      rigShown = true; term.printSys('rigLine', ui(lang).rigLine, 'alert over'); showDoom(true);
+    }
+  }
 }
 
 // The full-screen victory show for the bonus scenario: plays when it is first solved, and again from the Replay button.
 function finale(left = null) { // `left`: seconds that were left on the clock, when the scenario was just solved
   const u = ui(lang);
-  playFinale({ title: u.impDone(), sub: u.finaleSub, cert: u.finaleCert(user) + (left == null ? '' : ' ' + u.clkWon(fmt(left))), close: u.finaleClose });
+  playFinale({ title: u.kirkTitle, sub: u.kirkSub, cert: u.kirkCert(user) + (left == null ? '' : ' ' + u.clkWon(fmt(left))), close: u.finaleClose });
 }
 
 // A brief banner the first time every item in a chapter is done, once per chapter per session.

@@ -1,11 +1,11 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20261214021613';
-import { m, getLang } from './messages.js?v=20261214021613';
-import { createInterp } from './script.js?v=20261214021613';
-import { MAN } from './man.js?v=20261214021613';
-import { MANT } from './i18n-man.js?v=20261214021613';
+import { createNet, pubKey } from './netsim.js?v=20261214025534';
+import { m, getLang } from './messages.js?v=20261214025534';
+import { createInterp } from './script.js?v=20261214025534';
+import { MAN } from './man.js?v=20261214025534';
+import { MANT } from './i18n-man.js?v=20261214025534';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -30,7 +30,7 @@ const ACCESS = [
 ].join('\n') + '\n';
 
 export function createShell() {
-  let root, cwd, hist, acct, user = 'student', sudoed = false, st = 0, stSet = false;
+  let root, cwd, hist, unk = [], errs = [], acct, user = 'student', sudoed = false, st = 0, stSet = false;
   const setSt = n => { st = n; stSet = true; };
 
   const owned = (n, o, g) => Object.assign(n, { o, g });
@@ -79,7 +79,7 @@ export function createShell() {
     syncAcct();
     root.c.etc.c.shadow = owned(file('root:$6$salt$hash:19700:0:99999:7:::\n' + user + ':$6$salt$hash:20800:0:99999:7:::\n', '640'), 'root', 'shadow');
     cwd = '/home/' + user;
-    hist = [];
+    hist = []; unk = []; errs = [];
     interp.reset();
     sudoed = false;
     net.reset();
@@ -622,7 +622,9 @@ export function createShell() {
       }
       st = 0; stSet = false;
       const f = commands[cmd.v] ?? (cmd.v.includes('/') ? a => execFile(cmd.v, a) : null);
+      if (!f) unk.push({ i: hist.length, cmd: cmd.v }); // remembered for checks: which command lines named a command that does not exist
       out = (f ? f(rest.flatMap(expand), inp) : `${cmd.v}: ${m('notfound')}`) ?? '';
+      if (f && typeof out === 'string' && out.startsWith(cmd.v + ': ') && cmd.v !== 'echo' && cmd.v !== 'printf') errs.push({ i: hist.length, cmd: cmd.v }); // a command that failed (the shell's error lines start with the command name)
       if (!stSet) {
         if (!f) st = 127;
         else if (typeof out === 'string' && out.startsWith(cmd.v + ': ')) st = cmd.v === 'ls' ? 2 : 1;
@@ -843,15 +845,15 @@ export function createShell() {
   Object.assign(commands, net.commands);
   // For checks: runs a command line on a copy of the lab and restores everything afterwards. Returns { out, st }.
   function execCheck(line, probe) {
-    const snap = { root: structuredClone(root), acct: structuredClone(acct), sys: structuredClone(net.sys), cwd, hist: [...hist], sudoed, g: structuredClone(interp.global) };
+    const snap = { root: structuredClone(root), acct: structuredClone(acct), sys: structuredClone(net.sys), cwd, hist: [...hist], unk: [...unk], errs: [...errs], sudoed, g: structuredClone(interp.global) };
     try { const out = run(line, true); return { out, st: interp.global.st, probe: probe?.(net.sys) }; }
     finally {
-      root = snap.root; acct = snap.acct; cwd = snap.cwd; hist = snap.hist; sudoed = snap.sudoed;
+      root = snap.root; acct = snap.acct; cwd = snap.cwd; hist = snap.hist; unk = snap.unk; errs = snap.errs; sudoed = snap.sudoed;
       for (const k of Object.keys(net.sys)) delete net.sys[k];
       Object.assign(net.sys, snap.sys); Object.assign(interp.global, snap.g);
     }
   }
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), get history() { return [...hist]; }, exec: execCheck } };
+  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), get history() { return [...hist]; }, get unknown() { return unk.map(u => ({ ...u })); }, get errors() { return errs.map(u => ({ ...u })); }, exec: execCheck } };
 }

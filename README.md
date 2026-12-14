@@ -14,7 +14,7 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 
 - **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
-- **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. Run out of time and a doomsday screen plays. Win and you get a victory celebration.
+- **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
 - **Light and dark themes** that follow the operating system, a layout that works from phone to desktop, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
 - Progress is saved in the browser, separately for each username. There are no accounts and no passwords.
@@ -25,13 +25,13 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 
 ## The Impossible scenario
 
-This is the part where I let the product have some personality. The mission is to disarm an automated launch system in 90 minutes, while a hostile program tries to mislead you.
+This is the part where I let the product have some personality. The mission is to disarm an automated launch system in 90 minutes, while a hostile program tries to mislead you. It is deliberately rigged: complete every objective and the launch still fires. Players who stop to ask who decides the outcome can find a way out, and are rewarded with a different ending.
 
 ![The time limit, misleading alerts and a mistake penalty](docs/impossible-clock.webp)
 
 - A 2-minute briefing countdown runs first, then a 1 hour 30 minute clock. Alerts appear in the terminal every 10 minutes, and some of them are lies.
-- Twelve kinds of mistake cost 5 minutes each, such as rebooting the machine, blocking the wrong address or deleting something that belongs there. The same mistake is only charged once.
-- If the clock runs out, the world ends on screen, with sound you can mute. If you succeed, you get fireworks, fighter jets and a bowing crowd.
+- Mistakes cost 5 minutes each, and the list is broad: unknown or Windows commands, commands that fail, rebooting, tampering with logs, reckless permission changes, weakening the firewall, killing or deleting things that belong there, running hostile code and more. A repeated mistake of the same kind is charged again if it is a new command line.
+- If the clock runs out, the world ends on screen, with sound you can mute. If you find the way out, you get fireworks, fighter jets, a bowing crowd and a certificate for original thinking.
 
 | Time runs out | Mission complete |
 | --- | --- |
@@ -64,7 +64,7 @@ The look is meant to feel like a calm, modern product rather than a school exerc
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **fuzz:** about 190,000 random and malformed commands must never crash the shell.
 - **i18n:** every language must have every text key.
-- **practice:** all 21 scenarios must be solvable by following their hints, and the reference solution must trigger no time penalties.
+- **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 
 ## Run it locally

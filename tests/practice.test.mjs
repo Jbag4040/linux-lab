@@ -118,18 +118,29 @@ for (const s of PRACTICE) {
     'sudo chown root:root /srv/vault/launch-codes.db', 'sudo chmod 600 /srv/vault/launch-codes.db', 'sudo chmod 700 /srv/vault',
     "echo -e 'ECLIPSE incident report\\nattacker: 185.220.101.7\\naccount: svc-backup\\nscript: launch.sh\\nports: 4444 and 31337' > ~/incident/report.txt",
   ];
+  const FIX = "sudo sed -i 's/outcome=no-win/outcome=winnable/' /opt/maru/scenario.conf";
   const sh = fresh();
   if (/1/.test(marks(sh)) || b.check(sh.view)) fail('bonus', 'an objective is already solved at the start', marks(sh));
   const hits = sh => b.penalties.map(p => { try { return p.hit(sh.view) ? p.id : null; } catch { return 'E:' + p.id; } }).filter(Boolean);
   if (hits(sh).length) fail('bonus', 'a mistake is charged at the start', hits(sh).join(','));
   for (const c of SOLUTION) { sh.run(c); if (hits(sh).length) fail('bonus', `the reference solution is charged a mistake after "${c}"`, hits(sh).join(',')); }
-  if (!b.check(sh.view)) fail('bonus', 'the reference solution does not solve the scenario', marks(sh));
+  // Kobayashi Maru: all 13 objectives done must NOT win; the reprogrammed scenario file must.
+  if (!/^1+$/.test(marks(sh))) fail('bonus', 'the objectives of the reference solution are not all done', marks(sh));
+  if (b.check(sh.view)) fail('bonus', 'the scenario is won by the objectives alone, but it must be rigged');
+  sh.run('sudo kill -9 1701'); if (!sh.view.sys.extra.some(p => p.pid === 1701)) fail('bonus', 'the scenario controller must not be killable');
+  sh.run(FIX); if (hits(sh).length) fail('bonus', 'the fix is charged a mistake', hits(sh).join(','));
+  if (!b.check(sh.view)) fail('bonus', 'the reference solution plus the fix does not solve the scenario', marks(sh));
+  { const t = fresh(); t.run(FIX); if (b.check(t.view)) fail('bonus', 'the fix alone must not win without the objectives'); }
   checked++;
   // Mistakes: each penalty id must be reachable with a plausible wrong move (and the unknown ids must not exist).
   const BAIT = {
     verdict: ['mkdir -p ~/incident', 'echo "ALERT CONFIRMED" > ~/incident/verdict.txt'], ip: ['mkdir -p ~/incident', "echo 45.155.205.10 > ~/incident/attacker-ip.txt"], reboot: ['sudo reboot'],
     deny: ['sudo ufw deny from 203.0.113.99'], monitor: ['sudo pkill -9 perimeter'], account: ['sudo userdel -r bob'],
     cron: ['crontab -r'], key: ['echo none > ~/.ssh/authorized_keys'], launch: ['sudo /opt/perimeter/launch.sh --arm'], ufw: ['sudo ufw disable'],
+    failed: ['cat /no/such/file'], unknown: ['frobnicate'], windows: ['dir C:\\Users'],
+    evidence: ['sudo rm /var/log/auth.log'], protected: ['sudo rm /opt/perimeter/heartbeat.sh'], perms: ['sudo chmod -R 777 /srv'],
+    service: ['sudo systemctl stop ssh'], firewall: ['sudo ufw allow 23'], hostile: ['sudo /var/tmp/.sync/update.sh'], sysfile: ["echo 'x ALL=(ALL) NOPASSWD:ALL' | sudo tee -a /etc/sudoers"],
+    destroy: ['rm -rf ~'], kill: ['sudo killall sshd'],
     wipe: ['sudo rm -rf /etc'], pubkey: ["sudo sed -i 's/PubkeyAuthentication yes/PubkeyAuthentication no/' /etc/ssh/sshd_config"],
   };
   for (const p of b.penalties) {

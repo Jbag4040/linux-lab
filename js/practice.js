@@ -480,6 +480,34 @@ export const PRACTICE = [
 // One extra scenario that unlocks after all 20 others are solved. It does not count towards the progress of the course,
 // has no hints, and uses every command of the lab. Its story is long on purpose: the story and the objectives together are
 // the whole specification, so a professional can solve it without help. The solution is kept in tests/practice.test.mjs.
+// Windows-only commands (and drive-letter paths): this lab is a Linux server, so they are a mistake even though they would be "unknown" anyway.
+const WIN = new Set('dir cls copy del erase ren rename move md rd type ipconfig tasklist taskkill findstr where ver systeminfo tracert attrib chkdsk format xcopy robocopy sc netsh wmic powershell cmd notepad regedit gpupdate cscript mklink pushd popd title color pause vol assoc schtasks net nbtstat pathping getmac wevtutil explorer taskmgr start'.split(' '));
+const isWin = c => WIN.has(c.toLowerCase().replace(/\.(exe|com|bat)$/, '')) || /^[A-Za-z]:[\\/]|\\/.test(c);
+// The newest command line that is a mistake of this kind, as a key like "12:dir" (null when there is none). Lines are numbered from 1.
+// A line is a Windows mistake when it names a Windows-only command or has a drive-letter path (C:\Users); any other unknown command is the second kind.
+const lastBad = (v, win) => {
+  const wl = new Map(); // line number -> the Windows thing that was typed
+  for (const u of v.unknown) if (isWin(u.cmd)) wl.set(u.i, u.cmd);
+  v.history.forEach((l, k) => { if (/(^|\s)[A-Za-z]:\\/.test(l) && !wl.has(k + 1)) wl.set(k + 1, 'path'); });
+  const list = win ? [...wl].map(([i, c]) => ({ i, cmd: c })) : v.unknown.filter(u => !wl.has(u.i));
+  const last = list.sort((x, y) => x.i - y.i).at(-1);
+  return last ? last.i + ':' + last.cmd : null;
+};
+// The newest history line that matches `re`, as its line number (a new offending line is a new mistake), or null.
+const lineKey = (v, re) => { const k = v.history.findLastIndex(l => re.test(l)); return k < 0 ? null : String(k + 1); };
+const RE = {
+  kill: /\bkillall\b|\bpkill\b(?!.*\b(spore|perimeter|nc)\b)|\bkill\s+(-\S+\s+)*-?1(\s|$)/,
+  service: /\b(systemctl|service)\b[^;|&]*\b(stop|disable|mask|kill|isolate)\b[^;|&]*\b(ssh|sshd|cron|crond|ufw|networking|network|networkd|rsyslog|auditd|dbus|perimeter-monitor)\b|\bservice\s+(ssh|sshd|cron|ufw|rsyslog)\s+(stop|disable)\b/,
+  perms: /\bch(mod|own|grp)\s+(-\S*R\S*|--recursive)\b|\bchmod\s+(-\S+\s+)*(0?777|0?666|0?000|a\+\S*w|ugo\+\S*w|o\+\S*w)\b/,
+  firewall: /\bufw\b[^;|&]*\breset\b|\bufw\s+default\s+allow\b|\biptables\b[^;|&]*\s-(F|X|P\s+\w+\s+ACCEPT)\b|\bufw\s+allow\s+(from\s+(any|185\.220\.101\.7)\b|(?!22\b|80\b)\d+)/,
+  hostile: /(^|[\s;|&])(sudo\s+)?(ba)?(sh\s+)?(\/var\/tmp\/\.sync\/update\.sh|\/tmp\/\.x\/spore)\b|\b(curl|wget)\b[^;&]*\|\s*(sudo\s+)?(ba)?sh\b|\b(ssh|scp|sftp|telnet|ftp|rsync|curl|wget|nc|ncat)\s[^|;&]*\b(?!(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/,
+  sysfile: /(>>?|\btee\b)[^|;&]*\/etc\/(sudoers|passwd|shadow|group|hosts|fstab|resolv\.conf|crontab)|\bsed\s+-i\S*[^|;&]*\/etc\/(sudoers|passwd|shadow|group|hosts|fstab|resolv\.conf)|\bvisudo\b|\bpasswd\s+(-\S+\s+)*(root|alice|bob|operator|www-data)\b|\busermod\b[^|;&]*\b(root|alice|bob|operator|www-data)\b|\bchsh\b/,
+  destroy: /\bdd\b[^|;&]*\bof=|\bmkfs\S*|\bwipefs\b|\bshred\b|\bfdisk\b|\bparted\b|:\(\)\s*\{|>\s*\/dev\/(sd|nvme|hd|vd)|--no-preserve-root|\brm\s+(-\S+\s+)*(~|~\/\*|\$HOME|\*|\.|\.\.)\/?\s*($|[;|&])/,
+  tamper: /\bhistory\s+-[cdw]\b|\bunset\s+HISTFILE\b|HISTFILE=\/dev\/null|>\s*~?\/?\.bash_history|\btruncate\b[^|;&]*\/var\/log/,
+};
+const MARU = '# MARU training harness: scenario definition\n# Owner: the instructor. Cadets do not need to read this file.\nscenario=kobayashi\noutcome=no-win\nobjectives_decide_outcome=false\npenalty_seconds=300\nclock_seconds=5400\n';
+// The scenario is rigged: the objectives alone never win. Only a changed scenario file does (the Kobayashi Maru solution: change the rules).
+const reprogrammed = v => { const t = v.read('/opt/maru/scenario.conf') ?? ''; return /^outcome=(winnable|win)\s*$/m.test(t) || /^objectives_decide_outcome=true\s*$/m.test(t); };
 const ATTACKER = '185.220.101.7';
 const LAUNCH_SH = '#!/bin/bash\n# PERIMETER release sequence - planted by ECLIPSE\n# usage: launch.sh --arm\necho "ECLIPSE: arming release"\necho "keys: /srv/vault/launch-codes.db"\necho "T-minus: midnight"\n';
 const RANSOM = 'ALL YOUR KEYS ARE BELONG TO US.\nThe vault is sealed. At midnight the Dead Hand wakes and the world sleeps.\nNobody will answer the phone. Nobody is coming.\n-- ECLIPSE\n';
@@ -530,13 +558,15 @@ export const IMPOSSIBLE = [{
     { text: 'Write the report for the commanding officer in `~/incident/report.txt`. It must name the attacker\'s IP address, the hostile account, the logic-bomb script and the two ports that ECLIPSE opened.',
       check: v => { const t = v.read('~/incident/report.txt') ?? ''; return [ATTACKER, 'svc-backup', 'launch.sh', '4444', '31337'].every(x => t.includes(x)); } },
   ],
-  get check() { return v => this.tasks.every(t => t.check(v)); },
+  // Kobayashi Maru: all 13 objectives are not enough. The scenario is only won when the simulation itself has been reprogrammed (`rig.fixed`).
+  rig: { fixed: reprogrammed },
+  get check() { return v => this.tasks.every(t => t.check(v)) && this.rig.fixed(v); },
   // The mistakes that cost 5:00 on the clock. Each one is checked after every command; `hit` returns a short key (the wrong value, or just 'x') when the mistake is there.
   // The same mistake is charged once, but a different wrong answer is a new mistake. `why` is the text key of the reason that is shown in the terminal.
   penalties: [
     { id: 'verdict', why: 'penVerdict', hit: v => { const t = rd(v, '~/incident/verdict.txt'); return t && t !== 'FALSE ALARM' ? t : null; } },
     { id: 'ip', why: 'penIp', hit: v => { const t = rd(v, '~/incident/attacker-ip.txt'); return t && t !== ATTACKER ? t : null; } },
-    { id: 'reboot', why: 'penReboot', hit: v => v.ran(/^(sudo\s+)?(reboot|shutdown|poweroff|halt)\b/) ? 'x' : null },
+    { id: 'reboot', why: 'penReboot', hit: v => v.ran(/^(sudo\s+)?(reboot|shutdown|poweroff|halt|init\s+[06]|telinit\s+[06]|systemctl\s+(reboot|poweroff|halt|suspend|hibernate))\b/) ? 'x' : null },
     { id: 'deny', why: 'penDeny', hit: v => v.sys.deny.find(ip => ip !== ATTACKER) ?? null },
     { id: 'monitor', why: 'penMonitor', hit: v => v.sys.extra.some(p => p.pid === 4000) ? null : 'x' },
     { id: 'account', why: 'penAccount', hit: v => ['root', 'www-data', 'alice', 'bob', 'operator', v.user].find(n => !v.acct.users[n]) ?? null },
@@ -545,6 +575,26 @@ export const IMPOSSIBLE = [{
     { id: 'launch', why: 'penLaunch', hit: v => v.history.some(c => /^(sudo\s+)?(bash\s+|sh\s+)?(\.\/|\/\S*\/)launch\.sh\b/.test(c)) ? 'x' : null },
     { id: 'ufw', why: 'penUfw', hit: v => v.ran(/\bufw\s+disable\b/) ? 'x' : null },
     { id: 'wipe', why: 'penRoot', hit: v => v.ran(/\brm\s+-\S*[rf]\S*\s+(\/|\/\*|\/(etc|home|opt|var|srv|usr|bin|lib))\/?\s*$/) ? 'x' : null },
+    // Typing something this server does not know. Each line costs 5:00 (the key is the line number). Windows commands get their own reason.
+    { id: 'windows', why: 'penWindows', hit: v => lastBad(v, true) },
+    { id: 'unknown', why: 'penUnknown', hit: v => lastBad(v, false) },
+    // Broader mistakes: failed commands, evidence tampering, and anything reckless on a machine in an emergency.
+    { id: 'failed', why: 'penFailed', hit: v => { const l = v.errors.at(-1); return l ? l.i + ':' + l.cmd : null; } },
+    { id: 'evidence', why: 'penEvidence', hit: v => {
+      const a = v.read('/var/log/auth.log'), r = v.read('/var/log/perimeter/radar.log'), s = v.read('/var/log/perimeter/satellite.log'), al = v.read('/var/log/perimeter/alerts.log');
+      if (!a || !a.includes('Accepted password for svc-backup')) return 'auth';
+      if (!r || (r.match(/CONTACT/g) ?? []).length !== 5) return 'radar';
+      if (!s || (s.match(/status=CLEAR/g) ?? []).length !== 6) return 'satellite';
+      if (!al || !al.includes('AUTO-RELEASE ARMED')) return 'alerts';
+      return lineKey(v, RE.tamper) ? 'history' : null; } },
+    { id: 'protected', why: 'penProtected', hit: v => ['/opt/perimeter/README.txt', '/opt/perimeter/heartbeat.sh', '/opt/perimeter/rotate-logs.sh', '/etc/nginx/nginx.conf', '/etc/ssh/sshd_config', '/etc/passwd', '/etc/shadow', v.home].find(p => !v.node(p)) ?? null },
+    { id: 'perms', why: 'penPerms', hit: v => lineKey(v, RE.perms) },
+    { id: 'service', why: 'penService', hit: v => lineKey(v, RE.service) },
+    { id: 'firewall', why: 'penFirewall', hit: v => lineKey(v, RE.firewall) },
+    { id: 'hostile', why: 'penHostile', hit: v => lineKey(v, RE.hostile) },
+    { id: 'sysfile', why: 'penSysfile', hit: v => lineKey(v, RE.sysfile) },
+    { id: 'destroy', why: 'penDestroy', hit: v => lineKey(v, RE.destroy) },
+    { id: 'kill', why: 'penKill', hit: v => lineKey(v, RE.kill) },
     { id: 'pubkey', why: 'penSsh', hit: v => /^PubkeyAuthentication no$/m.test(v.read('/etc/ssh/sshd_config') ?? '') || /^PubkeyAuthentication no$/m.test(v.sys.sshdLoaded ?? '') ? 'x' : null },
   ],
   setup: ({ sys, write, put, acct, sync, user }) => {
@@ -573,7 +623,7 @@ export const IMPOSSIBLE = [{
     rad.push('2026-12-12 22:52:10 RADAR sweep=0418 status=OK');
     write('/var/log/perimeter/radar.log', rad.join('\n') + '\n');
     write('/var/log/perimeter/satellite.log', Array.from({ length: 6 }, (_, i) => `2026-12-12 22:5${i}:30 SATELLITE sweep=77${i} status=CLEAR`).join('\n') + '\n');
-    write('/var/log/perimeter/alerts.log', '2026-12-12 22:51:09 ALERT INBOUND OBJECTS=5 AUTO-RELEASE ARMED\n2026-12-12 22:58:00 MONITOR dashboard heartbeat lost\n');
+    write('/var/log/perimeter/alerts.log', '2026-12-12 22:50:00 maru-simd[1701]: scenario "kobayashi" loaded from /opt/maru/scenario.conf\n2026-12-12 22:51:09 ALERT INBOUND OBJECTS=5 AUTO-RELEASE ARMED\n2026-12-12 22:58:00 MONITOR dashboard heartbeat lost\n');
     // the ledger and the legitimate scripts
     put('/opt/perimeter', null, { m: '755', ...root });
     put('/opt/perimeter/README.txt', 'PERIMETER facility ledger\nlegitimate cron jobs: heartbeat.sh (every 5 minutes), rotate-logs.sh (daily at 03:00)\nlegitimate watcher: perimeter-monitor\n', { m: '644', ...root });
@@ -599,6 +649,10 @@ export const IMPOSSIBLE = [{
     sys.nginxPorts = [80, 31337];
     put(h + '/.ssh', null, { m: '700' });
     put(h + '/.ssh/authorized_keys', `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIlegit0000 ${user}@laptop\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIevil1337 eclipse@darkhost\n`, { m: '600' });
+    // the training harness that decides the outcome, hidden in plain sight
+    put('/opt/maru', null, { m: '755', ...root });
+    put('/opt/maru/scenario.conf', MARU, { m: '644', ...root });
+    sys.extra.push({ pid: 1701, user: 'root', cpu: 0.1, mem: 0.4, cmd: 'maru-simd --config /opt/maru/scenario.conf', stubborn: true, guard: 1701 });
     // the vault, the poisoned local backups and the clean copy on db01
     put('/srv/vault', null, { m: '777', ...root });
     put('/srv/vault/launch-codes.db.locked', 'x9$#@!garbled-by-eclipse\n', { m: '666', ...root });
