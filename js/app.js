@@ -1,17 +1,18 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214001342';
-import { practiceChapters } from './practice.js?v=20261214001342';
-import { trp } from './i18n-practice.js?v=20261214001342';
-import { createShell } from './shell.js?v=20261214001342';
-import { createTerminal } from './terminal.js?v=20261214001342';
-import { LANGS, ui, tr } from './i18n.js?v=20261214001342';
-import { trb, trh, trx } from './i18n-body.js?v=20261214001342';
-import { m, setLang } from './messages.js?v=20261214001342';
-import { STEPS } from './hintsteps.js?v=20261214001342';
-import { MCQ } from './i18n-mc.js?v=20261214001342';
-import { WHY } from './mcwhy.js?v=20261214001342';
-import { WHYT } from './i18n-mcwhy.js?v=20261214001342';
-import { VERSION } from './version.js?v=20261214001342';
+import { chapters } from './chapters.js?v=20261214002956';
+import { practiceChapters } from './practice.js?v=20261214002956';
+import { trp } from './i18n-practice.js?v=20261214002956';
+import { createShell } from './shell.js?v=20261214002956';
+import { createTerminal } from './terminal.js?v=20261214002956';
+import { LANGS, ui, tr } from './i18n.js?v=20261214002956';
+import { trb, trh, trx } from './i18n-body.js?v=20261214002956';
+import { m, setLang } from './messages.js?v=20261214002956';
+import { STEPS } from './hintsteps.js?v=20261214002956';
+import { MCQ } from './i18n-mc.js?v=20261214002956';
+import { WHY } from './mcwhy.js?v=20261214002956';
+import { WHYT } from './i18n-mcwhy.js?v=20261214002956';
+import { VERSION } from './version.js?v=20261214002956';
+import { playFinale } from './finale.js?v=20261214002956';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -50,7 +51,13 @@ const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt
 function check() {
   const it = items[current];
   if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(); else celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
+}
+
+// The full-screen victory show for the bonus scenario: plays when it is first solved, and again from the Replay button.
+function finale() {
+  const u = ui(lang);
+  playFinale({ title: u.impDone(), sub: u.finaleSub, cert: u.finaleCert(user), close: u.finaleClose });
 }
 
 // A brief banner the first time every item in a chapter is done, once per chapter per session.
@@ -210,7 +217,7 @@ function render() {
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
-    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
     const last = pos === all.length - 1 || nxLocked, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
@@ -218,6 +225,7 @@ function render() {
     $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
     $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
     $('restart')?.addEventListener('click', restartScenario);
+    $('replay')?.addEventListener('click', finale);
     $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
     if (it.mc) wireMc(it);
   }
