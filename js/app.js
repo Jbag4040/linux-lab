@@ -1,20 +1,20 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214015400';
-import { practiceChapters } from './practice.js?v=20261214015400';
-import { trp } from './i18n-practice.js?v=20261214015400';
-import { createShell } from './shell.js?v=20261214015400';
-import { createTerminal } from './terminal.js?v=20261214015400';
-import { LANGS, ui, tr } from './i18n.js?v=20261214015400';
-import { trb, trh, trx } from './i18n-body.js?v=20261214015400';
-import { m, setLang } from './messages.js?v=20261214015400';
-import { STEPS } from './hintsteps.js?v=20261214015400';
-import { MCQ } from './i18n-mc.js?v=20261214015400';
-import { WHY } from './mcwhy.js?v=20261214015400';
-import { WHYT } from './i18n-mcwhy.js?v=20261214015400';
-import { VERSION } from './version.js?v=20261214015400';
-import { playFinale } from './finale.js?v=20261214015400';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214015400';
-import { playDoomsday } from './doomsday.js?v=20261214015400';
+import { chapters } from './chapters.js?v=20261214021613';
+import { practiceChapters } from './practice.js?v=20261214021613';
+import { trp } from './i18n-practice.js?v=20261214021613';
+import { createShell } from './shell.js?v=20261214021613';
+import { createTerminal } from './terminal.js?v=20261214021613';
+import { LANGS, ui, tr } from './i18n.js?v=20261214021613';
+import { trb, trh, trx } from './i18n-body.js?v=20261214021613';
+import { m, setLang } from './messages.js?v=20261214021613';
+import { STEPS } from './hintsteps.js?v=20261214021613';
+import { MCQ } from './i18n-mc.js?v=20261214021613';
+import { WHY } from './mcwhy.js?v=20261214021613';
+import { WHYT } from './i18n-mcwhy.js?v=20261214021613';
+import { VERSION } from './version.js?v=20261214021613';
+import { playFinale } from './finale.js?v=20261214021613';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214021613';
+import { playDoomsday } from './doomsday.js?v=20261214021613';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -138,7 +138,8 @@ function labels() {
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
   $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
   $('tagline').textContent = ui(lang).tagline;
-  $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios');
+  $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios'); $('mtd').textContent = m('modeTutorialSub'); $('msd').textContent = m('modeScenariosSub');
+  document.querySelectorAll('.langchips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
   $('modeBackBtn').textContent = m('modeBack'); $('menu').textContent = m('modeMenu');
 }
 
@@ -351,6 +352,13 @@ $('menu').onclick = () => { endDoom(); clock.cancel(); $('app').hidden = true; $
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
 document.documentElement.lang = lang;
+// Quick language picker on the first screen; it drives the same select as the header.
+document.querySelector('.langchips').replaceChildren(...LANGS.map(([c, n]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = n; b.lang = c; b.dataset.l = c;
+  b.onclick = () => { $('lang').value = c; $('lang').dispatchEvent(new Event('change')); };
+  return b;
+}));
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }

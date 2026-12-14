@@ -2,4 +2,4 @@
 // which also rewrites every `?v=...` on the script tag in index.html and on every internal
 // import inside js/*.js, so a browser that has old files cached in memory is forced to fetch
 // the new ones instead of silently keeping stale code after a deploy.
-export const VERSION = '20261214015400';
+export const VERSION = '20261214021613';
