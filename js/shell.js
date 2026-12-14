@@ -1,11 +1,11 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20261213223440';
-import { m, getLang } from './messages.js?v=20261213223440';
-import { createInterp } from './script.js?v=20261213223440';
-import { MAN } from './man.js?v=20261213223440';
-import { MANT } from './i18n-man.js?v=20261213223440';
+import { createNet, pubKey } from './netsim.js?v=20261214001342';
+import { m, getLang } from './messages.js?v=20261214001342';
+import { createInterp } from './script.js?v=20261214001342';
+import { MAN } from './man.js?v=20261214001342';
+import { MANT } from './i18n-man.js?v=20261214001342';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -168,7 +168,7 @@ export function createShell() {
       const t = a.join(' ');
       return e ? t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\') : t;
     },
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod ps pgrep pkill kill top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}\n${m('manHint')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod userdel ps pgrep pkill kill killall top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}\n${m('manHint')}`,
 
     man(a) {
       if (!a[0]) return m('manUsage');
@@ -368,6 +368,26 @@ export function createShell() {
       for (const g of gs) if (!acct.groups[g].members.includes(n) && acct.users[n].g !== g) acct.groups[g].members.push(n);
       syncAcct();
     },
+    userdel(a) {
+      if (!isRoot()) return `userdel: ${m('denied')}`;
+      const o = parse(a), n = o.files.at(-1);
+      if (!n) return `${m('usage')}: userdel [-r] NAME`;
+      const u = acct.users[n];
+      if (!u) return `userdel: '${n}': ${m('noUser')}`;
+      if (n === 'root' || n === user) return `userdel: ${m('denied')}`;
+      delete acct.users[n];
+      for (const g of Object.values(acct.groups)) g.members = g.members.filter(x => x !== n);
+      if (u.g === n && !Object.values(acct.users).some(x => x.g === n)) delete acct.groups[n];
+      if (o.f.has('r')) { const [p, name] = parentOf(u.home); if (p?.c?.[name]) delete p.c[name]; }
+      syncAcct();
+    },
+    killall(a) {
+      const n = a.find(x => x[0] !== '-');
+      if (!n) return `${m('usage')}: killall [-9] NAME`;
+      const sig = a.some(x => /^-(9|KILL)$/.test(x)) ? 9 : 15, hit = procs().filter(x => x.cmd.split(' ')[0].split('/').pop() === n);
+      if (!hit.length) return `${n}: ${m('noProc')}`;
+      return hit.map(p => killPid(p.pid, sig)).filter(Boolean).join('\n');
+    },
     head(a, inp) { const o = parse(a, 'n'), s = src('head', o.files, inp); return s.err ?? lines(s.text).slice(0, +o.v.n || 10).join('\n'); },
     tail(a, inp) { const o = parse(a, 'n'), s = src('tail', o.files, inp); return s.err ?? lines(s.text).slice(-(+o.v.n || 10)).join('\n'); },
     wc(a, inp) {
@@ -463,6 +483,7 @@ export function createShell() {
     const p = procs().find(x => x.pid === pid);
     if (!p) return `kill: (${pid}) - ${m('noProc')}`;
     if (pid === 1 || pid === 455 || pid === 2201 || (p.user !== user && !isRoot())) return `kill: (${pid}) - ${m('notPermitted')}`;
+    if (p.guard && procs().some(x => x.pid === p.guard)) return ''; // a watchdog restarts it at once, so it survives while the watchdog lives
     if (p.stubborn && sig !== 9) return '';
     const s = net.sys;
     if (pid === 612) s.svc.ssh = false;

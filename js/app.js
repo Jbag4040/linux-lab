@@ -1,17 +1,17 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261213223440';
-import { practiceChapters } from './practice.js?v=20261213223440';
-import { trp } from './i18n-practice.js?v=20261213223440';
-import { createShell } from './shell.js?v=20261213223440';
-import { createTerminal } from './terminal.js?v=20261213223440';
-import { LANGS, ui, tr } from './i18n.js?v=20261213223440';
-import { trb, trh, trx } from './i18n-body.js?v=20261213223440';
-import { m, setLang } from './messages.js?v=20261213223440';
-import { STEPS } from './hintsteps.js?v=20261213223440';
-import { MCQ } from './i18n-mc.js?v=20261213223440';
-import { WHY } from './mcwhy.js?v=20261213223440';
-import { WHYT } from './i18n-mcwhy.js?v=20261213223440';
-import { VERSION } from './version.js?v=20261213223440';
+import { chapters } from './chapters.js?v=20261214001342';
+import { practiceChapters } from './practice.js?v=20261214001342';
+import { trp } from './i18n-practice.js?v=20261214001342';
+import { createShell } from './shell.js?v=20261214001342';
+import { createTerminal } from './terminal.js?v=20261214001342';
+import { LANGS, ui, tr } from './i18n.js?v=20261214001342';
+import { trb, trh, trx } from './i18n-body.js?v=20261214001342';
+import { m, setLang } from './messages.js?v=20261214001342';
+import { STEPS } from './hintsteps.js?v=20261214001342';
+import { MCQ } from './i18n-mc.js?v=20261214001342';
+import { WHY } from './mcwhy.js?v=20261214001342';
+import { WHYT } from './i18n-mcwhy.js?v=20261214001342';
+import { VERSION } from './version.js?v=20261214001342';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -59,19 +59,21 @@ function celebrate(c) {
   celebrated.add(c.id);
   const el = document.createElement('div');
   el.className = 'celebrate';
-  el.textContent = (mode === 'practice' ? ui(lang).levelDone : ui(lang).chapDone)(c.title[lang] ?? c.title.en);
+  el.textContent = (c.bonus ? ui(lang).impDone : mode === 'practice' ? ui(lang).levelDone : ui(lang).chapDone)(c.title[lang] ?? c.title.en);
   $('lesson').prepend(el);
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => { el.classList.remove('show'); el.addEventListener('transitionend', () => el.remove(), { once: true }); }, 3200);
 }
 
+const startKey = it => it.exam ? 'examStart' : it.bonus ? 'impStart' : 'broken'; // the terminal banner of a scenario
 const allItems = () => course.flatMap(c => c.items);
 const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
-const lockedBy = c => (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
+// The bonus level (`gate`) opens when every scenario listed in `gate` is solved.
+const lockedBy = c => c.gate ? (admin ? null : (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null)) : (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
-const unlockedIn = (c, i) => admin || c.free || (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id)));
+const unlockedIn = (c, i) => admin || (c.free ? !lockedBy(c) : (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id))));
 const unlocked = i => unlockedIn(chapter, i);
 const openCh = new Set(); // chapters whose lesson list is expanded in the sidebar
 
@@ -87,7 +89,7 @@ function go(c, i) {
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
-    if (it.setup) { const k = it.exam ? 'examStart' : 'broken'; term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
+    if (it.setup) { const k = startKey(it); term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
     term.prompt();
   }
   render();
@@ -104,6 +106,8 @@ function labels() {
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+// Long practice stories: blank line = new block, "## " = heading, a block of "- " lines = bullet list, anything else = paragraph.
+const richBody = s => String(s).split('\n\n').map(b => b.startsWith('## ') ? `<h3>${md(b.slice(3))}</h3>` : b.startsWith('- ') ? `<ul class="story">${b.split('\n').map(l => `<li>${md(l.replace(/^- /, ''))}</li>`).join('')}</ul>` : `<p>${md(b)}</p>`).join('');
 const need = it => Math.ceil(it.questions.length * it.pass / 100);
 
 function newAttempt(it) {
@@ -162,7 +166,7 @@ function hintsHtml(it, u) {
 
 // Practice scenarios: hints belong to the first stage that is not solved yet, and they start fresh for every stage.
 function stageHintsHtml(it, u, cs, key) {
-  if (cs < 0) return '';
+  if (cs < 0 || !it.stageHints) return '';
   const n = hintLevel[key] ?? 0, list = trp(it.id, lang)?.h?.[cs] ?? it.stageHints[cs];
   const shown = list.slice(0, n).map(h => `<li><small>${md(h)}</small></li>`).join('');
   return `<div class="hints"><button id="hintbtn" ${n >= 3 ? 'disabled' : ''}>${u.hint} (${n}/3) · ${u.stageN(cs + 1)}</button><ol>${shown}</ol></div>`;
@@ -176,7 +180,7 @@ function goPractice(x) {
 
 function restartScenario() {
   const it = items[current];
-  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys('broken', ui(lang).broken); term.prompt();
+  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]); term.prompt();
   render();
 }
 
@@ -185,7 +189,7 @@ function render() {
   const pt = it.practice ? trp(it.id, lang) : null;
   const tb = it.practice ? (pt?.b ?? it.body) : trb(it.id, lang), task = tr(it.id, 'task', lang);
   const title = numbered;
-  const pool = practice ? allItems() : items; // practice shows progress over all 20 scenarios, the tutorial over the current chapter
+  const pool = practice ? allItems().filter(x => !x.bonus) : items; // practice shows progress over all 20 scenarios, the tutorial over the current chapter
   const doneN = pool.filter(x => done.has(x.id)).length;
   $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : '');
   $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
@@ -193,22 +197,23 @@ function render() {
   labels();
   const lock = lockedBy(chapter);
   if (lock) {
-    $('lesson').innerHTML = `<h2>🔒 ${chapter.title[lang] ?? chapter.title.en}</h2><p>${u.chLocked(md(`"${title(lock)}"`))}</p>`;
+    $('lesson').innerHTML = `<h2>🔒 ${chapter.title[lang] ?? chapter.title.en}</h2><p>${chapter.gate ? u.impLocked(chapter.gate.filter(id => !done.has(id)).length) : u.chLocked(md(`"${title(lock)}"`))}</p>`;
   } else {
     const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
     let taskHtml = '', hk = it.id;
     if (it.practice) {
       const ok = it.tasks.map(t => { try { return !!t.check(shell.view); } catch { return false; } }), cs = ok.indexOf(false);
       hk = `${it.id}#${cs}`;
-      taskHtml = `<div class="task"><b>${u.stagesH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${ok[i] ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${stageHintsHtml(it, u, cs, hk)}`;
+      taskHtml = `<div class="task"><b>${it.bonus ? u.objH : u.stagesH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${ok[i] ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${stageHintsHtml(it, u, cs, hk)}`;
     } else if (it.mc) taskHtml = mcHtml(it, u);
     else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
-    const passMsg = it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
-    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}<p>${md(tb ?? it.body)}</p>${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
+    const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
+    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
-    const last = pos === all.length - 1, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked
+    const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
+    const last = pos === all.length - 1 || nxLocked, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
     $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${pos ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
     $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
     $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
@@ -221,6 +226,7 @@ function render() {
     const d = document.createElement('details'), sm = document.createElement('summary'), locked = !!lockedBy(c);
     d.className = 'chap'; d.open = openCh.has(c.id);
     if (c === chapter) d.classList.add('cur');
+    if (c.bonus) d.classList.add('bonus');
     const chDoneN = c.items.filter(x => done.has(x.id)).length, chPct = c.items.length ? Math.round(100 * chDoneN / c.items.length) : 0;
     sm.innerHTML = `<span class="chicon">${locked ? '🔒' : (c.icon ?? '')}</span><span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${c.items.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
     d.append(sm);
@@ -273,7 +279,7 @@ function start(name, isAdmin = false) {
   shell.reset(items[current].setup);
   term.clear();
   term.printSys('welcome', ui(lang)[mode === 'practice' ? 'practiceWelcome' : 'welcome']);
-  if (items[current].setup) term.printSys('broken', ui(lang).broken);
+  if (items[current].setup) term.printSys(startKey(items[current]), ui(lang)[startKey(items[current])]);
   term.prompt();
   $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false; $('menu').hidden = false;
   render();

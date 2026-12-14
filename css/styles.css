@@ -135,3 +135,13 @@ details.chap>summary{display:flex;flex-wrap:wrap;align-items:center;column-gap:6
 .pmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:.9em;margin:-4px 0 10px}
 #restart{margin-left:auto;border:1px solid var(--line);background:none;color:var(--muted);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.95em}
 #restart:hover{color:var(--fg);border-color:var(--accent)}
+
+/* Practice: long stories (headings and bullet lists) and the locked "Impossible" bonus level */
+#lesson h3{margin:1.2em 0 .3em;font-size:1.05rem}
+#lesson ul.story{margin:.3em 0 .8em;padding-left:1.2em}
+#lesson ul.story li{margin:.4em 0}
+details.chap.bonus>summary{color:#c0392b}
+details.chap.bonus.cur>summary{color:#e5484d}
+details.chap.bonus>button{border-color:color-mix(in srgb,#c0392b 55%,var(--line))}
+details.chap.bonus>button[aria-current]{border-color:#e5484d;color:#e5484d}
+@media (prefers-color-scheme:dark){details.chap.bonus>summary{color:#ff7b72}}
