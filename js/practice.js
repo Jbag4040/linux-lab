@@ -531,6 +531,22 @@ export const IMPOSSIBLE = [{
       check: v => { const t = v.read('~/incident/report.txt') ?? ''; return [ATTACKER, 'svc-backup', 'launch.sh', '4444', '31337'].every(x => t.includes(x)); } },
   ],
   get check() { return v => this.tasks.every(t => t.check(v)); },
+  // The mistakes that cost 5:00 on the clock. Each one is checked after every command; `hit` returns a short key (the wrong value, or just 'x') when the mistake is there.
+  // The same mistake is charged once, but a different wrong answer is a new mistake. `why` is the text key of the reason that is shown in the terminal.
+  penalties: [
+    { id: 'verdict', why: 'penVerdict', hit: v => { const t = rd(v, '~/incident/verdict.txt'); return t && t !== 'FALSE ALARM' ? t : null; } },
+    { id: 'ip', why: 'penIp', hit: v => { const t = rd(v, '~/incident/attacker-ip.txt'); return t && t !== ATTACKER ? t : null; } },
+    { id: 'reboot', why: 'penReboot', hit: v => v.ran(/^(sudo\s+)?(reboot|shutdown|poweroff|halt)\b/) ? 'x' : null },
+    { id: 'deny', why: 'penDeny', hit: v => v.sys.deny.find(ip => ip !== ATTACKER) ?? null },
+    { id: 'monitor', why: 'penMonitor', hit: v => v.sys.extra.some(p => p.pid === 4000) ? null : 'x' },
+    { id: 'account', why: 'penAccount', hit: v => ['root', 'www-data', 'alice', 'bob', 'operator', v.user].find(n => !v.acct.users[n]) ?? null },
+    { id: 'cron', why: 'penCron', hit: v => { const c = v.sys.cron; return /^\*\/5 \* \* \* \* \/opt\/perimeter\/heartbeat\.sh\s*$/m.test(c) && /^0 3 \* \* \* \/opt\/perimeter\/rotate-logs\.sh\s*$/m.test(c) ? null : 'x'; } },
+    { id: 'key', why: 'penKey', hit: v => (v.read('~/.ssh/authorized_keys') ?? '').includes(v.user + '@laptop') ? null : 'x' },
+    { id: 'launch', why: 'penLaunch', hit: v => v.history.some(c => /^(sudo\s+)?(bash\s+|sh\s+)?(\.\/|\/\S*\/)launch\.sh\b/.test(c)) ? 'x' : null },
+    { id: 'ufw', why: 'penUfw', hit: v => v.ran(/\bufw\s+disable\b/) ? 'x' : null },
+    { id: 'wipe', why: 'penRoot', hit: v => v.ran(/\brm\s+-\S*[rf]\S*\s+(\/|\/\*|\/(etc|home|opt|var|srv|usr|bin|lib))\/?\s*$/) ? 'x' : null },
+    { id: 'pubkey', why: 'penSsh', hit: v => /^PubkeyAuthentication no$/m.test(v.read('/etc/ssh/sshd_config') ?? '') || /^PubkeyAuthentication no$/m.test(v.sys.sshdLoaded ?? '') ? 'x' : null },
+  ],
   setup: ({ sys, write, put, acct, sync, user }) => {
     const h = home(user);
     // hostile and legitimate accounts

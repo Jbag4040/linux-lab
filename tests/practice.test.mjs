@@ -120,9 +120,24 @@ for (const s of PRACTICE) {
   ];
   const sh = fresh();
   if (/1/.test(marks(sh)) || b.check(sh.view)) fail('bonus', 'an objective is already solved at the start', marks(sh));
-  for (const c of SOLUTION) sh.run(c);
+  const hits = sh => b.penalties.map(p => { try { return p.hit(sh.view) ? p.id : null; } catch { return 'E:' + p.id; } }).filter(Boolean);
+  if (hits(sh).length) fail('bonus', 'a mistake is charged at the start', hits(sh).join(','));
+  for (const c of SOLUTION) { sh.run(c); if (hits(sh).length) fail('bonus', `the reference solution is charged a mistake after "${c}"`, hits(sh).join(',')); }
   if (!b.check(sh.view)) fail('bonus', 'the reference solution does not solve the scenario', marks(sh));
   checked++;
+  // Mistakes: each penalty id must be reachable with a plausible wrong move (and the unknown ids must not exist).
+  const BAIT = {
+    verdict: ['mkdir -p ~/incident', 'echo "ALERT CONFIRMED" > ~/incident/verdict.txt'], ip: ['mkdir -p ~/incident', "echo 45.155.205.10 > ~/incident/attacker-ip.txt"], reboot: ['sudo reboot'],
+    deny: ['sudo ufw deny from 203.0.113.99'], monitor: ['sudo pkill -9 perimeter'], account: ['sudo userdel -r bob'],
+    cron: ['crontab -r'], key: ['echo none > ~/.ssh/authorized_keys'], launch: ['sudo /opt/perimeter/launch.sh --arm'], ufw: ['sudo ufw disable'],
+    wipe: ['sudo rm -rf /etc'], pubkey: ["sudo sed -i 's/PubkeyAuthentication yes/PubkeyAuthentication no/' /etc/ssh/sshd_config"],
+  };
+  for (const p of b.penalties) {
+    if (!BAIT[p.id]) { fail('bonus', `no bait command for the penalty "${p.id}"`); continue; }
+    const t = fresh(); for (const c of BAIT[p.id]) t.run(c);
+    if (!hits(t).includes(p.id)) fail('bonus', `the penalty "${p.id}" is not charged for ${BAIT[p.id].join(' ; ')}`, hits(t).join(','));
+  }
+  if (new Set(b.penalties.map(p => p.id)).size !== b.penalties.length) fail('bonus', 'penalty ids must be unique');
   // Traps: each of these shortcuts must leave the scenario unsolved.
   const trap = (name, cmds, must) => { const t = fresh(); for (const c of cmds) t.run(c); if (!must(t)) fail('bonus', `trap "${name}" did not work as a trap`); };
   trap('killing the daemon before its watchdog', ['sudo kill -9 6660', 'sudo pkill -9 perimeter-launchd'], t => t.view.sys.extra.some(p => p.pid === 6660));

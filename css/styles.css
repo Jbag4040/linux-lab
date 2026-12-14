@@ -185,3 +185,80 @@ details.chap.bonus>button[aria-current]{border-color:#e5484d;color:#e5484d}
 @media (max-width:700px){#finale .jet{width:64px;height:21px}#finale .trail{right:60px}#finale .fcard{top:40%}}
 @media (prefers-reduced-motion:reduce){#finale *{animation:none!important}}
 #replay{margin:.4em 0;padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;cursor:pointer}
+
+/* Time limit of the Impossible scenario */
+#clock{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px 10px;flex:none;font:600 .85rem/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#1b2840;color:#cfe3ff;border-bottom:1px solid rgba(255,255,255,.12)}
+#clock[hidden]{display:none}
+#clock b{font-size:1.25rem;letter-spacing:.05em}
+#clock .fill{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#5fd38d;transition:width .3s linear}
+#clock button{margin-left:auto;padding:4px 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#clock button:hover,#clock button:focus-visible{background:rgba(255,255,255,.16)}
+#clock[data-phase=brief]{background:#33290d;color:#ffe08a}#clock[data-phase=brief] .fill{background:#ffd166}
+#clock.warn{background:#3a2a0b;color:#ffcf6b}#clock.warn .fill{background:#ffb347}
+#clock.crit{background:#431414;color:#ffa3a3;animation:clkpulse 1s steps(2,jump-none) infinite}#clock.crit .fill{background:#ff5a4a}
+#clock[data-phase=won]{background:#0f3321;color:#9df0bd}
+#clock[data-phase=over]{background:#6b0f0f;color:#fff}#clock[data-phase=over] .fill{background:#ff5a4a}
+#clock.flash{box-shadow:inset 0 0 0 2px #ff5a4a,0 0 18px rgba(255,90,74,.7)}
+@keyframes clkpulse{50%{background:#5c1a1a}}
+#out .alert{display:block;margin:6px 0;padding:4px 8px;border-left:3px solid #ff5a4a;background:rgba(255,90,74,.13);color:#ffc7bd;font-weight:700}
+#out .alert.go{border-color:#5fd38d;background:rgba(95,211,141,.12);color:#c9f7da}
+#out .alert.over{border-color:#ff2e2e;background:rgba(255,46,46,.25);color:#fff}
+.timenote{padding:8px 12px;border-radius:8px;border:1px solid #d9a21b;background:color-mix(in srgb,#ffd166 18%,var(--panel));font-weight:600}
+@media (prefers-reduced-motion:reduce){#clock.crit{animation:none}}
+
+/* Doomsday screen */
+#doom{position:fixed;inset:0;z-index:1100;overflow:hidden;color:#fff;background:#0a0204;animation:finIn .6s ease both}
+#doom.out{animation:finOut .4s ease both}
+#doom .dscene{position:absolute;inset:0}
+#doom .dscene.shake{animation:dshake .7s ease-out}
+@keyframes dshake{0%{transform:translate(0,0)}15%{transform:translate(-14px,8px)}30%{transform:translate(12px,-10px)}45%{transform:translate(-8px,6px)}60%{transform:translate(6px,-4px)}80%{transform:translate(-3px,2px)}100%{transform:translate(0,0)}}
+#doom .dsky{position:absolute;inset:0;background:linear-gradient(#1a0305 0%,#5a0f0a 45%,#c2410c 78%,#ff9a2e 100%);animation:skypulse 3.2s ease-in-out infinite alternate}
+@keyframes skypulse{to{filter:brightness(1.25) saturate(1.2)}}
+#doom canvas.dfx{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+#doom .mush{position:absolute;bottom:14%;width:min(34vw,300px);transform-origin:50% 100%;opacity:0;filter:drop-shadow(0 0 24px rgba(255,130,30,.8));animation:mrise 7s cubic-bezier(.2,.7,.3,1) var(--d) forwards,mglow 2.4s ease-in-out calc(var(--d) + 7s) infinite alternate}
+#doom .mush.m1{left:3%;--d:1.2s}#doom .mush.m2{left:34%;--d:3.6s;width:min(40vw,360px)}#doom .mush.m3{right:2%;--d:6s}
+#doom .mushsvg{display:block;width:100%;height:auto}
+@keyframes mrise{0%{opacity:0;transform:scale(.04) translateY(40px)}12%{opacity:1}100%{opacity:.95;transform:scale(1) translateY(0)}}
+@keyframes mglow{to{filter:drop-shadow(0 0 44px rgba(255,170,60,1)) brightness(1.15)}}
+#doom .dcity{position:absolute;left:0;right:0;bottom:14%;height:50%;z-index:2}
+#doom .bld{position:absolute;bottom:0;background:linear-gradient(#17090c,#050203);background-image:radial-gradient(circle,rgba(255,206,110,.85) 1.1px,transparent 1.6px),linear-gradient(#17090c,#050203);background-size:9px 13px,100% 100%;box-shadow:0 0 14px rgba(255,90,20,.35);transform-origin:50% 100%;animation:collapse 1.8s ease-in var(--t) forwards}
+@keyframes collapse{0%{transform:none;filter:none}35%{transform:rotate(calc(var(--r)*.5)) scaleY(.9);filter:brightness(2.2)}100%{transform:rotate(var(--r)) scaleY(.16);background-image:linear-gradient(#17090c,#050203),linear-gradient(#17090c,#050203);filter:brightness(.6)}}
+#doom .fire{position:absolute;left:-10%;right:-10%;top:-6px;height:30px;opacity:0;background:radial-gradient(ellipse at 50% 100%,#fff4b0 0,#ffb02e 30%,#e2400c 60%,transparent 72%);transform-origin:50% 100%;animation:fireon .1s linear calc(var(--t) + .9s) forwards,flicker calc(.35s*var(--f)) ease-in-out calc(var(--t) + .9s) infinite alternate}
+@keyframes fireon{to{opacity:1}}
+@keyframes flicker{from{transform:scale(1,.7) translateY(2px)}to{transform:scale(1.25,1.5) translateY(-2px)}}
+#doom .dground{position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(#1a0707,#050102);z-index:2;box-shadow:0 -6px 30px rgba(255,80,20,.5)}
+#doom .dcrowd,#doom .dkids{position:absolute;left:0;right:0;bottom:0;height:15%;z-index:4}
+#doom .pw{position:absolute;bottom:4%;left:var(--x);height:80%;animation:runx var(--dur) ease-in-out var(--d) infinite alternate}
+@keyframes runx{from{transform:translateX(-5vw)}to{transform:translateX(5vw)}}
+#doom .pp{height:100%;width:auto;fill:#050102;filter:drop-shadow(0 0 3px rgba(255,120,30,.9));transform-origin:50% 100%;animation:bob .32s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.07s)}
+#doom .pp.kid{height:62%;margin-top:38%}
+@keyframes bob{to{transform:translateY(-5px) rotate(3deg)}}
+#doom .pw .pp{animation:bob .32s ease-in-out infinite alternate,fall .7s ease-in var(--fall) forwards}
+@keyframes fall{to{transform:rotate(86deg) translateY(30%);opacity:.35;animation-play-state:paused}}
+#doom .cry{position:absolute;bottom:2%;height:92%;animation:sob 1.6s ease-in-out var(--d) infinite}
+#doom .cry .pp{height:100%;animation:none}
+@keyframes sob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+#doom .tear{position:absolute;left:46%;top:14%;font-style:normal;font-size:.8rem;animation:tear 1.2s ease-in var(--d) infinite}
+@keyframes tear{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
+#doom .sob{position:absolute;left:30%;bottom:100%;font-style:normal;font-size:1.5rem;animation:sobup 2.6s ease-out var(--d) infinite}
+@keyframes sobup{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.2) rotate(8deg)}}
+#doom .dflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5;transition:opacity .5s ease-out}
+#doom .dvig{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
+#doom .dcard{position:absolute;z-index:6;left:50%;top:36%;transform:translate(-50%,-50%);width:min(92vw,640px);text-align:center;padding:18px 22px;border-radius:14px;background:rgba(18,2,4,.72);border:1px solid rgba(255,70,50,.7);box-shadow:0 0 50px rgba(255,40,20,.45);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;animation:dcardin 1.4s ease-out 4s forwards}
+@keyframes dcardin{from{opacity:0;transform:translate(-50%,-44%) scale(.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#doom h2{margin:.1em 0 .3em;font-size:clamp(1.3rem,3.6vw,2rem);line-height:1.2;color:#ff4a36;text-shadow:0 0 18px rgba(255,60,30,.9),2px 0 #fff2,-2px 0 #0ff2;animation:glitch 2.6s steps(1) infinite}
+@keyframes glitch{0%,92%,100%{transform:none}93%{transform:translate(-3px,1px)}95%{transform:translate(3px,-1px) skewX(6deg)}97%{transform:translate(-2px,0)}}
+#doom .dsub{margin:.4em 0;font-size:clamp(.9rem,2vw,1.05rem);line-height:1.5;color:#ffe1d6}
+#doom .dstats{margin:.5em 0;font-size:.85rem;color:#ffb199}
+#doom .dbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#doom .dbtns button{padding:8px 20px;border-radius:999px;border:1px solid #ff7a5f;background:rgba(255,80,50,.16);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#doom .dbtns button:hover,#doom .dbtns button:focus-visible{background:rgba(255,80,50,.4);outline:2px solid #ffb199;outline-offset:2px}
+#doom .dmute{position:absolute;z-index:7;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);color:#fff;font-size:1.1rem;cursor:pointer}
+#doom.still .mush{animation:none;opacity:.9}#doom.still .dcard{animation:none;opacity:1}#doom.still .bld{animation:none;transform:rotate(var(--r)) scaleY(.2);background-image:linear-gradient(#17090c,#050203)}
+#doom.still .fire{animation:none;opacity:1}#doom.still .pw{animation:none}#doom.still .pp,#doom.still .pw .pp{animation:none}#doom.still .pw .pp{transform:rotate(86deg);opacity:.4}#doom.still .cry,#doom.still .tear,#doom.still .sob{animation:none}#doom.still .sob{opacity:1}
+#doom.still .dsky,#doom.still h2{animation:none}
+@media (max-width:700px){#doom .dcard{top:32%;padding:14px}#doom .mush{width:46vw!important}}
+@media (prefers-reduced-motion:reduce){#doom *{animation:none!important}}
+#clock.hit{animation:clkhit .5s ease-out 3}#clock.hit::after{content:'−5:00';position:absolute;right:12px;top:-2px;font-size:1.4rem;color:#ff6a5a;text-shadow:0 0 10px #000;animation:clkpen 1.5s ease-out forwards}
+@keyframes clkhit{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes clkpen{from{opacity:1;transform:translateY(6px)}to{opacity:0;transform:translateY(-22px)}}

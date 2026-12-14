@@ -1,18 +1,20 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214003954';
-import { practiceChapters } from './practice.js?v=20261214003954';
-import { trp } from './i18n-practice.js?v=20261214003954';
-import { createShell } from './shell.js?v=20261214003954';
-import { createTerminal } from './terminal.js?v=20261214003954';
-import { LANGS, ui, tr } from './i18n.js?v=20261214003954';
-import { trb, trh, trx } from './i18n-body.js?v=20261214003954';
-import { m, setLang } from './messages.js?v=20261214003954';
-import { STEPS } from './hintsteps.js?v=20261214003954';
-import { MCQ } from './i18n-mc.js?v=20261214003954';
-import { WHY } from './mcwhy.js?v=20261214003954';
-import { WHYT } from './i18n-mcwhy.js?v=20261214003954';
-import { VERSION } from './version.js?v=20261214003954';
-import { playFinale } from './finale.js?v=20261214003954';
+import { chapters } from './chapters.js?v=20261214015400';
+import { practiceChapters } from './practice.js?v=20261214015400';
+import { trp } from './i18n-practice.js?v=20261214015400';
+import { createShell } from './shell.js?v=20261214015400';
+import { createTerminal } from './terminal.js?v=20261214015400';
+import { LANGS, ui, tr } from './i18n.js?v=20261214015400';
+import { trb, trh, trx } from './i18n-body.js?v=20261214015400';
+import { m, setLang } from './messages.js?v=20261214015400';
+import { STEPS } from './hintsteps.js?v=20261214015400';
+import { MCQ } from './i18n-mc.js?v=20261214015400';
+import { WHY } from './mcwhy.js?v=20261214015400';
+import { WHYT } from './i18n-mcwhy.js?v=20261214015400';
+import { VERSION } from './version.js?v=20261214015400';
+import { playFinale } from './finale.js?v=20261214015400';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214015400';
+import { playDoomsday } from './doomsday.js?v=20261214015400';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -47,17 +49,45 @@ function load(name) {
 
 const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
+// The time limit of the Impossible scenario (see clock.js). It runs only while that scenario is open and unsolved.
+const clock = createClock({ el: $('clock'), input: $('in'), ui: () => ui(lang), say: (k, cls) => term.printSys(k, ui(lang)[k], cls), onRetry: () => restartScenario(), onOver: () => showDoom() });
+let stopDoom = null, penSeen = new Set(), penCount = 0;
+const endDoom = () => { stopDoom?.(); stopDoom = null; };
+const startClock = () => { endDoom(); penSeen = new Set(); penCount = 0; clock.begin(); term.printSys('impTime', ui(lang).impTime, 'alert'); };
+const syncClock = () => { const it = items[current]; if (mode === 'practice' && it.bonus && !done.has(it.id)) startClock(); else { endDoom(); clock.cancel(); } };
+
+// Mistakes in the Impossible scenario: every new one takes 5:00 off the clock (the list is `penalties` of the scenario).
+function applyPenalties(it) {
+  const u = ui(lang);
+  for (const p of it.penalties) {
+    let k = null; try { k = p.hit(shell.view); } catch { /* a broken check is not a mistake */ }
+    if (!k || penSeen.has(p.id + ':' + k)) continue;
+    penSeen.add(p.id + ':' + k); penCount++;
+    term.printRaw(u.impPen(u[p.why], fmt(Math.max(0, clock.remaining() - PENALTY_S))), 'alert'); // the line comes before a possible game over
+    clock.penalize(PENALTY_S);
+    if (clock.phase() !== 'run') return;
+  }
+}
+
+// The doomsday screen: the time ran out.
+function showDoom() {
+  const u = ui(lang), it = items[current];
+  const doneN = it.tasks.filter(t => { try { return t.check(shell.view); } catch { return false; } }).length;
+  endDoom();
+  stopDoom = playDoomsday({ title: u.doomTitle, sub: u.doomSub, stats: u.doomStats(doneN, it.tasks.length, penCount, '−' + fmt(penCount * PENALTY_S)), retry: u.clkRetry, close: u.finaleClose, sound: u.doomSound, onRetry: () => restartScenario() });
+}
 
 function check() {
   const it = items[current];
   if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(); else celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
+  if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); } else if (it.tasks) render(); // checklist ticks update live
 }
 
 // The full-screen victory show for the bonus scenario: plays when it is first solved, and again from the Replay button.
-function finale() {
+function finale(left = null) { // `left`: seconds that were left on the clock, when the scenario was just solved
   const u = ui(lang);
-  playFinale({ title: u.impDone(), sub: u.finaleSub, cert: u.finaleCert(user), close: u.finaleClose });
+  playFinale({ title: u.impDone(), sub: u.finaleSub, cert: u.finaleCert(user) + (left == null ? '' : ' ' + u.clkWon(fmt(left))), close: u.finaleClose });
 }
 
 // A brief banner the first time every item in a chapter is done, once per chapter per session.
@@ -99,6 +129,7 @@ function go(c, i) {
     if (it.setup) { const k = startKey(it); term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
     term.prompt();
   }
+  syncClock();
   render();
 }
 
@@ -187,7 +218,9 @@ function goPractice(x) {
 
 function restartScenario() {
   const it = items[current];
-  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]); term.prompt();
+  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]);
+  if (it.bonus) startClock(); else clock.cancel(); // restarting the Impossible scenario starts its clock again, with the 2:00 briefing
+  term.prompt();
   render();
 }
 
@@ -217,7 +250,7 @@ function render() {
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
-    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
     const last = pos === all.length - 1 || nxLocked, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
@@ -225,7 +258,7 @@ function render() {
     $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
     $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
     $('restart')?.addEventListener('click', restartScenario);
-    $('replay')?.addEventListener('click', finale);
+    $('replay')?.addEventListener('click', () => finale());
     $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
     if (it.mc) wireMc(it);
   }
@@ -288,6 +321,7 @@ function start(name, isAdmin = false, isVet = false) {
   term.clear();
   term.printSys('welcome', ui(lang)[mode === 'practice' ? 'practiceWelcome' : 'welcome']);
   if (items[current].setup) term.printSys(startKey(items[current]), ui(lang)[startKey(items[current])]);
+  syncClock();
   term.prompt();
   $('login').hidden = true; $('app').hidden = false; $('chg').hidden = false; $('menu').hidden = false;
   render();
@@ -305,14 +339,14 @@ function submit() {
 
 $('go').onclick = submit;
 $('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
-$('chg').onclick = () => { $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('user').value = user; $('user').focus(); };
+$('chg').onclick = () => { endDoom(); clock.cancel(); $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('user').value = user; $('user').focus(); };
 
 // First screen: pick the tutorial or the practice scenarios. Both then ask for the username; `mode` decides what starts.
 const pick = m2 => { mode = m2; $('modesel').hidden = true; $('login').hidden = false; $('user').focus(); };
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
-$('menu').onclick = () => { $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
+$('menu').onclick = () => { endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
@@ -320,7 +354,7 @@ document.documentElement.lang = lang;
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
-  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); render();
+  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render();
 };
 
 $('user').value = user;

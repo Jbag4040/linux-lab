@@ -1,9 +1,10 @@
-import { CLEAR } from './shell.js?v=20261214003954';
+import { CLEAR } from './shell.js?v=20261214015400';
 // Terminal UI: renders output, reads input, keeps command history (arrow up and down).
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
   const print = s => { out.appendChild(document.createTextNode(s + '\n')); out.scrollTop = out.scrollHeight; };
-  const printSys = (k, s) => { const e = document.createElement('span'); e.dataset.k = k; e.textContent = s + '\n'; out.appendChild(e); out.scrollTop = out.scrollHeight; };
+  const printSys = (k, s, cls) => { const e = document.createElement('span'); e.dataset.k = k; if (cls) e.className = cls; e.textContent = s + '\n'; out.appendChild(e); out.scrollTop = out.scrollHeight; };
+  const printRaw = (s, cls) => { const e = document.createElement('span'); if (cls) e.className = cls; e.textContent = s + '\n'; out.appendChild(e); out.scrollTop = out.scrollHeight; }; // a line that is not translated again (it has its own numbers)
   const retranslate = f => out.querySelectorAll('[data-k]').forEach(e => { e.textContent = f(e.dataset.k) + '\n'; });
   const prompt = () => { const { cwd, home } = shell.view, here = cwd === home || cwd.startsWith(home + '/') ? '~' + cwd.slice(home.length) : cwd; promptEl.textContent = `${shell.view.user}@net-lab:${here}$`; };
 
@@ -84,5 +85,5 @@ export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   });
 
   prompt();
-  return { print, printSys, retranslate, prompt, clear: () => { out.textContent = ''; } };
+  return { print, printSys, printRaw, retranslate, prompt, clear: () => { out.textContent = ''; } };
 }
