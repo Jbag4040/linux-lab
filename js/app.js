@@ -1,20 +1,21 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214025534';
-import { practiceChapters } from './practice.js?v=20261214025534';
-import { trp } from './i18n-practice.js?v=20261214025534';
-import { createShell } from './shell.js?v=20261214025534';
-import { createTerminal } from './terminal.js?v=20261214025534';
-import { LANGS, ui, tr } from './i18n.js?v=20261214025534';
-import { trb, trh, trx } from './i18n-body.js?v=20261214025534';
-import { m, setLang } from './messages.js?v=20261214025534';
-import { STEPS } from './hintsteps.js?v=20261214025534';
-import { MCQ } from './i18n-mc.js?v=20261214025534';
-import { WHY } from './mcwhy.js?v=20261214025534';
-import { WHYT } from './i18n-mcwhy.js?v=20261214025534';
-import { VERSION } from './version.js?v=20261214025534';
-import { playFinale } from './finale.js?v=20261214025534';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214025534';
-import { playDoomsday } from './doomsday.js?v=20261214025534';
+import { chapters } from './chapters.js?v=20261214031537';
+import { practiceChapters } from './practice.js?v=20261214031537';
+import { trp } from './i18n-practice.js?v=20261214031537';
+import { createShell } from './shell.js?v=20261214031537';
+import { createTerminal } from './terminal.js?v=20261214031537';
+import { LANGS, ui, tr } from './i18n.js?v=20261214031537';
+import { trb, trh, trx } from './i18n-body.js?v=20261214031537';
+import { m, setLang } from './messages.js?v=20261214031537';
+import { STEPS } from './hintsteps.js?v=20261214031537';
+import { MCQ } from './i18n-mc.js?v=20261214031537';
+import { WHY } from './mcwhy.js?v=20261214031537';
+import { WHYT } from './i18n-mcwhy.js?v=20261214031537';
+import { VERSION } from './version.js?v=20261214031537';
+import { playFinale } from './finale.js?v=20261214031537';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214031537';
+import { playDoomsday } from './doomsday.js?v=20261214031537';
+import { startDemo } from './demo.js?v=20261214031537';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -354,6 +355,7 @@ const pick = m2 => { mode = m2; $('modesel').hidden = true; $('login').hidden = 
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
+startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);
 $('menu').onclick = () => { endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
