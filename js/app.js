@@ -1,18 +1,18 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214002956';
-import { practiceChapters } from './practice.js?v=20261214002956';
-import { trp } from './i18n-practice.js?v=20261214002956';
-import { createShell } from './shell.js?v=20261214002956';
-import { createTerminal } from './terminal.js?v=20261214002956';
-import { LANGS, ui, tr } from './i18n.js?v=20261214002956';
-import { trb, trh, trx } from './i18n-body.js?v=20261214002956';
-import { m, setLang } from './messages.js?v=20261214002956';
-import { STEPS } from './hintsteps.js?v=20261214002956';
-import { MCQ } from './i18n-mc.js?v=20261214002956';
-import { WHY } from './mcwhy.js?v=20261214002956';
-import { WHYT } from './i18n-mcwhy.js?v=20261214002956';
-import { VERSION } from './version.js?v=20261214002956';
-import { playFinale } from './finale.js?v=20261214002956';
+import { chapters } from './chapters.js?v=20261214003954';
+import { practiceChapters } from './practice.js?v=20261214003954';
+import { trp } from './i18n-practice.js?v=20261214003954';
+import { createShell } from './shell.js?v=20261214003954';
+import { createTerminal } from './terminal.js?v=20261214003954';
+import { LANGS, ui, tr } from './i18n.js?v=20261214003954';
+import { trb, trh, trx } from './i18n-body.js?v=20261214003954';
+import { m, setLang } from './messages.js?v=20261214003954';
+import { STEPS } from './hintsteps.js?v=20261214003954';
+import { MCQ } from './i18n-mc.js?v=20261214003954';
+import { WHY } from './mcwhy.js?v=20261214003954';
+import { WHYT } from './i18n-mcwhy.js?v=20261214003954';
+import { VERSION } from './version.js?v=20261214003954';
+import { playFinale } from './finale.js?v=20261214003954';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -21,7 +21,7 @@ let course = chapters; // the chapter list of the current mode
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
-let done = new Set(), current = 0, user = '', admin = false;
+let done = new Set(), current = 0, user = '', admin = false, vet = false; // `vet`: the Dead Hand veteran login, which opens only the Impossible scenario
 const celebrated = new Set(); // chapter ids already celebrated this session, so the banner shows once per chapter
 const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
 let lang = 'en';
@@ -78,7 +78,7 @@ const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : (tr(x.id, 
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 // The bonus level (`gate`) opens when every scenario listed in `gate` is solved.
-const lockedBy = c => c.gate ? (admin ? null : (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null)) : (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
+const lockedBy = c => c.gate ? (admin || vet ? null : (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null)) : (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
 const unlockedIn = (c, i) => admin || (c.free ? !lockedBy(c) : (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id))));
 const unlocked = i => unlockedIn(chapter, i);
@@ -198,7 +198,7 @@ function render() {
   const title = numbered;
   const pool = practice ? allItems().filter(x => !x.bonus) : items; // practice shows progress over all 20 scenarios, the tutorial over the current chapter
   const doneN = pool.filter(x => done.has(x.id)).length;
-  $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : '');
+  $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : vet ? ' · 😈' : '');
   $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
@@ -272,17 +272,17 @@ function wireMc(it) {
   $('mcretry')?.addEventListener('click', () => { mcState[it.id] = newAttempt(it); render(); });
 }
 
-function start(name, isAdmin = false) {
+function start(name, isAdmin = false, isVet = false) {
   if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
-  user = name; admin = isAdmin;
+  user = name; admin = isAdmin; vet = isVet;
   done = isAdmin ? new Set() : load(name);
   course = mode === 'practice' ? practiceChapters : chapters;
-  if (mode === 'practice') chapter = course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
+  if (mode === 'practice') chapter = (isVet ? course.find(c => c.bonus) : null) ?? course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
   else { let saved = null; try { saved = localStorage.getItem(chkey()); } catch { /* ignore */ } chapter = course.find(c => c === chapter) ?? course.find(c => c.id === saved) ?? course[0]; }
   items = chapter.items;
   try { localStorage.setItem(chkey(), chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
-  try { localStorage.setItem('linuxlab-user', isAdmin ? '' : name); } catch { /* ignore */ }
+  try { localStorage.setItem('linuxlab-user', isAdmin || isVet ? '' : name); } catch { /* ignore */ }
   shell.setUser(isAdmin ? 'admin' : name);
   shell.reset(items[current].setup);
   term.clear();
@@ -296,6 +296,7 @@ function start(name, isAdmin = false) {
 
 function submit() {
   if ($('user').value.trim() === 'AMIN*3030') { $('err').textContent = ''; start('admin', true); return; } // admin account: every lesson is unlocked for review
+  if ($('user').value.trim() === 'DEADHAND*235958') { $('err').textContent = ''; start('deadhand', false, true); return; } // the veteran login: skips the 20 scenarios and opens the Impossible one (progress is still saved)
   const name = $('user').value.trim().toLowerCase();
   if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = m('userBad'); return; }
   $('err').textContent = '';
