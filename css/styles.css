@@ -155,6 +155,7 @@ details.chap.cur>summary{color:var(--accent)}
 :root{
   --i-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m6 3 5 5-5 5'/%3E%3C/svg%3E");
   --i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' fill-rule='evenodd' d='M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zm3.7 5.2L7 9.900 4.300 7.200l1-1L7 7.900l3.700-3.700z'/%3E%3C/svg%3E");
+  --i-book:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' d='M3 1.5A1.5 1.5 0 0 1 4.5 0H13a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4.5a.5.5 0 0 0 0 1H13a1 1 0 0 1 0 2H4.5A2.5 2.5 0 0 1 2 14.5v-13A1.5 1.5 0 0 1 3 1.5zM5 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5z'/%3E%3C/svg%3E");
   --i-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='black' fill-rule='evenodd' d='M4 7V5a4 4 0 1 1 8 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm2 0h4V5a2 2 0 1 0-4 0z'/%3E%3C/svg%3E");
 }
 details.chap>button{display:flex;align-items:center;gap:10px;width:calc(100% - 22px);margin:1px 0 1px 22px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:var(--fg);text-align:left;font-size:.91rem;line-height:1.35}
@@ -166,6 +167,12 @@ details.chap>button:disabled::before{border:0;background:var(--muted);opacity:.8
 details.chap>button[aria-current]{background:var(--tint);color:var(--accent);font-weight:650;box-shadow:inset 2px 0 0 var(--accent)}
 details.chap>button[aria-current]::before{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 35%,transparent 40%)}
 details.chap>button.sc,details.chap>button.ex{margin-top:6px}
+/* a reading is optional background, so it reads as a quieter line with a book marker instead of a step dot */
+details.chap>button.rd{color:var(--muted);font-size:.86rem}
+details.chap>button.rd::before{border:0;background:var(--muted);opacity:.85;-webkit-mask:var(--i-book) center/contain no-repeat;mask:var(--i-book) center/contain no-repeat}
+details.chap>button.rd.done::before{background:var(--teal);opacity:1}
+details.chap>button.rd[aria-current]{color:var(--accent);font-weight:600}
+details.chap>button.rd[aria-current]::before{background:var(--accent);opacity:1}
 details.chap>button.ex{font-weight:650}
 details.chap.bonus>summary{color:var(--danger)}
 details.chap.bonus>button[aria-current]{color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,var(--panel));box-shadow:inset 2px 0 0 var(--danger)}
@@ -183,6 +190,8 @@ details.chap.bonus>button[aria-current]{color:var(--danger);background:color-mix
 #in:disabled{opacity:.5}
 
 /* ---- Impossible scenario: warning styles that sit on the light panel ---- */
+.rdmeta{color:var(--muted);font-weight:600;letter-spacing:.02em}
+#lesson .rdmeta+h3{margin-top:1.2em}
 .timenote{padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent2) 55%,var(--line));background:color-mix(in srgb,var(--accent2) 14%,var(--panel));font-weight:600}
 
 /* ---- the mobile pieces: hidden until the layout actually needs them ---- */
@@ -331,6 +340,8 @@ details.chap.bonus>button[aria-current]{color:var(--danger);background:color-mix
 #out .alert{display:block;margin:6px 0;padding:4px 8px;border-left:3px solid #ff5a4a;background:rgba(255,90,74,.13);color:#ffc7bd;font-weight:700}
 #out .alert.go{border-color:#5fd38d;background:rgba(95,211,141,.12);color:#c9f7da}
 #out .alert.over{border-color:#ff2e2e;background:rgba(255,46,46,.25);color:#fff}
+.rdmeta{color:var(--muted);font-weight:600;letter-spacing:.02em}
+#lesson .rdmeta+h3{margin-top:1.2em}
 .timenote{padding:8px 12px;border-radius:8px;border:1px solid #d9a21b;background:color-mix(in srgb,#ffd166 18%,var(--panel));font-weight:600}
 @media (prefers-reduced-motion:reduce){#clock.crit{animation:none}}
 

@@ -1,22 +1,23 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261215004311';
-import { practiceChapters } from './practice.js?v=20261215004311';
-import { trp } from './i18n-practice.js?v=20261215004311';
-import { createShell } from './shell.js?v=20261215004311';
-import { createTerminal } from './terminal.js?v=20261215004311';
-import { LANGS, ui, tr } from './i18n.js?v=20261215004311';
-import { trb, trh, trx } from './i18n-body.js?v=20261215004311';
-import { m, setLang } from './messages.js?v=20261215004311';
-import { STEPS } from './hintsteps.js?v=20261215004311';
-import { MCQ } from './i18n-mc.js?v=20261215004311';
-import { WHY } from './mcwhy.js?v=20261215004311';
-import { WHYT } from './i18n-mcwhy.js?v=20261215004311';
-import { VERSION } from './version.js?v=20261215004311';
-import { playFinale } from './finale.js?v=20261215004311';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215004311';
-import { playDoomsday } from './doomsday.js?v=20261215004311';
-import { startDemo } from './demo.js?v=20261215004311';
-import { initMobile } from './mobile.js?v=20261215004311';
+import { chapters } from './chapters.js?v=20261215012754';
+import { practiceChapters } from './practice.js?v=20261215012754';
+import { trp } from './i18n-practice.js?v=20261215012754';
+import { createShell } from './shell.js?v=20261215012754';
+import { createTerminal } from './terminal.js?v=20261215012754';
+import { LANGS, ui, tr } from './i18n.js?v=20261215012754';
+import { trb, trh, trx } from './i18n-body.js?v=20261215012754';
+import { trr } from './i18n-readings.js?v=20261215012754';
+import { m, setLang } from './messages.js?v=20261215012754';
+import { STEPS } from './hintsteps.js?v=20261215012754';
+import { MCQ } from './i18n-mc.js?v=20261215012754';
+import { WHY } from './mcwhy.js?v=20261215012754';
+import { WHYT } from './i18n-mcwhy.js?v=20261215012754';
+import { VERSION } from './version.js?v=20261215012754';
+import { playFinale } from './finale.js?v=20261215012754';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215012754';
+import { playDoomsday } from './doomsday.js?v=20261215012754';
+import { startDemo } from './demo.js?v=20261215012754';
+import { initMobile } from './mobile.js?v=20261215012754';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -88,7 +89,7 @@ function showDoom(rigged = false) { // `rigged`: every objective is done, but th
 
 function check() {
   const it = items[current];
-  if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
+  if (it.reading || it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
   if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
   else if (it.tasks) {
@@ -108,7 +109,7 @@ function finale(left = null) { // `left`: seconds that were left on the clock, w
 
 // A brief banner the first time every item in a chapter is done, once per chapter per session.
 function celebrate(c) {
-  if (celebrated.has(c.id) || !c.items.every(x => done.has(x.id))) return;
+  if (celebrated.has(c.id) || !required(c).every(x => done.has(x.id))) return;
   celebrated.add(c.id);
   const el = document.createElement('div');
   el.className = 'celebrate';
@@ -120,13 +121,24 @@ function celebrate(c) {
 
 const startKey = it => it.exam ? 'examStart' : it.bonus ? 'impStart' : 'broken'; // the terminal banner of a scenario
 const allItems = () => course.flatMap(c => c.items);
-const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
+const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : x.reading ? (trr(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 // The bonus level (`gate`) opens when every scenario listed in `gate` is solved.
 const lockedBy = c => c.gate ? (admin || vet ? null : (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null)) : (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
-const unlockedIn = (c, i) => admin || (c.free ? !lockedBy(c) : (!lockedBy(c) && (i === 0 || done.has(c.items[i].id) || done.has(c.items[i - 1].id))));
+// Readings are optional: they are always open, and they are invisible to the lock-step that the lessons
+// use, so skipping one never blocks the lesson after it. The gate looks back past them to the last item
+// that actually had to be completed.
+const prevRequired = (c, i) => { for (let k = i - 1; k >= 0; k--) if (!c.items[k].reading) return c.items[k]; return null; };
+const unlockedIn = (c, i) => {
+  if (admin) return true;
+  if (lockedBy(c)) return false;
+  if (c.free || c.items[i].reading) return true;
+  const p = prevRequired(c, i);
+  return !p || done.has(c.items[i].id) || done.has(p.id);
+};
+const required = c => c.items.filter(x => !x.reading); // progress counts the work, not the reading
 const unlocked = i => unlockedIn(chapter, i);
 const openCh = new Set(); // chapters whose lesson list is expanded in the sidebar
 
@@ -251,10 +263,11 @@ function restartScenario() {
 
 function render() {
   const it = items[current], u = ui(lang), practice = mode === 'practice';
+  if (it.reading && !done.has(it.id)) { done.add(it.id); save(); } // read is read; it gates nothing either way
   const pt = it.practice ? trp(it.id, lang) : null;
-  const tb = it.practice ? (pt?.b ?? it.body) : trb(it.id, lang), task = tr(it.id, 'task', lang);
+  const tb = it.practice ? (pt?.b ?? it.body) : it.reading ? (trr(it.id, lang)?.b ?? it.body) : trb(it.id, lang), task = tr(it.id, 'task', lang);
   const title = numbered;
-  const pool = practice ? allItems().filter(x => !x.bonus) : items; // practice shows progress over all 20 scenarios, the tutorial over the current chapter
+  const pool = practice ? allItems().filter(x => !x.bonus) : required(chapter); // practice shows progress over all 20 scenarios, the tutorial over the current chapter
   const doneN = pool.filter(x => done.has(x.id)).length;
   $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : vet ? ' · 😈' : '');
   $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
@@ -266,7 +279,8 @@ function render() {
   } else {
     const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
     let taskHtml = '', hk = it.id;
-    if (it.practice) {
+    if (it.reading) taskHtml = ''; // a reading asks nothing of the terminal
+    else if (it.practice) {
       const ok = it.tasks.map(t => { try { return !!t.check(shell.view); } catch { return false; } }), cs = ok.indexOf(false);
       hk = `${it.id}#${cs}`;
       taskHtml = `<div class="task"><b>${it.bonus ? u.objH : u.stagesH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${ok[i] ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${stageHintsHtml(it, u, cs, hk)}`;
@@ -274,11 +288,12 @@ function render() {
     else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>` : '';
-    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
+    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
+      : it.reading ? `<p class="pmeta rdmeta"><span>📖 ${u.readingTag}</span></p>` : '';
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
-    const last = pos === all.length - 1 || nxLocked, locked = !practice && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
+    const last = pos === all.length - 1 || nxLocked, locked = !practice && !it.reading && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
     $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${pos ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
     $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
     $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
@@ -293,14 +308,14 @@ function render() {
     d.className = 'chap'; d.open = openCh.has(c.id);
     if (c === chapter) d.classList.add('cur');
     if (c.bonus) d.classList.add('bonus');
-    const chDoneN = c.items.filter(x => done.has(x.id)).length, chPct = c.items.length ? Math.round(100 * chDoneN / c.items.length) : 0;
-    sm.innerHTML = `<span class="chicon">${locked ? '🔒' : (c.icon ?? '')}</span><span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${c.items.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
+    const req = required(c), chDoneN = req.filter(x => done.has(x.id)).length, chPct = req.length ? Math.round(100 * chDoneN / req.length) : 0;
+    sm.innerHTML = `<span class="chicon">${locked ? '🔒' : (c.icon ?? '')}</span><span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${req.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
     d.append(sm);
     d.addEventListener('toggle', () => { d.open ? openCh.add(c.id) : openCh.delete(c.id); });
     c.items.forEach((x, i) => {
       const b = document.createElement('button');
       b.textContent = title(x);
-      b.className = [done.has(x.id) ? 'done' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
+      b.className = [done.has(x.id) ? 'done' : '', x.reading ? 'rd' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
       if (c === chapter && i === current) b.setAttribute('aria-current', 'step');
       b.disabled = !unlockedIn(c, i);
       b.title = b.disabled ? m('lockedItem') : '';

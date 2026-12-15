@@ -1,23 +1,28 @@
 // Chapters group lessons and scenarios. To add a chapter: write its lessons/scenarios (unique ids),
 // then add an entry below. The login screen lists every chapter automatically.
-import { lessons } from './lessons.js?v=20261215004311';
-import { scenarios } from './scenarios.js?v=20261215004311';
-import { lessons2, scenarios2 } from './chapter2.js?v=20261215004311';
-import { lessons3, scenarios3 } from './chapter3.js?v=20261215004311';
-import { lessons4, scenarios4 } from './chapter4.js?v=20261215004311';
-import { lessons5, scenarios5 } from './chapter5.js?v=20261215004311';
-import { lessons6, scenarios6 } from './chapter6.js?v=20261215004311';
-import { lessons7, scenarios7 } from './chapter7.js?v=20261215004311';
-import { lessons8, scenarios8 } from './chapter8.js?v=20261215004311';
-import { scenarios9 } from './chapter9.js?v=20261215004311';
-import { midterm, finalExam } from './mc.js?v=20261215004311';
-import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.js?v=20261215004311';
+import { lessons } from './lessons.js?v=20261215012754';
+import { frontMatter, readings1 } from './readings.js?v=20261215012754';
+import { scenarios } from './scenarios.js?v=20261215012754';
+import { lessons2, scenarios2 } from './chapter2.js?v=20261215012754';
+import { lessons3, scenarios3 } from './chapter3.js?v=20261215012754';
+import { lessons4, scenarios4 } from './chapter4.js?v=20261215012754';
+import { lessons5, scenarios5 } from './chapter5.js?v=20261215012754';
+import { lessons6, scenarios6 } from './chapter6.js?v=20261215012754';
+import { lessons7, scenarios7 } from './chapter7.js?v=20261215012754';
+import { lessons8, scenarios8 } from './chapter8.js?v=20261215012754';
+import { scenarios9 } from './chapter9.js?v=20261215012754';
+import { midterm, finalExam } from './mc.js?v=20261215012754';
+import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.js?v=20261215012754';
+
+// Each reading sits immediately before the lesson it introduces. A lesson with no reading yet is simply
+// left alone, so the other chapters keep working untouched while their readings are still being written.
+const weave = (rs, ls) => ls.flatMap((l, i) => (rs[i] ? [rs[i], l] : [l]));
 
 export const chapters = [
   {
     id: 'basics', icon: '💻',
     title: { en: 'Basics', es: 'Fundamentos', de: 'Grundlagen', la: 'Elementa', th: 'พื้นฐาน', ja: '基礎', zh: '基础' },
-    items: [...lessons, ...scenarios, exam1],
+    items: [...frontMatter, ...weave(readings1, lessons), ...scenarios, exam1],
   },
   {
     id: 'files-text', icon: '📄',

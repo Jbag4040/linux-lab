@@ -2,7 +2,7 @@
 // In task text, `backticks` become <code>. Command output in the terminal stays English, as on a real server.
 export const LANGS = [['en', 'English'], ['es', 'Español'], ['th', 'ไทย'], ['ja', '日本語'], ['zh', '中文'], ['de', 'Deutsch'], ['la', 'Latina']];
 
-import { UI2 } from './i18n-ui2.js?v=20261215004311';
+import { UI2 } from './i18n-ui2.js?v=20261215012754';
 const UI = {
   en: { exam: 'Quiz tasks', examStart: 'Quiz started. No hints are available. Complete every task.', examPass: 'Quiz passed!', progress: (n, m) => `${n} of ${m} complete`, task: 'Task', hint: 'Hint', done: 'Complete.', lang: 'Language', note: '', welcome: 'Welcome to Linux Lab. Type a command to begin.', broken: 'You are logged in to a server that has a problem. Investigate with the terminal.', reset: 'Lab reset.' },
   es: { exam: 'Tareas del cuestionario', examStart: 'Cuestionario iniciado. No hay pistas. Completa todas las tareas.', examPass: '¡Cuestionario aprobado!', progress: (n, m) => `${n} de ${m} completados`, task: 'Tarea', hint: 'Pista', done: 'Completado.', lang: 'Idioma', note: '', welcome: 'Bienvenido a Linux Lab. Escribe un comando para empezar.', broken: 'Has iniciado sesión en un servidor con un problema. Investiga con la terminal.', reset: 'Laboratorio reiniciado.' },
@@ -30,14 +30,14 @@ const T = {
   'sc-web': { es: ['Escenario 3: Sitio web inaccesible', 'Haz que `curl localhost` devuelva la página de bienvenida.'], th: ['สถานการณ์ที่ 3: เข้าเว็บไซต์ไม่ได้', 'ทำให้ `curl localhost` แสดงหน้าต้อนรับ'], ja: ['シナリオ3：Webサイトに接続できない', '`curl localhost` でウェルカムページが返るようにしてください。'], zh: ['场景 3：网站无法访问', '让 `curl localhost` 返回欢迎页面。'], de: ['Szenario 3: Website nicht erreichbar', 'Sorge dafür, dass `curl localhost` die Willkommensseite zurückgibt.'], la: ['Casus 3: Pagina interretialis inaccessa', 'Effice ut `curl localhost` paginam salutationis reddat.'] },
 };
 
-import { T2 } from './i18n-ch2.js?v=20261215004311';
-import { T3 } from './i18n-ch3.js?v=20261215004311';
-import { T4 } from './i18n-ch4.js?v=20261215004311';
-import { T5 } from './i18n-ch5.js?v=20261215004311';
-import { T6 } from './i18n-ch6.js?v=20261215004311';
-import { T7 } from './i18n-ch7.js?v=20261215004311';
-import { T8 } from './i18n-ch8.js?v=20261215004311';
-import { T9 } from './i18n-ch9.js?v=20261215004311';
+import { T2 } from './i18n-ch2.js?v=20261215012754';
+import { T3 } from './i18n-ch3.js?v=20261215012754';
+import { T4 } from './i18n-ch4.js?v=20261215012754';
+import { T5 } from './i18n-ch5.js?v=20261215012754';
+import { T6 } from './i18n-ch6.js?v=20261215012754';
+import { T7 } from './i18n-ch7.js?v=20261215012754';
+import { T8 } from './i18n-ch8.js?v=20261215012754';
+import { T9 } from './i18n-ch9.js?v=20261215012754';
 Object.assign(T, T2, T3, T4, T5, T6, T7, T8, T9);
 
 export const ui = l => ({ ...UI.en, ...UI2.en, ...UI[l], ...UI2[l] });
