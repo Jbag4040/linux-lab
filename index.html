@@ -52,15 +52,23 @@
     <button id="modeBackBtn" type="button" class="modeback"></button>
     <p id="err" role="alert"></p>
   </section>
-  <div class="layout" id="app" hidden>
-    <aside><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
+  <div class="layout" id="app" data-pane="lesson" hidden>
+    <div class="mtabs" id="mtabs">
+      <button id="tabChapters" class="mtab chaptab" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span id="tabChaptersT"></span></button>
+      <button id="tabLesson" class="mtab" type="button" aria-pressed="true"><span id="tabLessonT"></span></button>
+      <button id="tabTerm" class="mtab" type="button" aria-pressed="false"><span id="tabTermT"></span></button>
+    </div>
+    <div id="navback" class="navback" hidden></div>
+    <aside id="side"><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
     <main class="grid">
       <section id="lesson" class="panel"></section>
       <section class="term" aria-label="Practice terminal">
         <div class="termbar" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="termtitle">bash — net-lab</span></div>
         <div id="clock" role="timer" hidden><span id="clkmsg"></span><b id="clktime"></b><button id="clkbtn" type="button"></button><i id="clkfill" class="fill"></i></div>
+        <div id="minitask" hidden></div>
         <div id="out" role="log"></div>
-        <label class="line"><span id="prompt"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="line"><span id="prompt"></span><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
+        <div id="keys" class="keys"></div>
       </section>
     </main>
   </div>

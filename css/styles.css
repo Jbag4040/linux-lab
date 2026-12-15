@@ -185,16 +185,71 @@ details.chap.bonus>button[aria-current]{color:var(--danger);background:color-mix
 /* ---- Impossible scenario: warning styles that sit on the light panel ---- */
 .timenote{padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent2) 55%,var(--line));background:color-mix(in srgb,var(--accent2) 14%,var(--panel));font-weight:600}
 
+/* ---- the mobile pieces: hidden until the layout actually needs them ---- */
+.mtabs,.navback,#minitask,.keys{display:none}
+
 /* ---- narrow screens: stack, and keep the outline from burying the lesson ---- */
 @media (max-width:1100px){main.grid{grid-template-columns:minmax(0,1fr)}.term{position:relative;top:0;height:clamp(380px,60vh,560px)}}
-@media (max-width:900px){
-  body{padding:12px 16px 32px}
-  .layout{grid-template-columns:minmax(0,1fr);gap:14px}
-  aside{position:static;max-height:none;overflow:visible;padding:0}
-  #nav{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px}
+
+/* ---- phones and small tablets: one pane at a time, outline in a drawer ---- */
+@media (max-width:820px){
+  body{padding:10px 14px 24px}
   .panel{padding:20px 18px}
   .login{padding:24px 20px}
   .bar{width:72px}
+  .top{gap:10px}
+  .meta{gap:8px}
+  .progwrap{font-size:.8rem}
+
+  /* the layout stops being a two-column grid: the outline slides over instead */
+  .layout{display:block}
+  main.grid{display:block}
+
+  /* tab strip: outline button, then the two panes */
+  .mtabs{display:flex;gap:6px;position:sticky;top:0;z-index:40;margin:0 -14px 12px;padding:8px 14px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .mtab{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font:600 .92rem/1 var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mtab svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .mtab.chaptab{flex:0 0 auto}
+  .mtab[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:#fff}
+  .mtab.nudge::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+
+  /* the outline becomes a drawer */
+  aside{position:fixed;z-index:60;top:0;left:0;width:min(84vw,320px);height:100dvh;max-height:none;margin:0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);box-shadow:0 0 50px rgb(14 26 70/.3);transform:translateX(-102%);transition:transform .22s ease;visibility:hidden}
+  aside.open{transform:none;visibility:visible}
+  .navback{display:block;position:fixed;z-index:50;inset:0;background:rgb(10 16 30/.45);opacity:0;transition:opacity .22s ease}
+  .navback:not([hidden]){opacity:1}
+  #nav{background:transparent;border:0;padding:0}
+  details.chap>button,details.chap>summary{min-height:42px}
+
+  /* only the chosen pane is on screen */
+  .layout[data-pane=lesson] .term{display:none}
+  .layout[data-pane=term] #lesson{display:none}
+
+  /* the terminal pane fills the screen, and follows the on-screen keyboard */
+  body.termpane{overflow:hidden;height:100dvh;padding-bottom:0}
+  body.termpane .top{display:none}
+  body.termpane .mtabs{margin-top:env(safe-area-inset-top)}
+  .layout[data-pane=term] .term{height:calc(var(--vvh,100dvh) - 76px - env(safe-area-inset-top));border-radius:14px}
+  #out{padding:12px 14px 4px;font-size:13px}
+  .termbar{padding:9px 14px}
+
+  /* the task stays in sight while you type */
+  #minitask{display:block;flex:none;padding:8px 14px;background:rgb(255 255 255/.05);border-bottom:1px solid var(--termline);color:#cfe0ff;font:500 12.5px/1.45 var(--font)}
+  #minitask[hidden]{display:none}
+  #minitask b{color:#fff}
+  #minitask code{padding:1px 5px;border-radius:5px;background:rgb(255 255 255/.12);font:12px/1 var(--mono)}
+
+  /* the keys a phone keyboard buries, one tap away */
+  .keys{display:flex;flex:none;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none;background:rgb(255 255 255/.04);border-top:1px solid var(--termline)}
+  .keys::-webkit-scrollbar{display:none}
+  .keys button{flex:none;min-width:40px;height:36px;padding:0 10px;border:1px solid rgb(255 255 255/.16);border-radius:9px;background:rgb(255 255 255/.07);color:#dce8ff;font:600 14px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .keys button:active{background:var(--prompt);border-color:var(--prompt);color:#06201a}
+  .keys button.wide{font:600 12.5px/1 var(--font)}
+}
+@media (max-width:420px){
+  .mtab{font-size:.86rem;padding:0 9px}
+  .mtab.chaptab span{display:none}
+  .mtab.chaptab{flex:0 0 46px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 

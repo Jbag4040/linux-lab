@@ -1,21 +1,22 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261214031537';
-import { practiceChapters } from './practice.js?v=20261214031537';
-import { trp } from './i18n-practice.js?v=20261214031537';
-import { createShell } from './shell.js?v=20261214031537';
-import { createTerminal } from './terminal.js?v=20261214031537';
-import { LANGS, ui, tr } from './i18n.js?v=20261214031537';
-import { trb, trh, trx } from './i18n-body.js?v=20261214031537';
-import { m, setLang } from './messages.js?v=20261214031537';
-import { STEPS } from './hintsteps.js?v=20261214031537';
-import { MCQ } from './i18n-mc.js?v=20261214031537';
-import { WHY } from './mcwhy.js?v=20261214031537';
-import { WHYT } from './i18n-mcwhy.js?v=20261214031537';
-import { VERSION } from './version.js?v=20261214031537';
-import { playFinale } from './finale.js?v=20261214031537';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261214031537';
-import { playDoomsday } from './doomsday.js?v=20261214031537';
-import { startDemo } from './demo.js?v=20261214031537';
+import { chapters } from './chapters.js?v=20261215002228';
+import { practiceChapters } from './practice.js?v=20261215002228';
+import { trp } from './i18n-practice.js?v=20261215002228';
+import { createShell } from './shell.js?v=20261215002228';
+import { createTerminal } from './terminal.js?v=20261215002228';
+import { LANGS, ui, tr } from './i18n.js?v=20261215002228';
+import { trb, trh, trx } from './i18n-body.js?v=20261215002228';
+import { m, setLang } from './messages.js?v=20261215002228';
+import { STEPS } from './hintsteps.js?v=20261215002228';
+import { MCQ } from './i18n-mc.js?v=20261215002228';
+import { WHY } from './mcwhy.js?v=20261215002228';
+import { WHYT } from './i18n-mcwhy.js?v=20261215002228';
+import { VERSION } from './version.js?v=20261215002228';
+import { playFinale } from './finale.js?v=20261215002228';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215002228';
+import { playDoomsday } from './doomsday.js?v=20261215002228';
+import { startDemo } from './demo.js?v=20261215002228';
+import { initMobile } from './mobile.js?v=20261215002228';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -58,12 +59,19 @@ const startClock = () => { endDoom(); penSeen = new Set(); penCount = 0; rigShow
 const syncClock = () => { const it = items[current]; if (mode === 'practice' && it.bonus && !done.has(it.id)) startClock(); else { endDoom(); clock.cancel(); } };
 
 // Mistakes in the Impossible scenario: every new one takes 5:00 off the clock (the list is `penalties` of the scenario).
+// One typed line is one mistake, and costs 5:00 once. A single command can trip several rules at the same
+// time (`sudo reboot` is both a reboot and a command this server does not have), so every rule that matches
+// is marked as seen, or it would fire again on the next command, but only the first one is charged. The
+// specific rules are listed before the catch-all ones, so the charge carries the message that explains most.
 function applyPenalties(it) {
   const u = ui(lang);
+  let charged = false;
   for (const p of it.penalties) {
     let k = null; try { k = p.hit(shell.view); } catch { /* a broken check is not a mistake */ }
     if (!k || penSeen.has(p.id + ':' + k)) continue;
-    penSeen.add(p.id + ':' + k); penCount++;
+    penSeen.add(p.id + ':' + k);
+    if (charged) continue;
+    charged = true; penCount++;
     term.printRaw(u.impPen(u[p.why], fmt(Math.max(0, clock.remaining() - PENALTY_S))), 'alert'); // the line comes before a possible game over
     clock.penalize(PENALTY_S);
     if (clock.phase() !== 'run') return;
@@ -82,7 +90,7 @@ function check() {
   const it = items[current];
   if (it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
   else if (it.tasks) {
     render(); // checklist ticks update live
     // The Kobayashi Maru moment: every objective is done and the scenario is still lost, because it is rigged. It is shown once; the player may keep going and look for the way out.
@@ -141,6 +149,8 @@ function go(c, i) {
   render();
 }
 
+const mobile = initMobile({ t: () => ui(lang) });
+
 function labels() {
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
@@ -149,6 +159,7 @@ function labels() {
   $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios'); $('mtd').textContent = m('modeTutorialSub'); $('msd').textContent = m('modeScenariosSub');
   document.querySelectorAll('.langchips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
   $('modeBackBtn').textContent = m('modeBack'); $('menu').textContent = m('modeMenu');
+  mobile.labels();
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -293,6 +304,7 @@ function render() {
     });
     return d;
   }));
+  mobile.syncTask();
 }
 
 function wireMc(it) {

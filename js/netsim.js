@@ -1,6 +1,6 @@
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
-import { m } from './messages.js?v=20261214031537';
+import { m } from './messages.js?v=20261215002837';
 const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22' };
 // The public key that ssh-keygen creates for a user (the lab uses one fixed, fake key per user name).
 export const pubKey = u => `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${u}Lab ${u}@net-lab`;

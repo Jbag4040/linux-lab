@@ -16,7 +16,8 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
-- **Light and dark themes** that follow the operating system, a layout that works from phone to desktop, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
+- **Built for a phone, not just shrunk to fit.** On a narrow screen the lesson and the terminal become two panes you switch between, the chapter outline becomes a drawer, the current task stays pinned above the terminal while you type, and a key strip puts `Tab`, `|`, `~`, `/` and command history one tap away instead of three keyboard layers deep. The terminal tracks the on-screen keyboard rather than hiding behind it.
+- **Light and dark themes** that follow the operating system, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
 - Progress is saved in the browser, separately for each username. There are no accounts and no passwords.
 
 | Lesson with live checking | Practice scenario in dark mode |
@@ -46,9 +47,15 @@ The look is meant to feel like a calm, modern product rather than a school exerc
 - **First screen.** A short headline, two clear choices with one-line descriptions, a language picker, and a live preview of a terminal session.
 - **Design tokens.** Colors, shadows and fonts are CSS custom properties in `css/styles.css`, so the light and dark themes share one set of rules.
 
-| Phone, Japanese | Phone, dark mode |
-| --- | --- |
-| ![The landing page on a phone in Japanese](docs/phone-landing.webp) | ![The course view on a phone in dark mode](docs/phone-course.webp) |
+### On a phone
+
+A phone cannot show an outline, a lesson and a terminal at once, so it does not try. The lesson and the
+terminal are two panes behind a tab strip, the outline slides over, and the terminal pane keeps the task
+in sight and hands you the characters a phone keyboard buries.
+
+| Landing, Japanese | Lesson pane, dark | Terminal pane, mid-mission |
+| --- | --- | --- |
+| ![The landing page on a phone in Japanese](docs/phone-landing.webp) | ![The lesson pane on a phone in dark mode](docs/phone-course.webp) | ![The terminal pane on a phone, showing the countdown clock, the pinned objective and the key strip](docs/phone-terminal.webp) |
 
 ## How it works
 
