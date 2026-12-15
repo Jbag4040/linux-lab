@@ -1,4 +1,3 @@
-// CI/CD test — auto-deploy via GitHub Actions
 // Linux Lab account API: register, sign in, recover a password, and sync course progress between
 // a desktop and a phone. Runs as a Cloudflare Worker in front of a D1 database.
 //
@@ -142,6 +141,15 @@ export async function handle(request, store, now = Date.now(), origins = ['*']) 
   // without showing anybody an error they cannot act on.
   if (path === '/api/health' && request.method === 'GET') return send({ ok: true, service: 'linux-lab' });
 
+  // Public status feed for status.html: the history the scheduled health check has recorded, and
+  // the uptime percentage over that window. No session needed — there is nothing private in it.
+  if (path === '/api/status' && request.method === 'GET') {
+    const rows = await store.recentHealthLog(100);
+    const up = rows.filter(r => r.ok).length;
+    const uptimePct = rows.length ? Math.round((up / rows.length) * 1000) / 10 : null;
+    return send({ service: 'linux-lab', uptimePct, checks: rows.map(r => ({ at: r.at, ok: !!r.ok, detail: r.detail || null })) });
+  }
+
   // ---- register -------------------------------------------------------------------------------
   if (path === '/api/register' && request.method === 'POST') {
     const body = await readBody(request);
@@ -260,6 +268,36 @@ export default {
       return json({ error: 'server' }, 500, cors(origins, request));
     }
   },
-  // Wired to a cron trigger in wrangler.toml: clears expired sessions and stale rate-limit rows.
-  async scheduled(event, env) { await d1Store(env.DB).sweep(Date.now()); },
+  // Two cron triggers share this entry point (see wrangler.toml), told apart by their schedule.
+  async scheduled(event, env) {
+    const store = d1Store(env.DB);
+    const now = Date.now();
+
+    // Nightly: clears expired sessions and stale rate-limit rows.
+    if (event.cron === '17 4 * * *') { await store.sweep(now); return; }
+
+    // Every 15 minutes: confirm the database answers, log the result, and prune old history.
+    // This is the whole health check — there is no second machine to ping it from, so "the
+    // database Linux Lab depends on is reachable" is the most meaningful uptime signal available
+    // without standing up infrastructure just to watch other infrastructure.
+    let ok = true, detail = null;
+    try {
+      await env.DB.prepare('SELECT 1').first();
+    } catch (err) {
+      ok = false;
+      detail = String(err?.message || err).slice(0, 200);
+    }
+    await store.addHealthLog({ at: now, ok, detail });
+    await store.pruneHealthLog(now - 30 * DAY);
+
+    if (!ok && env.ALERT_WEBHOOK_URL) {
+      try {
+        await fetch(env.ALERT_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ content: `⚠️ Linux Lab API health check failed: ${detail}` }),
+        });
+      } catch { /* best effort — an unreachable webhook must not break the cron */ }
+    }
+  },
 };

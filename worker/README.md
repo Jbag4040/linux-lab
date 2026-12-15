@@ -91,6 +91,32 @@ that touches this folder, using `cloudflare/wrangler-action`. One-time setup:
 
 After that, `git push` is the whole deploy process. No more running `wrangler deploy` by hand.
 
+## Uptime monitoring
+
+A cron trigger in `wrangler.toml` runs every 15 minutes, confirms the database answers, and logs
+the result to a `health_log` table. [status.html](../status.html) reads that history through
+`GET /api/status` and shows the current state and a short uptime strip — no third-party monitoring
+service required.
+
+To get a notification when a check fails, set a Discord (or other Slack-compatible) incoming
+webhook URL as a Worker secret:
+
+```sh
+npx wrangler secret put ALERT_WEBHOOK_URL
+```
+
+Without it, failures are still recorded and visible on the status page; they just aren't announced
+anywhere.
+
+## Backups
+
+`.github/workflows/backup-d1.yml` exports the database daily and keeps the dump as a 30-day GitHub
+Actions artifact. See [docs/DR-RUNBOOK.md](../docs/DR-RUNBOOK.md) for where to find a backup, how to
+restore one, and what this does and doesn't protect against.
+
+That workflow needs `D1:Edit` on the same `CLOUDFLARE_API_TOKEN` secret used for deploys — add it to
+the existing token's permissions if the export step fails with an authorization error.
+
 ### Free tier
 
 100,000 requests a day. A learner costs a handful of requests per session: one to sign in, one to
@@ -117,6 +143,7 @@ Accounts vanish when you stop the process.
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
 | GET | `/api/health` | | `{ok, service}` |
+| GET | `/api/status` | | `{service, uptimePct, checks}` — health-check history for status.html |
 | POST | `/api/register` | `{user, key}` | `{user, token, phrase, progress}` |
 | POST | `/api/login` | `{user, key}` | `{user, token, progress}` |
 | POST | `/api/recover` | `{user, phrase, key}` | `{user, token, progress}` |

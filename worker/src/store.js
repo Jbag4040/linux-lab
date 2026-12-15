@@ -7,6 +7,7 @@
 export function d1Store(db) {
   const one = async (sql, ...args) => await db.prepare(sql).bind(...args).first();
   const run = async (sql, ...args) => { await db.prepare(sql).bind(...args).run(); };
+  const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results || [];
   return {
     getUser: name => one('SELECT name, pass_salt, pass_hash, rec_salt, rec_hash FROM users WHERE name = ?', name),
     addUser: u => run(
@@ -36,15 +37,20 @@ export function d1Store(db) {
       `INSERT INTO attempts (k, n, reset) VALUES (?, ?, ?)
        ON CONFLICT(k) DO UPDATE SET n = excluded.n, reset = excluded.reset`, a.k, a.n, a.reset),
     clearAttempts: k => run('DELETE FROM attempts WHERE k = ?', k),
+
+    addHealthLog: h => run('INSERT INTO health_log (at, ok, detail) VALUES (?, ?, ?)', h.at, h.ok ? 1 : 0, h.detail || null),
+    recentHealthLog: limit => all('SELECT at, ok, detail FROM health_log ORDER BY at DESC LIMIT ?', limit),
+    pruneHealthLog: before => run('DELETE FROM health_log WHERE at < ?', before),
   };
 }
 
 // In-memory equivalent, used by tests/auth.test.mjs. Same method names, same shapes, no SQL.
 export function memStore() {
   const users = new Map(), progress = new Map(), sessions = new Map(), attempts = new Map();
+  const health = [];
   const copy = v => (v === undefined ? null : { ...v });
   return {
-    _users: users, _progress: progress, _sessions: sessions, _attempts: attempts,
+    _users: users, _progress: progress, _sessions: sessions, _attempts: attempts, _health: health,
     getUser: async name => copy(users.get(name)),
     addUser: async u => { if (users.has(u.name)) throw new Error('UNIQUE constraint failed: users.name'); users.set(u.name, { ...u, seen: u.created }); },
     setPassword: async (name, salt, hash) => { const u = users.get(name); if (u) { u.pass_salt = salt; u.pass_hash = hash; } },
@@ -66,5 +72,9 @@ export function memStore() {
     getAttempts: async k => copy(attempts.get(k)),
     putAttempts: async a => { attempts.set(a.k, { ...a }); },
     clearAttempts: async k => { attempts.delete(k); },
+
+    addHealthLog: async h => { health.push({ ...h }); },
+    recentHealthLog: async limit => health.slice(-limit).reverse(),
+    pruneHealthLog: async before => { for (let i = health.length - 1; i >= 0; i--) if (health[i].at < before) health.splice(i, 1); },
   };
 }

@@ -39,3 +39,13 @@ CREATE TABLE IF NOT EXISTS attempts (
   reset INTEGER NOT NULL             -- epoch ms when the count goes back to zero
 );
 CREATE INDEX IF NOT EXISTS attempts_reset ON attempts(reset);
+
+-- One row per scheduled health check (see the `scheduled` handler in worker.js). Pruned to the
+-- last ~30 days so this never grows without bound. Nothing personal is ever recorded here.
+CREATE TABLE IF NOT EXISTS health_log (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  at     INTEGER NOT NULL,           -- epoch ms of the check
+  ok     INTEGER NOT NULL,           -- 1 if the database answered, 0 if it did not
+  detail TEXT                        -- short error text, only set when ok = 0
+);
+CREATE INDEX IF NOT EXISTS health_log_at ON health_log(at);

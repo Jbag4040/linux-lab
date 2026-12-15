@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Lab — Status</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+  body{max-width:720px;padding:48px 24px 60px}
+  .statushead{display:flex;align-items:center;gap:14px;margin:0 0 8px}
+  .dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--line2)}
+  .dot.up{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+  .dot.down{background:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 20%,transparent)}
+  .statushead h1{margin:0;font-size:1.3rem}
+  .sublead{color:var(--muted);margin:0 0 32px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);margin:0 0 20px}
+  .uptime{display:flex;align-items:baseline;gap:10px;margin:0 0 18px}
+  .uptime b{font-size:2.1rem;font-weight:700}
+  .uptime span{color:var(--muted);font-size:.92rem}
+  .strip{display:flex;gap:3px;height:36px;align-items:stretch}
+  .strip i{flex:1;min-width:3px;border-radius:3px;background:var(--line2)}
+  .strip i.up{background:var(--teal)}
+  .strip i.down{background:var(--danger)}
+  .striplabels{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;margin-top:8px}
+  .meta{color:var(--muted);font-size:.9rem;line-height:1.7}
+  .meta code{font-size:.85em}
+  .empty{color:var(--muted)}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="statushead"><span class="dot" id="dot"></span><h1>Linux Lab API</h1></div>
+  <p class="sublead">Live status of the account service that syncs progress between devices. The site itself needs none of this — without it, Linux Lab just keeps progress in your browser.</p>
+
+  <div class="card">
+    <div class="uptime"><b id="pct">—</b><span>uptime over the last <span id="n">—</span> checks</span></div>
+    <div class="strip" id="strip"></div>
+    <div class="striplabels"><span id="oldest"></span><span>most recent</span></div>
+  </div>
+
+  <p class="meta" id="meta">Checking…</p>
+  <p class="meta"><a href="./">&larr; Back to Linux Lab</a></p>
+
+<script type="module">
+  import { API_BASE } from './js/config.js';
+
+  const dot = document.getElementById('dot');
+  const pct = document.getElementById('pct');
+  const n = document.getElementById('n');
+  const strip = document.getElementById('strip');
+  const oldest = document.getElementById('oldest');
+  const meta = document.getElementById('meta');
+
+  const fmt = ms => new Date(ms).toLocaleString();
+
+  if (!API_BASE) {
+    meta.textContent = 'No account service is configured for this copy of Linux Lab.';
+  } else {
+    fetch(API_BASE + '/api/status')
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('status ' + r.status)))
+      .then(data => {
+        const checks = (data.checks || []).slice().reverse(); // oldest first for the strip
+        if (!checks.length) {
+          meta.textContent = 'No health checks recorded yet — the first one runs within 15 minutes of deploy.';
+          dot.className = 'dot';
+          return;
+        }
+        const latest = checks[checks.length - 1];
+        dot.className = 'dot ' + (latest.ok ? 'up' : 'down');
+        pct.textContent = (data.uptimePct ?? '—') + '%';
+        n.textContent = checks.length;
+        strip.innerHTML = checks.map(c =>
+          `<i class="${c.ok ? 'up' : 'down'}" title="${fmt(c.at)} — ${c.ok ? 'up' : 'down' + (c.detail ? ': ' + c.detail : '')}"></i>`
+        ).join('');
+        oldest.textContent = fmt(checks[0].at);
+        meta.innerHTML = latest.ok
+          ? `Last checked ${fmt(latest.at)} — healthy.`
+          : `Last checked ${fmt(latest.at)} — <strong style="color:var(--danger)">failing</strong>: ${latest.detail || 'unknown error'}.`;
+      })
+      .catch(err => {
+        meta.textContent = 'Could not reach the status endpoint (' + err.message + ').';
+      });
+  }
+</script>
+</body>
+</html>

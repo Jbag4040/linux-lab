@@ -12,9 +12,15 @@ binding = "DB"
 database_name = "linux-lab"
 database_id = "505446e8-d2a1-4e6c-8e63-b63febd819ee"
 
-# Nightly sweep of expired sessions and stale rate-limit counters.
+# Two schedules on the same `scheduled` handler in src/worker.js, told apart by event.cron:
+#   17 4 * * *   nightly sweep of expired sessions and stale rate-limit counters
+#   */15 * * * * health check every 15 minutes, logged for status.html and alerted on failure
 [triggers]
-crons = ["17 4 * * *"]
+crons = ["17 4 * * *", "*/15 * * * *"]
+
+# Optional. Set with: wrangler secret put ALERT_WEBHOOK_URL
+# A Discord (or other Slack-compatible) incoming webhook URL. Without it, failed health checks are
+# still recorded and shown on status.html, just not announced anywhere.
 
 [observability]
 enabled = true

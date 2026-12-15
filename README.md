@@ -97,6 +97,8 @@ The site is plain static files (`index.html`, `css/`, `js/`), so any static host
 
 Accounts are optional and deployed separately. Without them the lab still runs, and the sign-in screen says plainly that progress stays in that browser. The account API is live on a Cloudflare Worker backed by D1, and a GitHub Actions workflow (`.github/workflows/deploy-worker.yml`) redeploys it automatically on every push that touches `worker/` — no manual `wrangler deploy` needed day to day. See [worker/README.md](worker/README.md) for the setup from scratch, the CI/CD workflow, and what the database does and does not hold.
 
+Its uptime is tracked, not just assumed: a scheduled health check logs to the database every 15 minutes, visible at [status.html](status.html), with an optional webhook alert on failure. The database itself is backed up daily by `.github/workflows/backup-d1.yml`; see [docs/DR-RUNBOOK.md](docs/DR-RUNBOOK.md) for the restore procedure.
+
 DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME records and DNSSEC are declared in `main.tf` and applied through the Cloudflare provider, rather than edited by hand in the dashboard.
 
 ## Security
@@ -125,8 +127,10 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
     js/i18n*.js         translations; messages.js holds terminal messages
     worker/             optional Cloudflare Worker + D1 account API, with its own README
+    status.html         live uptime status for the account API, reading worker/'s /api/status
     terraform/          DNS and DNSSEC for the domain, managed as code with the Cloudflare provider
-    .github/workflows/  CI (tests.yml) and CD (deploy-worker.yml): tests and Worker deploys run on every push
+    docs/DR-RUNBOOK.md  how the account database is backed up and restored
+    .github/workflows/  CI (tests.yml), CD (deploy-worker.yml) and a daily D1 backup (backup-d1.yml)
     tests/              the six test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
