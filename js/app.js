@@ -1,23 +1,25 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261215071530';
-import { practiceChapters } from './practice.js?v=20261215071530';
-import { trp } from './i18n-practice.js?v=20261215071530';
-import { createShell } from './shell.js?v=20261215071530';
-import { createTerminal } from './terminal.js?v=20261215071530';
-import { LANGS, ui, tr } from './i18n.js?v=20261215071530';
-import { trb, trh, trx } from './i18n-body.js?v=20261215071530';
-import { trr } from './i18n-readings.js?v=20261215071530';
-import { m, setLang } from './messages.js?v=20261215071530';
-import { STEPS } from './hintsteps.js?v=20261215071530';
-import { MCQ } from './i18n-mc.js?v=20261215071530';
-import { WHY } from './mcwhy.js?v=20261215071530';
-import { WHYT } from './i18n-mcwhy.js?v=20261215071530';
-import { VERSION } from './version.js?v=20261215071530';
-import { playFinale } from './finale.js?v=20261215071530';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215071530';
-import { playDoomsday } from './doomsday.js?v=20261215071530';
-import { startDemo } from './demo.js?v=20261215071530';
-import { initMobile } from './mobile.js?v=20261215071530';
+import { chapters } from './chapters.js?v=20261215143658';
+import { practiceChapters } from './practice.js?v=20261215143658';
+import { trp } from './i18n-practice.js?v=20261215143658';
+import { createShell } from './shell.js?v=20261215143658';
+import { createTerminal } from './terminal.js?v=20261215143658';
+import { LANGS, ui, tr } from './i18n.js?v=20261215143658';
+import { trb, trh, trx } from './i18n-body.js?v=20261215143658';
+import { trr } from './i18n-readings.js?v=20261215143658';
+import { m, setLang } from './messages.js?v=20261215143658';
+import { STEPS } from './hintsteps.js?v=20261215143658';
+import { MCQ } from './i18n-mc.js?v=20261215143658';
+import { WHY } from './mcwhy.js?v=20261215143658';
+import { WHYT } from './i18n-mcwhy.js?v=20261215143658';
+import { VERSION } from './version.js?v=20261215143658';
+import { playFinale } from './finale.js?v=20261215143658';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215143658';
+import { playDoomsday } from './doomsday.js?v=20261215143658';
+import { startDemo } from './demo.js?v=20261215143658';
+import { initMobile } from './mobile.js?v=20261215143658';
+import { createAuth } from './auth.js?v=20261215143658';
+import { ta, taErr } from './i18n-auth.js?v=20261215143658';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -40,7 +42,14 @@ setLang(lang);
 // Progress is stored per user. The admin account never saves, so reviewing the course cannot unlock anything for real users.
 const pkey = () => mode === 'practice' ? 'linuxlab-practice' : KEY; // practice progress is kept apart from the tutorial
 const chkey = () => mode === 'practice' ? 'linuxlab-pchapter' : 'linuxlab-chapter';
-const save = () => { if (admin || !user) return; try { localStorage.setItem(`${pkey()}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ } };
+// The account layer. It falls back to browser-only accounts when config.js names no API, so the
+// site keeps working exactly as before until the Worker is deployed.
+const auth = createAuth({ onState: () => { try { syncNote(); } catch { /* the card is not built yet */ } } });
+const save = () => {
+  if (admin || !user) return;
+  try { localStorage.setItem(`${pkey()}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ }
+  pushProgress();
+};
 function load(name) {
   try {
     let raw = localStorage.getItem(`${pkey()}:${name}`);
@@ -170,8 +179,7 @@ const mobile = (() => {
 
 function labels() {
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
-  $('lt').textContent = m('userTitle'); $('lh').textContent = m('userHelp'); $('ll').textContent = m('userLabel');
-  $('go').textContent = m('start'); $('chg').textContent = m('changeUser');
+  authLabels();
   $('tagline').textContent = ui(lang).tagline;
   $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios'); $('mtd').textContent = m('modeTutorialSub'); $('msd').textContent = m('modeScenariosSub');
   document.querySelectorAll('.langchips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
@@ -369,21 +377,198 @@ function start(name, isAdmin = false, isVet = false) {
   $('in').focus();
 }
 
-function submit() {
-  if ($('user').value.trim() === 'AMIN*3030') { $('err').textContent = ''; start('admin', true); return; } // admin account: every lesson is unlocked for review
-  if ($('user').value.trim() === 'DEADHAND*235958') { $('err').textContent = ''; start('deadhand', false, true); return; } // the veteran login: skips the 20 scenarios and opens the Impossible one (progress is still saved)
-  const name = $('user').value.trim().toLowerCase();
-  if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = m('userBad'); return; }
+// ---------------------------------------------------------------------------------------------------
+// Accounts. Three panes share the login card: sign in / create account, password recovery, and the
+// one-time screen that shows a new account's recovery phrase.
+// ---------------------------------------------------------------------------------------------------
+let authTab = 'in';           // 'in' = sign in, 'up' = create an account
+let afterPhrase = null;       // the sign-in to finish once the new user has written their phrase down
+
+const PANES = { auth: 'paneAuth', recover: 'paneRecover', phrase: 'panePhrase' };
+function showPane(which) {
+  for (const [name, id] of Object.entries(PANES)) $(id).hidden = name !== which;
+  $('err').textContent = '';
+  $('modeBackBtn').hidden = which === 'phrase';   // no going back while a phrase is on screen
+}
+function setTab(which) {
+  authTab = which;
+  $('tabSignin').setAttribute('aria-selected', String(which === 'in'));
+  $('tabSignup').setAttribute('aria-selected', String(which === 'up'));
+  const up = which === 'up';
+  $('lp2').hidden = !up; $('pass2').hidden = !up;
+  $('pass').autocomplete = up ? 'new-password' : 'current-password';
+  $('forgot').hidden = up;
+  $('err').textContent = '';
+  authLabels();
+}
+// The note under the card says plainly where progress is being kept, which is the sort of thing a
+// person deserves to know without having to ask.
+function syncNote() {
+  const t = ta(lang), el = $('syncnote');
+  const text = {
+    off: t.syncLocal, offline: t.syncOffline, syncing: t.syncSaving,
+    expired: t.errSession,                       // the server stopped trusting this session mid-lesson
+    synced: auth.signedIn() ? t.syncOn : '', unknown: '',
+  }[auth.state] ?? '';
+  el.textContent = text;
+  const warn = auth.state === 'offline' || auth.state === 'expired';
+  el.className = 'syncnote' + (warn ? ' warn' : auth.state === 'synced' && auth.signedIn() ? ' on' : '');
+}
+function authLabels() {
+  const t = ta(lang), up = authTab === 'up';
+  $('tabSignin').textContent = t.tabIn; $('tabSignup').textContent = t.tabUp;
+  $('lt').textContent = up ? t.titleUp : t.titleIn;
+  $('lh').textContent = up ? t.helpUp : t.helpIn;
+  $('ll').textContent = t.labUser; $('lp').textContent = t.labPass; $('lp2').textContent = t.labPass2;
+  $('user').placeholder = t.phUser; $('pass').placeholder = t.phPass; $('pass2').placeholder = t.phPass;
+  $('go').textContent = up ? t.btnUp : t.btnIn;
+  $('forgot').textContent = t.forgot; $('privacy').textContent = t.privacy;
+  $('pwtoggle').setAttribute('aria-label', t.showPass); $('pwtoggle').title = t.showPass;
+  $('rt').textContent = t.recTitle; $('rh').textContent = t.recHelp;
+  $('lrp').textContent = t.labPhrase; $('lnp').textContent = t.labNewPass;
+  $('phrase').placeholder = t.phPhrase; $('newpass').placeholder = t.phPass;
+  $('recgo').textContent = t.btnRec; $('recback').textContent = t.backIn;
+  $('pht').textContent = t.phraseTitle; $('phh').textContent = t.phraseHelp;
+  $('phcopy').textContent = t.phraseCopy; $('phackt').textContent = t.phraseAck; $('phgo').textContent = t.btnPhraseGo;
+  $('chg').textContent = auth.signedIn() ? t.signOut : m('changeUser');
+  syncNote();
+}
+
+// Runs an auth call with the button disabled, so a slow network cannot produce two accounts from
+// one impatient double-click.
+async function busy(btn, fn) {
+  if (btn.disabled) return;
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = ta(lang).busy; $('err').textContent = '';
+  try { return await fn(); }
+  catch (err) { $('err').textContent = taErr(lang, err?.code); return null; }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+
+// Progress moves between devices as two sets of finished ids. Merging is a union: finishing a
+// lesson is permanent, so the laptop's work and the phone's work can both be kept with no conflict.
+const progKeys = name => ({ tutorial: `${KEY}:${name}`, practice: `linuxlab-practice:${name}` });
+function snapshot(name) {
+  const k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } };
+  let chapter = null, pchapter = null;
+  try { chapter = localStorage.getItem('linuxlab-chapter'); pchapter = localStorage.getItem('linuxlab-pchapter'); } catch { /* ignore */ }
+  return { tutorial: get(k.tutorial), practice: get(k.practice), chapter, pchapter };
+}
+function absorb(name, remote) {
+  if (!remote) return;
+  const k = progKeys(name);
+  for (const which of ['tutorial', 'practice']) {
+    let mine = []; try { mine = JSON.parse(localStorage.getItem(k[which]) || '[]'); } catch { /* ignore */ }
+    const both = [...new Set([...mine, ...(remote[which] || [])])];
+    try { localStorage.setItem(k[which], JSON.stringify(both)); } catch { /* ignore */ }
+  }
+  try {
+    if (remote.chapter) localStorage.setItem('linuxlab-chapter', remote.chapter);
+    if (remote.pchapter) localStorage.setItem('linuxlab-pchapter', remote.pchapter);
+  } catch { /* ignore */ }
+}
+// Called after every save(): sends the merged picture up, batched by auth.js.
+const pushProgress = () => { if (auth.signedIn() && user && !admin) auth.push(snapshot(user)); };
+
+// Signs a real account in: pull what the server knows, fold it together with what this browser
+// knows, then open the lab at the first unfinished item.
+async function enter(name) {
+  absorb(name, await auth.pull());
+  pushProgress();
   $('err').textContent = '';
   start(name, false);
 }
 
-$('go').onclick = submit;
-$('user').onkeydown = e => { if (e.key === 'Enter') submit(); };
-$('chg').onclick = () => { endDoom(); clock.cancel(); $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('user').value = user; $('user').focus(); };
+function submit(ev) {
+  ev?.preventDefault();
+  const typed = $('user').value.trim();
+  // The two maintenance logins are handled here and never reach the account server, so they cannot
+  // be registered, guessed from the user list or locked out by the rate limiter.
+  if (typed === 'AMIN*3030') { $('err').textContent = ''; start('admin', true); return; }      // admin: everything unlocked, nothing saved
+  if (typed === 'DEADHAND*235958') { $('err').textContent = ''; start('deadhand', false, true); return; } // veteran: opens the bonus scenario
 
-// First screen: pick the tutorial or the practice scenarios. Both then ask for the username; `mode` decides what starts.
-const pick = m2 => { mode = m2; $('modesel').hidden = true; $('login').hidden = false; $('user').focus(); };
+  const name = typed.toLowerCase(), pass = $('pass').value;
+  if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = ta(lang).errUserBad; return; }
+
+  if (authTab === 'up') {
+    if (pass.length < 8) { $('err').textContent = ta(lang).errPassShort; return; }
+    if (pass !== $('pass2').value) { $('err').textContent = ta(lang).errPassMatch; return; }
+    busy($('go'), async () => {
+      const out = await auth.register(name, pass);
+      $('pass').value = ''; $('pass2').value = '';
+      $('phrasebox').textContent = out.phrase;
+      $('phack').checked = false;
+      $('phcopy').textContent = ta(lang).phraseCopy;
+      afterPhrase = name;
+      showPane('phrase');
+      authLabels();
+    });
+  } else {
+    busy($('go'), async () => {
+      await auth.signIn(name, pass);
+      $('pass').value = '';
+      await enter(name);
+      authLabels();
+    });
+  }
+}
+
+$('paneAuth').addEventListener('submit', submit);
+$('tabSignin').onclick = () => setTab('in');
+$('tabSignup').onclick = () => setTab('up');
+$('pwtoggle').onclick = () => {
+  const on = $('pass').type === 'password';
+  $('pass').type = $('pass2').type = on ? 'text' : 'password';
+  $('pwtoggle').setAttribute('aria-pressed', String(on));
+};
+$('forgot').onclick = () => { $('phrase').value = ''; $('newpass').value = ''; showPane('recover'); $('phrase').focus(); };
+$('recback').onclick = () => { showPane('auth'); $('user').focus(); };
+$('paneRecover').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('user').value.trim().toLowerCase(), phrase = $('phrase').value.trim(), pass = $('newpass').value;
+  if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = ta(lang).errUserBad; return; }
+  if (!phrase) { $('err').textContent = ta(lang).errPhrase; return; }
+  if (pass.length < 8) { $('err').textContent = ta(lang).errPassShort; return; }
+  busy($('recgo'), async () => {
+    await auth.recover(name, phrase, pass);
+    $('phrase').value = ''; $('newpass').value = '';
+    showPane('auth');
+    await enter(name);
+    authLabels();
+  });
+});
+
+$('phcopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('phrasebox').textContent); $('phcopy').textContent = ta(lang).phraseCopied; }
+  catch { // clipboard permission denied, or an insecure origin: select it so it can be copied by hand
+    const r = document.createRange(); r.selectNodeContents($('phrasebox'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+};
+$('phgo').onclick = () => {
+  if (!$('phack').checked) { $('err').textContent = ta(lang).errAck; return; }
+  const name = afterPhrase; afterPhrase = null;
+  $('phrasebox').textContent = '';   // off the screen as soon as it is acknowledged
+  showPane('auth');
+  enter(name).then(authLabels);
+};
+
+$('chg').onclick = async () => {
+  endDoom(); clock.cancel();
+  if (auth.signedIn()) { await auth.flush(); await auth.signOut(); }
+  $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true;
+  $('pass').value = ''; $('pass2').value = '';
+  setTab('in'); showPane('auth');
+  $('user').value = user; $('user').focus();
+};
+
+// First screen: pick the tutorial or the practice scenarios. A signed-in visitor goes straight
+// through to where they left off; everybody else meets the account card. `mode` decides what starts.
+function pick(m2) {
+  mode = m2; $('modesel').hidden = true;
+  if (auth.signedIn()) { enter(auth.user).then(authLabels); return; }
+  $('login').hidden = false; setTab(authTab); showPane('auth'); $('user').focus();
+}
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
@@ -406,5 +591,12 @@ $('lang').onchange = e => {
   $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render();
 };
 
-$('user').value = user;
+$('user').value = auth.user || user;
+setTab('in');
+showPane('auth');
 render();
+// Ask the API whether it is there, so the card can say whether progress will follow this person to
+// another device. Nothing waits on the answer: the lab is usable either way.
+auth.probe().then(syncNote);
+// A last push on the way out catches progress made in the final seconds before a tab is closed.
+addEventListener('pagehide', () => { if (auth.signedIn() && user && !admin) auth.flush(); });

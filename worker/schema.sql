@@ -1,0 +1,41 @@
+-- Linux Lab account database (Cloudflare D1 / SQLite).
+-- Apply with:  wrangler d1 execute linux-lab --remote --file=./schema.sql
+--
+-- Note what is not here: no email, no real name, no IP addresses, no event log. The only way to
+-- contact a person through this database is not to, which is the intention.
+
+CREATE TABLE IF NOT EXISTS users (
+  name      TEXT PRIMARY KEY,        -- lowercase username, 1-20 chars
+  pass_salt TEXT NOT NULL,           -- random per user
+  pass_hash TEXT NOT NULL,           -- SHA-256(salt + ':' + key the browser derived from the password)
+  rec_salt  TEXT NOT NULL,
+  rec_hash  TEXT NOT NULL,           -- the same treatment for the six-word recovery phrase
+  created   INTEGER NOT NULL,        -- epoch ms
+  seen      INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS progress (
+  name     TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,
+  tutorial TEXT NOT NULL DEFAULT '[]',   -- JSON array of finished lesson ids
+  practice TEXT NOT NULL DEFAULT '[]',   -- JSON array of solved scenario ids
+  chapter  TEXT,                         -- where to reopen the sidebar
+  pchapter TEXT,
+  updated  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,       -- SHA-256 of the token; the token itself is never stored
+  name       TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE,
+  created    INTEGER NOT NULL,
+  expires    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_name ON sessions(name);
+CREATE INDEX IF NOT EXISTS sessions_expires ON sessions(expires);
+
+-- Failed sign-in and recovery counters, one row per key per window.
+CREATE TABLE IF NOT EXISTS attempts (
+  k     TEXT PRIMARY KEY,            -- 'login:<user>' or 'recover:<user>'
+  n     INTEGER NOT NULL,
+  reset INTEGER NOT NULL             -- epoch ms when the count goes back to zero
+);
+CREATE INDEX IF NOT EXISTS attempts_reset ON attempts(reset);

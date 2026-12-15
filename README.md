@@ -16,6 +16,7 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
+- **Accounts that follow you.** Register with a username and password and the lab remembers where you are, so you can start a chapter on a laptop and finish it on a phone. No email address is asked for, nothing is tracked, and the password is stretched in the browser so it never leaves the device. A forgotten password is recovered with a six-word phrase shown once at sign-up. The account server is an optional Cloudflare Worker you host yourself; with none configured the same screens create accounts in the browser instead.
 - **Built for a phone, not just shrunk to fit.** On a narrow screen the lesson and the terminal become two panes you switch between, the chapter outline becomes a drawer, the current task stays pinned above the terminal while you type, and a key strip puts `Tab`, `|`, `~`, `/` and command history one tap away instead of three keyboard layers deep. The terminal tracks the on-screen keyboard rather than hiding behind it.
 - **Light and dark themes** that follow the operating system, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
 - Progress is saved in the browser, separately for each username. There are no accounts and no passwords.
@@ -63,16 +64,18 @@ in sight and hands you the characters a phone keyboard buries.
 - **Lessons check state, not text.** Each lesson or scenario defines a `check(view)` function that inspects the simulated machine, so any correct way of solving a task counts.
 - **No dependencies and no build step.** The site is static files, so any static host works. A zero-dependency Node server and a Dockerfile are included for local use.
 - **Cache busting.** `npm run bump-version` rewrites the `?v=` query strings so returning visitors always load the current code.
+- **Accounts without a database you have to trust.** `js/auth.js` derives a key from the password with 600,000 rounds of PBKDF2 and sends only that; the password itself never crosses the network. The optional Worker in `worker/` stores a salted hash of that key, a salted hash of the recovery phrase, and the list of finished lesson ids. Progress is merged as a union, so two devices can never overwrite each other's work. When the network is unavailable the lab keeps working offline and syncs when it returns.
 
 ## Testing
 
-`npm test` runs five suites, and the same command runs in GitHub Actions on every push:
+`npm test` runs six suites, and the same command runs in GitHub Actions on every push:
 
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **fuzz:** about 190,000 random and malformed commands must never crash the shell.
 - **i18n:** every language must have every text key.
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
+- **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
 
 ## Run it locally
 
@@ -93,6 +96,8 @@ Option 3, Docker (serves the site with nginx, the same way you would host it):
 
 The site is plain static files (`index.html`, `css/`, `js/`), so any static host works. It is published with GitHub Pages: push to the main branch and the site updates after a minute or two. Run `npm run bump-version` before pushing so browsers fetch the new files instead of cached ones.
 
+Accounts are optional and deployed separately. Without them the lab still runs, and the sign-in screen says plainly that progress stays in that browser. To turn on cross-device accounts, deploy the Cloudflare Worker in `worker/` and put its address in `js/config.js`; see [worker/README.md](worker/README.md) for the five commands and what the database does and does not hold.
+
 ## Project structure
 
     index.html          page skeleton
@@ -109,8 +114,10 @@ The site is plain static files (`index.html`, `css/`, `js/`), so any static host
     js/doomsday.js      the game-over screen (canvas, SVG and Web Audio)
     js/finale.js        the victory celebration
     js/mc.js            midterm and final exam questions; mcwhy.js explains each answer
+    js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
     js/i18n*.js         translations; messages.js holds terminal messages
-    tests/              the five test suites
+    worker/             optional Cloudflare Worker + D1 account API, with its own README
+    tests/              the six test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
     Dockerfile          nginx image for deployment

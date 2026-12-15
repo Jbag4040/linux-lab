@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=24">
+  <link rel="stylesheet" href="css/styles.css?v=26">
 </head>
 <body>
   <header class="top">
@@ -44,13 +44,51 @@
     </div>
   </section>
   <section id="login" class="login" hidden>
-    <h2 id="lt"></h2>
-    <p id="lh"></p>
-    <label id="ll" for="user"></label>
-    <input id="user" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button id="go"></button>
+    <div class="authtabs" role="tablist">
+      <button id="tabSignin" class="authtab" type="button" role="tab" aria-selected="true" aria-controls="paneAuth"></button>
+      <button id="tabSignup" class="authtab" type="button" role="tab" aria-selected="false" aria-controls="paneAuth"></button>
+    </div>
+
+    <form id="paneAuth" class="authpane" autocomplete="on" novalidate>
+      <h2 id="lt"></h2>
+      <p id="lh"></p>
+      <label id="ll" for="user"></label>
+      <input id="user" name="username" maxlength="20" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <label id="lp" for="pass"></label>
+      <span class="pwwrap">
+        <input id="pass" name="password" type="password" maxlength="200" autocomplete="current-password" required>
+        <button id="pwtoggle" type="button" class="pweye" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.9"/></svg></button>
+      </span>
+      <label id="lp2" for="pass2" hidden></label>
+      <input id="pass2" name="password2" type="password" maxlength="200" autocomplete="new-password" hidden>
+      <button id="go" type="submit"></button>
+      <button id="forgot" type="button" class="linkbtn"></button>
+      <p id="privacy" class="privacy"></p>
+    </form>
+
+    <form id="paneRecover" class="authpane" autocomplete="off" novalidate hidden>
+      <h2 id="rt"></h2>
+      <p id="rh"></p>
+      <label id="lrp" for="phrase"></label>
+      <input id="phrase" maxlength="120" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label id="lnp" for="newpass"></label>
+      <input id="newpass" type="password" maxlength="200" autocomplete="new-password">
+      <button id="recgo" type="submit"></button>
+      <button id="recback" type="button" class="linkbtn"></button>
+    </form>
+
+    <div id="panePhrase" class="authpane" hidden>
+      <h2 id="pht"></h2>
+      <p id="phh"></p>
+      <output id="phrasebox" class="phrasebox"></output>
+      <button id="phcopy" type="button" class="copybtn"></button>
+      <label class="ackrow"><input id="phack" type="checkbox"><span id="phackt"></span></label>
+      <button id="phgo" type="button"></button>
+    </div>
+
     <button id="modeBackBtn" type="button" class="modeback"></button>
     <p id="err" role="alert"></p>
+    <p id="syncnote" class="syncnote"></p>
   </section>
   <div class="layout" id="app" data-pane="lesson" hidden>
     <div class="mtabs" id="mtabs">
@@ -72,6 +110,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261215071530"></script>
+  <script type="module" src="js/app.js?v=20261215143658"></script>
 </body>
 </html>

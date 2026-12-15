@@ -1,6 +1,9 @@
 // Tiny zero-dependency static server. Run with: node server.js (or npm start)
-const http = require('http'), fs = require('fs'), path = require('path');
-const root = __dirname, port = process.env.PORT || 8080;
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.dirname(fileURLToPath(import.meta.url)), port = process.env.PORT || 8080;
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const allowed = /^(index\.html|css\/|js\/|assets\/)/; // only serve site files, never server.js or package.json
 

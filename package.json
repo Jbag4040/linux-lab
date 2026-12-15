@@ -2,7 +2,14 @@
   "name": "linux-lab",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Browser-based interactive Linux trainer",
-  "scripts": { "start": "node server.js", "test": "node tests/solutions.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs && node tests/practice.test.mjs && node tests/clock.test.mjs", "bump-version": "node scripts/bump-cache.mjs" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/solutions.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs && node tests/practice.test.mjs && node tests/clock.test.mjs && node tests/auth.test.mjs",
+    "bump-version": "node scripts/bump-cache.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

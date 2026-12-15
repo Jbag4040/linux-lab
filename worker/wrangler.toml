@@ -1,0 +1,20 @@
+name = "linux-lab-api"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+# The site that is allowed to call this API. Set it to your own origins and nothing else: a
+# wildcard here would let any page on the internet make requests with a visitor's session.
+[vars]
+ALLOWED_ORIGINS = "https://jbag4040.github.io,http://localhost:8080"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linux-lab"
+database_id = "505446e8-d2a1-4e6c-8e63-b63febd819ee"
+
+# Nightly sweep of expired sessions and stale rate-limit counters.
+[triggers]
+crons = ["17 4 * * *"]
+
+[observability]
+enabled = true

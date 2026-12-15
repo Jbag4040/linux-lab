@@ -1,3 +1,11 @@
 node_modules/
 .DS_Store
 *.private.md
+
+# Working notes that stay on your machine
+WASTED-TIME-LOG.txt
+
+# Cloudflare wrangler's local state and anything it writes secrets into
+worker/.wrangler/
+worker/node_modules/
+.dev.vars
