@@ -1,23 +1,23 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261215012754';
-import { practiceChapters } from './practice.js?v=20261215012754';
-import { trp } from './i18n-practice.js?v=20261215012754';
-import { createShell } from './shell.js?v=20261215012754';
-import { createTerminal } from './terminal.js?v=20261215012754';
-import { LANGS, ui, tr } from './i18n.js?v=20261215012754';
-import { trb, trh, trx } from './i18n-body.js?v=20261215012754';
-import { trr } from './i18n-readings.js?v=20261215012754';
-import { m, setLang } from './messages.js?v=20261215012754';
-import { STEPS } from './hintsteps.js?v=20261215012754';
-import { MCQ } from './i18n-mc.js?v=20261215012754';
-import { WHY } from './mcwhy.js?v=20261215012754';
-import { WHYT } from './i18n-mcwhy.js?v=20261215012754';
-import { VERSION } from './version.js?v=20261215012754';
-import { playFinale } from './finale.js?v=20261215012754';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215012754';
-import { playDoomsday } from './doomsday.js?v=20261215012754';
-import { startDemo } from './demo.js?v=20261215012754';
-import { initMobile } from './mobile.js?v=20261215012754';
+import { chapters } from './chapters.js?v=20261215071530';
+import { practiceChapters } from './practice.js?v=20261215071530';
+import { trp } from './i18n-practice.js?v=20261215071530';
+import { createShell } from './shell.js?v=20261215071530';
+import { createTerminal } from './terminal.js?v=20261215071530';
+import { LANGS, ui, tr } from './i18n.js?v=20261215071530';
+import { trb, trh, trx } from './i18n-body.js?v=20261215071530';
+import { trr } from './i18n-readings.js?v=20261215071530';
+import { m, setLang } from './messages.js?v=20261215071530';
+import { STEPS } from './hintsteps.js?v=20261215071530';
+import { MCQ } from './i18n-mc.js?v=20261215071530';
+import { WHY } from './mcwhy.js?v=20261215071530';
+import { WHYT } from './i18n-mcwhy.js?v=20261215071530';
+import { VERSION } from './version.js?v=20261215071530';
+import { playFinale } from './finale.js?v=20261215071530';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215071530';
+import { playDoomsday } from './doomsday.js?v=20261215071530';
+import { startDemo } from './demo.js?v=20261215071530';
+import { initMobile } from './mobile.js?v=20261215071530';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
