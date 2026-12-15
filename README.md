@@ -57,6 +57,45 @@ in sight and hands you the characters a phone keyboard buries.
 | --- | --- | --- |
 | ![The landing page on a phone in Japanese](docs/phone-landing.webp) | ![The lesson pane on a phone in dark mode](docs/phone-course.webp) | ![The terminal pane on a phone, showing the countdown clock, the pinned objective and the key strip](docs/phone-terminal.webp) |
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser(["Browser"])
+
+    subgraph GH["GitHub"]
+        direction TB
+        Repo["main branch"]
+        Tests["tests.yml<br/>CI on every push"]
+        Deploy["deploy-worker.yml<br/>redeploys the Worker"]
+        Backup["backup-d1.yml<br/>daily D1 export"]
+    end
+
+    Pages["GitHub Pages<br/>static site"]
+
+    subgraph CF["Cloudflare"]
+        direction TB
+        DNS["DNS + DNSSEC<br/>jmayo-dev.com"]
+        Worker["Worker<br/>linux-lab-api"]
+        D1[("D1<br/>users · progress · health_log")]
+        Cron["Cron triggers<br/>nightly sweep + 15-min health check"]
+    end
+
+    Terraform["Terraform<br/>main.tf"]
+    Webhook[("Discord webhook")]
+
+    Browser -->|HTTPS| DNS --> Pages
+    Browser <-->|"fetch /api/*"| Worker
+    Worker <--> D1
+    Cron --> Worker
+    Cron -.->|on failure| Webhook
+
+    Repo --> Tests
+    Repo --> Deploy --> Worker
+    Repo --> Backup --> D1
+    Terraform -->|applies| DNS
+```
+
 ## How it works
 
 - **A simulated Linux server in JavaScript.** `js/shell.js` implements a filesystem, users and permissions, processes, a command table and a pipe-capable parser. `js/script.js` interprets bash-like scripts (variables, `if`, `for`, functions). `js/netsim.js` simulates a network with services, a firewall and remote machines.
