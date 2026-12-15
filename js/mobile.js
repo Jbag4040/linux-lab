@@ -16,7 +16,14 @@ const KEYS = [
   { label: '$', ins: '$' }, { label: '"', ins: '"' },
 ];
 
+// Every element this layer drives. If the page is missing one (an index.html that did not travel with its
+// scripts, say), the layer refuses to start rather than throwing half-way through and taking the rest of
+// app.js down with it. The mobile layer is an enhancement; the app has to run without it.
+const NEEDS = ['app', 'side', 'navback', 'in', 'minitask', 'out', 'keys', 'tabLesson', 'tabTerm', 'tabChapters', 'tabChaptersT', 'tabLessonT', 'tabTermT', 'navClose', 'dcloseT', 'nav', 'lesson'];
+
 export function initMobile({ t }) {
+  const missing = NEEDS.filter(id => !$(id));
+  if (missing.length) throw new Error('index.html is missing: ' + missing.join(', '));
   const app = $('app'), aside = $('side'), back = $('navback'), input = $('in'), mini = $('minitask');
   const tabs = { lesson: $('tabLesson'), term: $('tabTerm') };
   const mq = matchMedia(PHONE);

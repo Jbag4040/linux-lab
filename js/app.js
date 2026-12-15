@@ -1,22 +1,22 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261215002228';
-import { practiceChapters } from './practice.js?v=20261215002228';
-import { trp } from './i18n-practice.js?v=20261215002228';
-import { createShell } from './shell.js?v=20261215002228';
-import { createTerminal } from './terminal.js?v=20261215002228';
-import { LANGS, ui, tr } from './i18n.js?v=20261215002228';
-import { trb, trh, trx } from './i18n-body.js?v=20261215002228';
-import { m, setLang } from './messages.js?v=20261215002228';
-import { STEPS } from './hintsteps.js?v=20261215002228';
-import { MCQ } from './i18n-mc.js?v=20261215002228';
-import { WHY } from './mcwhy.js?v=20261215002228';
-import { WHYT } from './i18n-mcwhy.js?v=20261215002228';
-import { VERSION } from './version.js?v=20261215002228';
-import { playFinale } from './finale.js?v=20261215002228';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215002228';
-import { playDoomsday } from './doomsday.js?v=20261215002228';
-import { startDemo } from './demo.js?v=20261215002228';
-import { initMobile } from './mobile.js?v=20261215002228';
+import { chapters } from './chapters.js?v=20261215004311';
+import { practiceChapters } from './practice.js?v=20261215004311';
+import { trp } from './i18n-practice.js?v=20261215004311';
+import { createShell } from './shell.js?v=20261215004311';
+import { createTerminal } from './terminal.js?v=20261215004311';
+import { LANGS, ui, tr } from './i18n.js?v=20261215004311';
+import { trb, trh, trx } from './i18n-body.js?v=20261215004311';
+import { m, setLang } from './messages.js?v=20261215004311';
+import { STEPS } from './hintsteps.js?v=20261215004311';
+import { MCQ } from './i18n-mc.js?v=20261215004311';
+import { WHY } from './mcwhy.js?v=20261215004311';
+import { WHYT } from './i18n-mcwhy.js?v=20261215004311';
+import { VERSION } from './version.js?v=20261215004311';
+import { playFinale } from './finale.js?v=20261215004311';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215004311';
+import { playDoomsday } from './doomsday.js?v=20261215004311';
+import { startDemo } from './demo.js?v=20261215004311';
+import { initMobile } from './mobile.js?v=20261215004311';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -149,7 +149,12 @@ function go(c, i) {
   render();
 }
 
-const mobile = initMobile({ t: () => ui(lang) });
+// The phone layer is an enhancement on top of a layout that already works. If it cannot start, say so in
+// the console and carry on with no-ops, so a problem there can never stop the lessons from rendering.
+const mobile = (() => {
+  try { return initMobile({ t: () => ui(lang) }); }
+  catch (e) { console.error('Linux Lab: the mobile layer is disabled.', e); return { syncTask() {}, labels() {}, solved() {} }; }
+})();
 
 function labels() {
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
