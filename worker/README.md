@@ -78,6 +78,19 @@ Commit that, and accounts start working across devices. Check it is alive with:
 curl https://linux-lab-api.your-subdomain.workers.dev/api/health
 ```
 
+## Keep it deployed automatically
+
+A GitHub Actions workflow at `.github/workflows/deploy-worker.yml` redeploys the Worker on every push
+that touches this folder, using `cloudflare/wrangler-action`. One-time setup:
+
+1. In the Cloudflare dashboard, create an API token from the **Edit Cloudflare Workers** template,
+   scoped to this account only (drop the Zone policy entirely if you're on a `workers.dev` subdomain
+   with no custom domain — it has nothing to scope to and will block token creation otherwise).
+2. Add it as a GitHub repository secret named `CLOUDFLARE_API_TOKEN` (Settings → Secrets and
+   variables → Actions).
+
+After that, `git push` is the whole deploy process. No more running `wrangler deploy` by hand.
+
 ### Free tier
 
 100,000 requests a day. A learner costs a handful of requests per session: one to sign in, one to

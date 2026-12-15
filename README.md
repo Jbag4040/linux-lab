@@ -19,7 +19,6 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 - **Accounts that follow you.** Register with a username and password and the lab remembers where you are, so you can start a chapter on a laptop and finish it on a phone. No email address is asked for, nothing is tracked, and the password is stretched in the browser so it never leaves the device. A forgotten password is recovered with a six-word phrase shown once at sign-up. The account server is an optional Cloudflare Worker you host yourself; with none configured the same screens create accounts in the browser instead.
 - **Built for a phone, not just shrunk to fit.** On a narrow screen the lesson and the terminal become two panes you switch between, the chapter outline becomes a drawer, the current task stays pinned above the terminal while you type, and a key strip puts `Tab`, `|`, `~`, `/` and command history one tap away instead of three keyboard layers deep. The terminal tracks the on-screen keyboard rather than hiding behind it.
 - **Light and dark themes** that follow the operating system, and keyboard focus rings throughout. Animations respect the reduced-motion setting.
-- Progress is saved in the browser, separately for each username. There are no accounts and no passwords.
 
 | Lesson with live checking | Practice scenario in dark mode |
 | --- | --- |
@@ -96,7 +95,7 @@ Option 3, Docker (serves the site with nginx, the same way you would host it):
 
 The site is plain static files (`index.html`, `css/`, `js/`), so any static host works. It is published with GitHub Pages: push to the main branch and the site updates after a minute or two. Run `npm run bump-version` before pushing so browsers fetch the new files instead of cached ones.
 
-Accounts are optional and deployed separately. Without them the lab still runs, and the sign-in screen says plainly that progress stays in that browser. To turn on cross-device accounts, deploy the Cloudflare Worker in `worker/` and put its address in `js/config.js`; see [worker/README.md](worker/README.md) for the five commands and what the database does and does not hold.
+Accounts are optional and deployed separately. Without them the lab still runs, and the sign-in screen says plainly that progress stays in that browser. The account API is live on a Cloudflare Worker backed by D1, and a GitHub Actions workflow (`.github/workflows/deploy-worker.yml`) redeploys it automatically on every push that touches `worker/` — no manual `wrangler deploy` needed day to day. See [worker/README.md](worker/README.md) for the setup from scratch, the CI/CD workflow, and what the database does and does not hold.
 
 ## Project structure
 
@@ -117,6 +116,7 @@ Accounts are optional and deployed separately. Without them the lab still runs, 
     js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
     js/i18n*.js         translations; messages.js holds terminal messages
     worker/             optional Cloudflare Worker + D1 account API, with its own README
+    .github/workflows/  CI (tests.yml) and CD (deploy-worker.yml): tests and Worker deploys run on every push
     tests/              the six test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
