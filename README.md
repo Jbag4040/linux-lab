@@ -97,6 +97,15 @@ The site is plain static files (`index.html`, `css/`, `js/`), so any static host
 
 Accounts are optional and deployed separately. Without them the lab still runs, and the sign-in screen says plainly that progress stays in that browser. The account API is live on a Cloudflare Worker backed by D1, and a GitHub Actions workflow (`.github/workflows/deploy-worker.yml`) redeploys it automatically on every push that touches `worker/` — no manual `wrangler deploy` needed day to day. See [worker/README.md](worker/README.md) for the setup from scratch, the CI/CD workflow, and what the database does and does not hold.
 
+DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME records and DNSSEC are declared in `main.tf` and applied through the Cloudflare provider, rather than edited by hand in the dashboard.
+
+## Security
+
+- **DNSSEC** is enabled on the domain.
+- **Two-factor auth** protects both the Cloudflare and GitHub accounts behind this project (hardware security key and passkeys).
+- **GitHub Advanced Security** is on for the repo: secret scanning with push protection (blocks a commit containing a recognized secret before it reaches GitHub), Dependabot alerts and security updates, and private vulnerability reporting.
+- **A branch ruleset on `main`** restricts deletions, blocks force pushes, and requires the test suite to pass before merging.
+
 ## Project structure
 
     index.html          page skeleton
@@ -116,6 +125,7 @@ Accounts are optional and deployed separately. Without them the lab still runs, 
     js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
     js/i18n*.js         translations; messages.js holds terminal messages
     worker/             optional Cloudflare Worker + D1 account API, with its own README
+    terraform/          DNS and DNSSEC for the domain, managed as code with the Cloudflare provider
     .github/workflows/  CI (tests.yml) and CD (deploy-worker.yml): tests and Worker deploys run on every push
     tests/              the six test suites
     docs/               screenshots used in this README
