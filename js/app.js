@@ -1,25 +1,25 @@
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261215143658';
-import { practiceChapters } from './practice.js?v=20261215143658';
-import { trp } from './i18n-practice.js?v=20261215143658';
-import { createShell } from './shell.js?v=20261215143658';
-import { createTerminal } from './terminal.js?v=20261215143658';
-import { LANGS, ui, tr } from './i18n.js?v=20261215143658';
-import { trb, trh, trx } from './i18n-body.js?v=20261215143658';
-import { trr } from './i18n-readings.js?v=20261215143658';
-import { m, setLang } from './messages.js?v=20261215143658';
-import { STEPS } from './hintsteps.js?v=20261215143658';
-import { MCQ } from './i18n-mc.js?v=20261215143658';
-import { WHY } from './mcwhy.js?v=20261215143658';
-import { WHYT } from './i18n-mcwhy.js?v=20261215143658';
-import { VERSION } from './version.js?v=20261215143658';
-import { playFinale } from './finale.js?v=20261215143658';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261215143658';
-import { playDoomsday } from './doomsday.js?v=20261215143658';
-import { startDemo } from './demo.js?v=20261215143658';
-import { initMobile } from './mobile.js?v=20261215143658';
-import { createAuth } from './auth.js?v=20261215143658';
-import { ta, taErr } from './i18n-auth.js?v=20261215143658';
+import { chapters } from './chapters.js?v=20261216224254';
+import { practiceChapters } from './practice.js?v=20261216224254';
+import { trp } from './i18n-practice.js?v=20261216224254';
+import { createShell } from './shell.js?v=20261216224254';
+import { createTerminal } from './terminal.js?v=20261216224254';
+import { LANGS, ui, tr } from './i18n.js?v=20261216224254';
+import { trb, trh, trx } from './i18n-body.js?v=20261216224254';
+import { trr } from './i18n-readings.js?v=20261216224254';
+import { m, setLang } from './messages.js?v=20261216224254';
+import { STEPS } from './hintsteps.js?v=20261216224254';
+import { MCQ } from './i18n-mc.js?v=20261216224254';
+import { WHY } from './mcwhy.js?v=20261216224254';
+import { WHYT } from './i18n-mcwhy.js?v=20261216224254';
+import { VERSION } from './version.js?v=20261216224254';
+import { playFinale } from './finale.js?v=20261216224254';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261216224254';
+import { playDoomsday } from './doomsday.js?v=20261216224254';
+import { startDemo } from './demo.js?v=20261216224254';
+import { initMobile } from './mobile.js?v=20261216224254';
+import { createAuth } from './auth.js?v=20261216224254';
+import { ta, taErr } from './i18n-auth.js?v=20261216224254';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -408,11 +408,12 @@ function syncNote() {
   const text = {
     off: t.syncLocal, offline: t.syncOffline, syncing: t.syncSaving,
     expired: t.errSession,                       // the server stopped trusting this session mid-lesson
-    synced: auth.signedIn() ? t.syncOn : '', unknown: '',
+    synced: auth.signedIn() ? t.syncOn : '', unknown: t.syncReady,
   }[auth.state] ?? '';
   el.textContent = text;
   const warn = auth.state === 'offline' || auth.state === 'expired';
-  el.className = 'syncnote' + (warn ? ' warn' : auth.state === 'synced' && auth.signedIn() ? ' on' : '');
+  const ok = (auth.state === 'synced' && auth.signedIn()) || auth.state === 'unknown';
+  el.className = 'syncnote' + (warn ? ' warn' : ok ? ' on' : '');
 }
 function authLabels() {
   const t = ta(lang), up = authTab === 'up';
