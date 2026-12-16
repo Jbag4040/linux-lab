@@ -5,7 +5,7 @@ compatibility_date = "2026-01-01"
 # The site that is allowed to call this API. Set it to your own origins and nothing else: a
 # wildcard here would let any page on the internet make requests with a visitor's session.
 [vars]
-ALLOWED_ORIGINS = "https://jbag4040.github.io,http://localhost:8080"
+ALLOWED_ORIGINS = "https://jbag4040.github.io,https://jmayo-dev.com,https://www.jmayo-dev.com,http://localhost:8080"
 
 [[d1_databases]]
 binding = "DB"
