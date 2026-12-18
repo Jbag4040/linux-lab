@@ -3,12 +3,12 @@
 // "- " lines for a list. Command names, flags and paths are never translated, exactly as in the lessons.
 // English is not listed: it lives in readings.js and is what everything falls back to.
 // One file per language, because these are long and a single file would be unmanageable.
-import { ES } from './i18n-read-es.js?v=20261215143658';
-import { DE } from './i18n-read-de.js?v=20261215143658';
-import { LA } from './i18n-read-la.js?v=20261215143658';
-import { TH } from './i18n-read-th.js?v=20261215143658';
-import { JA } from './i18n-read-ja.js?v=20261215143658';
-import { ZH } from './i18n-read-zh.js?v=20261215143658';
+import { ES } from './i18n-read-es.js?v=20261216224254';
+import { DE } from './i18n-read-de.js?v=20261216224254';
+import { LA } from './i18n-read-la.js?v=20261216224254';
+import { TH } from './i18n-read-th.js?v=20261216224254';
+import { JA } from './i18n-read-ja.js?v=20261216224254';
+import { ZH } from './i18n-read-zh.js?v=20261216224254';
 
 const BY_LANG = { es: ES, de: DE, la: LA, th: TH, ja: JA, zh: ZH };
 

@@ -431,3 +431,11 @@ details.chap.bonus>button[aria-current]{color:var(--danger);background:color-mix
 @keyframes clkhit{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @keyframes clkpen{from{opacity:1;transform:translateY(6px)}to{opacity:0;transform:translateY(-22px)}}
 details.chap.bonus>button[aria-current]::before{border-color:var(--danger);background:radial-gradient(circle,var(--danger) 35%,transparent 40%)}
+
+/* Link back to the lab chooser at the site root. */
+.labslink{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:550;
+  font-size:.92rem;color:var(--muted);border:1px solid var(--line2);border-radius:10px;padding:6px 11px;
+  background:var(--panel)}
+.labslink:hover{color:var(--accent);border-color:var(--accent)}
+.labslink svg{width:17px;height:17px;flex:none}
+@media (max-width:620px){.labslink span{display:none}.labslink{padding:6px 8px}}

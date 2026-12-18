@@ -1,4 +1,4 @@
-import { CLEAR } from './shell.js?v=20261215143658';
+import { CLEAR } from './shell.js?v=20261216224254';
 // Terminal UI: renders output, reads input, keeps command history (arrow up and down).
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
