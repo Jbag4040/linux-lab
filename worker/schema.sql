@@ -11,7 +11,13 @@ CREATE TABLE IF NOT EXISTS users (
   rec_salt  TEXT NOT NULL,
   rec_hash  TEXT NOT NULL,           -- the same treatment for the six-word recovery phrase
   created   INTEGER NOT NULL,        -- epoch ms
-  seen      INTEGER NOT NULL
+  seen      INTEGER NOT NULL,
+  -- Two-letter country code, as Cloudflare reports it at the edge, refreshed on each sign-in.
+  -- A country and nothing finer: no city, no region, no IP address, stored or logged. It is here
+  -- so the admin console can answer "roughly where is this course being used", which is the only
+  -- question about location worth asking of a free teaching site. NULL where Cloudflare does not
+  -- say, which includes every local development request.
+  country   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS progress (

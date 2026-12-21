@@ -13,6 +13,12 @@ creates accounts in the browser instead and everything else works the same.
 | salted hash of your recovery phrase | so a forgotten password is not the end |
 | list of finished lesson ids | so the next device knows where you are |
 | created / last-seen timestamps | housekeeping |
+| two-letter country code | so the admin console can answer "where is this being used" |
+
+The country is whatever Cloudflare reports at the edge, refreshed on each sign-in. A country and
+nothing finer: no city, no region, and no IP address is stored or written to a log here or
+anywhere else in this service. It is NULL for anybody who signed up before this column existed and
+for every request from a local development server.
 
 There is no email address, no real name, no IP log, no analytics, no cookies and no third-party
 request anywhere in this code. There is nothing in the database that could be sold to a marketer,
@@ -64,6 +70,14 @@ Create the tables and deploy:
 ```sh
 npx wrangler d1 execute linux-lab --remote --file=./schema.sql
 npx wrangler deploy
+```
+
+If the database was created before a column was added, `schema.sql` will not add it —
+`CREATE TABLE IF NOT EXISTS` does nothing to a table that already exists. Apply the files in
+`migrations/` instead, oldest first; each is safe to run twice except where it says otherwise:
+
+```sh
+npx wrangler d1 execute linux-lab --remote --file=migrations/0002-country.sql
 ```
 
 Wrangler prints the Worker's address. Put it in `js/config.js`:
@@ -151,6 +165,7 @@ Accounts vanish when you stop the process.
 | GET | `/api/progress` | | `{user, progress}` |
 | PUT | `/api/progress` | `{tutorial, practice, chapter, pchapter}` | `{user, progress}` merged |
 | DELETE | `/api/account` | | `{ok}` |
+| GET | `/api/admin/users` | | `{count, users}` — needs the admin key, see below |
 
 `key` is the hex key the browser derived; the password itself never appears. Everything after
 `/api/logout` needs `Authorization: Bearer <token>`.
@@ -164,9 +179,37 @@ Errors come back as `{error: "code"}` with codes the browser turns into translat
 and recovery deliberately give the same answer for a wrong password and an unknown username, so the
 API cannot be used to find out who has an account.
 
+## The admin console
+
+`GET /api/admin/users` is the only route that returns anybody else's rows, so it is the only route
+with a real secret in front of it:
+
+```
+wrangler secret put ADMIN_KEY        # a long random string of your choosing
+```
+
+Send it as `Authorization: Bearer <ADMIN_KEY>`. It returns one row per account — username, country,
+when they joined, when they were last seen, how many tutorial and practice lessons they have
+finished, and where they are up to. It never returns a hash, a salt or a session token.
+
+With **no** `ADMIN_KEY` set the route answers `404`, not `403`, and so does a wrong key. A 403 would
+confirm to anybody scanning that there is an admin surface here worth guessing at. Wrong keys are
+rate-limited like password guesses, and the comparison hashes both sides first so a wrong key costs
+the same time as a right one.
+
+The key is **not** `AMIN*3030`. That string, typed at any of the three sign-in screens, unlocks the
+lessons in that one browser by setting a flag in `sessionStorage`; it lives in a public repository,
+so it is worth what a public string is worth and is not accepted here. The browser-side console page
+is `admin.html` on the hub, which asks for the real key and keeps it for the tab only.
+
+A session token is not an admin key either — the console and the courses share an origin, so a
+stolen course session must buy nothing here. `tests/auth.test.mjs` asserts exactly that.
+
 ## Tests
 
 `npm test` at the repo root runs `tests/auth.test.mjs`, which drives this handler directly with an
 in-memory store and a fixed clock — no wrangler, no network, no database. It covers registration,
-sign-in, rate limiting, session expiry, recovery, progress merging, input validation, CORS and
-account deletion.
+sign-in, rate limiting, session expiry, recovery, progress merging, input validation, CORS,
+account deletion, and the admin route: that it is absent without a key, refuses a session token,
+throttles guesses, never leaks a hash, and records a country only when the edge reports a valid
+one and never blanks a known one.

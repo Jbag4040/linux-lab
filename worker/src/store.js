@@ -10,11 +10,18 @@ export function d1Store(db) {
   const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results || [];
   return {
     getUser: name => one('SELECT name, pass_salt, pass_hash, rec_salt, rec_hash FROM users WHERE name = ?', name),
+    // The admin console's one read. Ordered newest-seen first, because that is the column
+    // anybody looking at this list actually cares about.
+    listUsers: limit => all(
+      'SELECT u.name, u.created, u.seen, u.country, p.tutorial, p.practice, p.chapter, p.pchapter, p.updated'
+      + ' FROM users u LEFT JOIN progress p ON p.name = u.name ORDER BY u.seen DESC LIMIT ?', limit),
     addUser: u => run(
-      'INSERT INTO users (name, pass_salt, pass_hash, rec_salt, rec_hash, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      u.name, u.pass_salt, u.pass_hash, u.rec_salt, u.rec_hash, u.created, u.created),
+      'INSERT INTO users (name, pass_salt, pass_hash, rec_salt, rec_hash, created, seen, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      u.name, u.pass_salt, u.pass_hash, u.rec_salt, u.rec_hash, u.created, u.created, u.country || null),
     setPassword: (name, salt, hash) => run('UPDATE users SET pass_salt = ?, pass_hash = ? WHERE name = ?', salt, hash, name),
-    touchUser: (name, at) => run('UPDATE users SET seen = ? WHERE name = ?', at, name),
+    // COALESCE keeps the last known country when a request arrives without one, so signing in
+    // from a local dev server does not blank out what the edge reported yesterday.
+    touchUser: (name, at, country) => run('UPDATE users SET seen = ?, country = COALESCE(?, country) WHERE name = ?', at, country || null, name),
     deleteUser: name => run('DELETE FROM users WHERE name = ?', name),
 
     getProgress: name => one('SELECT tutorial, practice, chapter, pchapter, updated FROM progress WHERE name = ?', name),
@@ -52,9 +59,12 @@ export function memStore() {
   return {
     _users: users, _progress: progress, _sessions: sessions, _attempts: attempts, _health: health,
     getUser: async name => copy(users.get(name)),
-    addUser: async u => { if (users.has(u.name)) throw new Error('UNIQUE constraint failed: users.name'); users.set(u.name, { ...u, seen: u.created }); },
+    listUsers: async limit => [...users.values()]
+      .sort((a, b) => (b.seen || 0) - (a.seen || 0)).slice(0, limit)
+      .map(u => ({ ...copy(u), ...(progress.get(u.name) || {}) })),
+    addUser: async u => { if (users.has(u.name)) throw new Error('UNIQUE constraint failed: users.name'); users.set(u.name, { ...u, seen: u.created, country: u.country || null }); },
     setPassword: async (name, salt, hash) => { const u = users.get(name); if (u) { u.pass_salt = salt; u.pass_hash = hash; } },
-    touchUser: async (name, at) => { const u = users.get(name); if (u) u.seen = at; },
+    touchUser: async (name, at, country) => { const u = users.get(name); if (u) { u.seen = at; if (country) u.country = country; } },
     deleteUser: async name => { users.delete(name); progress.delete(name); for (const [h, s] of sessions) if (s.name === name) sessions.delete(h); },
 
     getProgress: async name => copy(progress.get(name)),

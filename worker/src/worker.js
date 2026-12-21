@@ -115,6 +115,15 @@ async function newSession(store, name, now) {
 
 // The token itself is never stored, only its hash, so a copy of the database does not let anybody
 // resume a live session.
+// The only location this service knows: the two-letter country Cloudflare attaches at the edge.
+// Not derived from an IP address here and never stored alongside one — the IP never reaches the
+// database or a log. Anything that is not two ASCII letters is discarded rather than guessed at,
+// which is why local development stores nothing.
+function countryOf(request) {
+  const c = request.cf && request.cf.country;
+  return typeof c === 'string' && /^[A-Z]{2}$/.test(c) ? c : null;
+}
+
 async function whoIs(store, request, now) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -127,7 +136,7 @@ async function whoIs(store, request, now) {
 // ---------------------------------------------------------------------------------------------------
 // The request handler
 // ---------------------------------------------------------------------------------------------------
-export async function handle(request, store, now = Date.now(), origins = ['*']) {
+export async function handle(request, store, now = Date.now(), origins = ['*'], adminKey = '') {
   const headers = cors(origins, request);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (headers['access-control-allow-origin'] === 'null') return json({ error: 'origin' }, 403, headers);
@@ -150,6 +159,51 @@ export async function handle(request, store, now = Date.now(), origins = ['*']) 
     return send({ service: 'linux-lab', uptimePct, checks: rows.map(r => ({ at: r.at, ok: !!r.ok, detail: r.detail || null })) });
   }
 
+  // ---- admin: who is using this -----------------------------------------------------------------
+  // The one route that returns other people's rows, so it is the one route with a real secret in
+  // front of it. The secret is a Worker secret (wrangler secret put ADMIN_KEY), never a string in
+  // the repository: the AMIN*3030 login that unlocks the course in a browser is public, so it can
+  // unlock content on one machine and must never be able to read a user list.
+  //
+  // With no ADMIN_KEY configured the route does not exist at all, rather than returning 403. A 403
+  // would confirm to anyone scanning that there is an admin surface here worth guessing at.
+  if (path === '/api/admin/users' && request.method === 'GET') {
+    if (!adminKey) return no('notFound', 404);
+    // The throttle is checked before the key is looked at, the way signing in does it. Checking it
+    // only after a failed compare would let somebody interleave guesses with a known-good key and
+    // never meet the limit.
+    if (await tooMany(store, 'admin', now, MAX_RECOVER_FAILS)) return no('tooMany', 429);
+    const sent = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    // Both sides are hashed first so the comparison runs over equal lengths whatever was sent,
+    // and a wrong key costs the same time as a right one.
+    if (!sameSecret(await sha256hex('admin:' + sent), await sha256hex('admin:' + adminKey))) {
+      await countFail(store, 'admin', now);
+      return no('notFound', 404);
+    }
+    await store.clearAttempts('admin');
+
+    const rows = await store.listUsers(500);
+    return send({
+      count: rows.length,
+      users: rows.map(r => {
+        const p = shapeProgress(r.updated != null ? r : emptyProgress(r.name));
+        const done = p.tutorial.length + p.practice.length;
+        return {
+          user: r.name,
+          country: r.country || null,     // null means Cloudflare did not say, not "nowhere"
+          created: r.created,
+          seen: r.seen,
+          updated: r.updated || null,
+          lessons: p.tutorial.length,
+          practice: p.practice.length,
+          done,
+          chapter: p.chapter,
+          pchapter: p.pchapter,
+        };
+      }),
+    });
+  }
+
   // ---- register -------------------------------------------------------------------------------
   if (path === '/api/register' && request.method === 'POST') {
     const body = await readBody(request);
@@ -167,7 +221,7 @@ export async function handle(request, store, now = Date.now(), origins = ['*']) 
     // show it to anybody later. If the person loses it, it is genuinely gone.
     const rec = await makeVerifier(await sha256hex('recovery:' + name + ':' + phrase));
     try {
-      await store.addUser({ name, pass_salt: pass.salt, pass_hash: pass.hash, rec_salt: rec.salt, rec_hash: rec.hash, created: now });
+      await store.addUser({ name, pass_salt: pass.salt, pass_hash: pass.hash, rec_salt: rec.salt, rec_hash: rec.hash, created: now, country: countryOf(request) });
     } catch { return no('userTaken', 409); }  // two sign-ups racing for the same name
     await store.putProgress(emptyProgress(name));
     const token = await newSession(store, name, now);
@@ -191,7 +245,7 @@ export async function handle(request, store, now = Date.now(), origins = ['*']) 
     if (!user || !ok) { await countFail(store, 'login:' + name, now); return no('signinBad', 401); }
 
     await store.clearAttempts('login:' + name);
-    await store.touchUser(name, now);
+    await store.touchUser(name, now, countryOf(request));
     const token = await newSession(store, name, now);
     const stored = (await store.getProgress(name)) || emptyProgress(name);
     return send({ user: name, token, progress: shapeProgress(stored) });
@@ -261,7 +315,7 @@ export default {
   async fetch(request, env) {
     const origins = (env.ALLOWED_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
     try {
-      return await handle(request, d1Store(env.DB), Date.now(), origins);
+      return await handle(request, d1Store(env.DB), Date.now(), origins, env.ADMIN_KEY || '');
     } catch (err) {
       // Never leak a stack trace to the browser; the detail goes to the Worker log instead.
       console.error('linux-lab api', err?.stack || err);

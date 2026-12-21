@@ -256,5 +256,113 @@ const signUp = async (store, name = 'ada', key = KEY) => (await call(store, '/ap
   }
 }
 
+// ---------------------------------------------------------------------------------------------------
+// the admin console's one endpoint
+// ---------------------------------------------------------------------------------------------------
+{
+  const ADMIN = 'a-long-random-admin-key';
+  // handle() takes the key as its fifth argument, the way the Worker entry point passes env.ADMIN_KEY.
+  const adminCall = async (store, { key, country } = {}) => {
+    const headers = { origin: ORIGIN, ...(key ? { authorization: 'Bearer ' + key } : {}) };
+    const r = new Request('https://api.test/api/admin/users', { method: 'GET', headers });
+    if (country) Object.defineProperty(r, 'cf', { value: { country }, configurable: true });
+    const res = await handle(r, store, clock, [ORIGIN], ADMIN);
+    let data = null; try { data = await res.json(); } catch { /* 204 */ }
+    return { status: res.status, data };
+  };
+  // Registering or signing in while Cloudflare reports a country, the way the edge does.
+  const fromCountry = async (store, path, body, country) => {
+    const r = req(path, { body });
+    Object.defineProperty(r, 'cf', { value: { country }, configurable: true });
+    const res = await handle(r, store, clock, [ORIGIN], ADMIN);
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+
+  {
+    const s = fresh();
+    await signUp(s, 'ada');
+    // With no key configured the route must not exist, not merely refuse.
+    const off = await handle(new Request('https://api.test/api/admin/users', { method: 'GET', headers: { origin: ORIGIN } }), s, clock, [ORIGIN], '');
+    eq(off.status, 404, 'with no ADMIN_KEY set the admin route does not exist');
+
+    eq((await adminCall(s)).status, 404, 'no key sent is a 404, which does not advertise the route');
+    eq((await adminCall(s, { key: 'wrong' })).status, 404, 'a wrong key is a 404 too');
+    eq((await adminCall(s, { key: ADMIN + 'x' })).status, 404, 'a key with the right prefix still fails');
+
+    const good = await adminCall(s, { key: ADMIN });
+    eq(good.status, 200, 'the right key is let through');
+    eq(good.data.count, 1, 'one account, one row');
+    eq(good.data.users[0].user, 'ada', 'the row names the account');
+    eq(good.data.users[0].done, 0, 'a new account has finished nothing');
+    eq(good.data.users[0].country, null, 'a sign-up with no edge country stores none rather than guessing');
+    ok(!('pass_hash' in good.data.users[0]) && !('rec_hash' in good.data.users[0]),
+      'the admin list never carries a password or recovery hash');
+    ok(!JSON.stringify(good.data).includes('pass_salt'), 'nor a salt');
+  }
+
+  {
+    // Country is recorded at sign-up and refreshed at sign-in, and never blanked by a request
+    // that arrives without one (a local dev server, say).
+    const s = fresh();
+    await fromCountry(s, '/api/register', { user: 'ada', key: KEY }, 'IE');
+    let row = (await adminCall(s, { key: ADMIN })).data.users[0];
+    eq(row.country, 'IE', 'the country Cloudflare reported at sign-up is kept');
+
+    await fromCountry(s, '/api/login', { user: 'ada', key: KEY }, 'PT');
+    row = (await adminCall(s, { key: ADMIN })).data.users[0];
+    eq(row.country, 'PT', 'signing in from elsewhere updates it');
+
+    await call(s, '/api/login', { body: { user: 'ada', key: KEY } });   // no cf at all
+    row = (await adminCall(s, { key: ADMIN })).data.users[0];
+    eq(row.country, 'PT', 'a request with no country leaves the last known one alone');
+
+    for (const bad of ['', 'XYZ', 'ie', 'T1', 12, null]) {
+      const s2 = fresh();
+      await fromCountry(s2, '/api/register', { user: 'bob', key: KEY }, bad);
+      eq((await adminCall(s2, { key: ADMIN })).data.users[0].country, null,
+        `a country of ${JSON.stringify(bad)} is discarded, not stored`);
+    }
+  }
+
+  {
+    // Progress is reported, and the newest-seen account comes first.
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    clock += 1000;
+    const bob = await signUp(s, 'bob');
+    await call(s, '/api/progress', { method: 'PUT', token: ada.token, body: { tutorial: ['t1', 't2', 't3'], practice: ['p1'], chapter: 'ch-4' } });
+    clock += 1000;
+    await call(s, '/api/progress', { method: 'PUT', token: bob.token, body: { tutorial: ['t1'] } });
+    const rows = (await adminCall(s, { key: ADMIN })).data.users;
+    eq(rows[0].user, 'bob', 'the most recently seen account is listed first');
+    ok(rows.every((r, i) => i === 0 || rows[i - 1].seen >= r.seen), 'the whole list runs newest-seen first');
+    const a = rows.find(r => r.user === 'ada');
+    eq(a.lessons, 3, 'finished lessons are counted');
+    eq(a.practice, 1, 'practice is counted separately');
+    eq(a.done, 4, 'done is the two added together');
+    eq(a.chapter, 'ch-4', 'the lesson the person has reached is reported');
+    ok(a.updated !== null, 'the row says when progress last moved');
+    ok(bob.token !== ada.token, 'sanity: two accounts, two sessions');
+  }
+
+  {
+    // A session token is not an admin key. This is the mistake worth guarding against: the
+    // console and the course share an origin, so a stolen course session must buy nothing here.
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    eq((await adminCall(s, { key: ada.token })).status, 404, 'a valid session token is not an admin key');
+  }
+
+  {
+    // Guessing the key is rate-limited like everything else that takes a secret.
+    const s = fresh();
+    await signUp(s, 'ada');
+    let last = 0;
+    for (let i = 0; i < 8; i++) last = (await adminCall(s, { key: 'guess' + i })).status;
+    eq(last, 429, 'repeated wrong keys are throttled');
+    eq((await adminCall(s, { key: ADMIN })).status, 429, 'and the throttle holds even for the right key');
+  }
+}
+
 console.log(`auth: ${checks} checks across the API, the crypto and ${AUTH_LANGS.length} languages, ${problems} problems`);
 process.exit(problems ? 1 : 0);

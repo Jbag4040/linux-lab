@@ -31,7 +31,10 @@ http.createServer(async (req, res) => {
 
   // '*' here, in a development server only: the deployed Worker takes its allowed origins from
   // ALLOWED_ORIGINS in wrangler.toml and should never be opened up like this.
-  const out = await handle(request, store, Date.now(), ['*']);
+  // The admin key for development. Set ADMIN_KEY in the environment to use a different one; the
+  // deployed Worker reads it from a real secret and never from a default like this.
+  const adminKey = process.env.ADMIN_KEY || 'dev-admin-key';
+  const out = await handle(request, store, Date.now(), ['*'], adminKey);
   const text = await out.text();
   res.writeHead(out.status, Object.fromEntries(out.headers));
   res.end(text);

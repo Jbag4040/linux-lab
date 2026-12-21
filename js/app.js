@@ -28,6 +28,14 @@ let course = chapters; // the chapter list of the current mode
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
+/* The maintenance flag is shared with the hub and Latin Lab through sessionStorage on this
+   one origin, so admin mode survives a hop between the three pages in the same tab and dies
+   when the tab closes. It carries no token: the server knows nothing about it. */
+const ADMIN_FLAG = 'labs-admin';
+const maintenanceKind = () => { try { return sessionStorage.getItem(ADMIN_FLAG) || null; } catch (e) { return null; } };
+const setMaintenance = k => { try { sessionStorage.setItem(ADMIN_FLAG, k); } catch (e) { /* private mode */ } };
+const clearMaintenance = () => { try { sessionStorage.removeItem(ADMIN_FLAG); } catch (e) { /* nothing to clear */ } };
+
 let done = new Set(), current = 0, user = '', admin = false, vet = false; // `vet`: the Dead Hand veteran login, which opens only the Impossible scenario
 const celebrated = new Set(); // chapter ids already celebrated this session, so the banner shows once per chapter
 const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
@@ -484,9 +492,10 @@ function submit(ev) {
   ev?.preventDefault();
   const typed = $('user').value.trim();
   // The two maintenance logins are handled here and never reach the account server, so they cannot
-  // be registered, guessed from the user list or locked out by the rate limiter.
-  if (typed === 'AMIN*3030') { $('err').textContent = ''; start('admin', true); return; }      // admin: everything unlocked, nothing saved
-  if (typed === 'DEADHAND*235958') { $('err').textContent = ''; start('deadhand', false, true); return; } // veteran: opens the bonus scenario
+  // be registered, guessed from the user list or locked out by the rate limiter. The flag is also
+  // written so the hub and Latin Lab agree about admin mode; see maintenanceKind above.
+  if (typed === 'AMIN*3030') { $('err').textContent = ''; setMaintenance('admin'); start('admin', true); return; }      // admin: everything unlocked, nothing saved
+  if (typed === 'DEADHAND*235958') { $('err').textContent = ''; setMaintenance('vet'); start('deadhand', false, true); return; } // veteran: opens the bonus scenario
 
   const name = typed.toLowerCase(), pass = $('pass').value;
   if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = ta(lang).errUserBad; return; }
@@ -556,6 +565,9 @@ $('phgo').onclick = () => {
 
 $('chg').onclick = async () => {
   endDoom(); clock.cancel();
+  /* Leaving the account also leaves admin mode. Without this, the flag survives and pick()
+     drops you straight back in, so the button would look broken. */
+  clearMaintenance();
   if (auth.signedIn()) { await auth.flush(); await auth.signOut(); }
   $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true;
   $('pass').value = ''; $('pass2').value = '';
@@ -567,6 +579,12 @@ $('chg').onclick = async () => {
 // through to where they left off; everybody else meets the account card. `mode` decides what starts.
 function pick(m2) {
   mode = m2; $('modesel').hidden = true;
+  /* A maintenance login set at the hub is honoured here, and takes precedence over a real
+     session: without this, signing in at the hub skipped the screen below, which is the
+     only place that understood AMIN*3030, so the admin login became unreachable. */
+  const maint = maintenanceKind();
+  if (maint === 'admin') { start('admin', true); return; }
+  if (maint === 'vet') { start('deadhand', false, true); return; }
   if (auth.signedIn()) { enter(auth.user).then(authLabels); return; }
   $('login').hidden = false; setTab(authTab); showPane('auth'); $('user').focus();
 }

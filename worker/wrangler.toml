@@ -18,6 +18,12 @@ database_id = "505446e8-d2a1-4e6c-8e63-b63febd819ee"
 [triggers]
 crons = ["17 4 * * *", "*/15 * * * *"]
 
+# Required before the admin console works. Set with: wrangler secret put ADMIN_KEY
+# A long random string of your choosing — it is the only thing standing between the open internet
+# and a list of everybody who has an account. It is deliberately NOT in this file and NOT in the
+# repository: a secret in a public repo is not a secret. With no ADMIN_KEY set, /api/admin/users
+# answers 404 and the console shows nothing, which is the safe default.
+
 # Optional. Set with: wrangler secret put ALERT_WEBHOOK_URL
 # A Discord (or other Slack-compatible) incoming webhook URL. Without it, failed health checks are
 # still recorded and shown on status.html, just not announced anywhere.
