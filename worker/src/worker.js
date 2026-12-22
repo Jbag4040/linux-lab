@@ -81,11 +81,42 @@ const cleanIds = v => (Array.isArray(v) ? v : [])
 const cleanTag = v => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null);
 const union = (a, b) => [...new Set([...a, ...b])].sort();
 
-const emptyProgress = name => ({ name, tutorial: '[]', practice: '[]', chapter: null, pchapter: null, updated: 0 });
+const emptyProgress = name => ({ name, tutorial: '[]', practice: '[]', chapter: null, pchapter: null, labs: '{}', updated: 0 });
+
+/* The other labs' progress, as a blob per lab. The cap is per lab and generous — a Latin Lab
+   account that has finished all 686 sentences in both directions is about 85 KB — but it is
+   there, because this column is opaque to the server and an opaque column with no limit is an
+   invitation. */
+const LAB_MAX = 128 * 1024;
+const LAB_RE = /^[a-z][a-z0-9-]{0,15}$/;
+
+/* Merge the incoming labs blob with the stored one, per lab, newest wins.
+   The server does not look inside `data` and never merges two versions of it: it only refuses
+   to let an older one replace a newer one. Reconciling two live versions needs to know what the
+   fields mean, and only the lab that wrote them does. A client that gets a newer blob back than
+   it sent is expected to merge locally and push the result. */
+function mergeLabs(storedJson, incoming) {
+  let stored = {};
+  try { stored = JSON.parse(storedJson || '{}') || {}; } catch { stored = {}; }
+  if (!incoming || typeof incoming !== 'object') return stored;
+  for (const [lab, entry] of Object.entries(incoming)) {
+    if (!LAB_RE.test(lab)) continue;                       // not a lab name we will store
+    if (!entry || typeof entry !== 'object') continue;
+    const at = Number(entry.updated);
+    if (!Number.isFinite(at) || at <= 0) continue;         // undated: cannot be ordered, so ignored
+    const was = stored[lab];
+    if (was && Number(was.updated) > at) continue;         // stale: the stored one is newer
+    const blob = { updated: at, data: entry.data === undefined ? null : entry.data };
+    if (JSON.stringify(blob).length > LAB_MAX) continue;   // too big: keep what is there
+    stored[lab] = blob;
+  }
+  return stored;
+}
 const shapeProgress = row => ({
   tutorial: JSON.parse(row.tutorial || '[]'),
   practice: JSON.parse(row.practice || '[]'),
   chapter: row.chapter, pchapter: row.pchapter, updated: row.updated,
+  labs: (() => { try { return JSON.parse(row.labs || '{}') || {}; } catch { return {}; } })(),
 });
 
 async function mergeProgress(store, name, incoming, now) {
@@ -98,6 +129,7 @@ async function mergeProgress(store, name, incoming, now) {
     // practice mode cannot wipe where the other device left off.
     chapter: cleanTag(incoming.chapter) ?? stored.chapter,
     pchapter: cleanTag(incoming.pchapter) ?? stored.pchapter,
+    labs: JSON.stringify(mergeLabs(stored.labs, incoming.labs)),
     updated: now,
   };
   await store.putProgress(merged);

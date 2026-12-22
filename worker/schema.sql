@@ -26,6 +26,15 @@ CREATE TABLE IF NOT EXISTS progress (
   practice TEXT NOT NULL DEFAULT '[]',   -- JSON array of solved scenario ids
   chapter  TEXT,                         -- where to reopen the sidebar
   pchapter TEXT,
+  -- Progress belonging to the other labs on this origin, as JSON: { "<lab>": { updated, data } }.
+  -- The server never looks inside `data`. Latin Lab's progress is a different shape from Linux
+  -- Lab's and will change again, and a column per lab — or worse, this file knowing what a
+  -- Latin passage score looks like — would make every change to a lab a change to the database.
+  -- What the server does enforce is that a blob never goes backwards in time: a PUT carrying an
+  -- older `updated` than the stored one is ignored for that lab, so a device that has been
+  -- offline for a week cannot overwrite what a device used yesterday wrote. Merging two live
+  -- versions is the client's job, since only the client knows what the fields mean.
+  labs     TEXT NOT NULL DEFAULT '{}',
   updated  INTEGER NOT NULL
 );
 

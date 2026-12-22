@@ -364,5 +364,118 @@ const signUp = async (store, name = 'ada', key = KEY) => (await call(store, '/ap
   }
 }
 
+// ---------------------------------------------------------------------------------------------------
+// the labs column: progress belonging to the other labs on this origin
+// ---------------------------------------------------------------------------------------------------
+{
+  const putLabs = (s, token, labs) => call(s, '/api/progress', { method: 'PUT', token, body: { labs } });
+  const getLabs = async (s, token) => (await call(s, '/api/progress', { method: 'GET', token })).data.progress.labs;
+
+  {
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    eq(JSON.stringify(await getLabs(s, ada.token)), '{}', 'a new account carries no other-lab progress');
+
+    const r = await putLabs(s, ada.token, { latin: { updated: 1000, data: { xp: 40, best: { 'cat-1.1': 90 } } } });
+    eq(r.status, 200, 'a lab blob is accepted');
+    eq(r.data.progress.labs.latin.data.xp, 40, 'and comes back');
+    eq(r.data.progress.labs.latin.updated, 1000, 'with the timestamp the client set, not the server clock');
+
+    /* The server must not look inside, so an arbitrary shape has to survive untouched. */
+    const odd = { nested: { deep: [1, 2, { x: null }] }, 'a key with spaces': true, n: -3.5 };
+    await putLabs(s, ada.token, { latin: { updated: 2000, data: odd } });
+    eq(JSON.stringify((await getLabs(s, ada.token)).latin.data), JSON.stringify(odd),
+      'the blob is stored verbatim — the server never reshapes what it does not understand');
+  }
+
+  {
+    /* The rule that matters: a device that has been offline must not be able to roll the
+       account back when it reconnects. */
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    await putLabs(s, ada.token, { latin: { updated: 5000, data: { xp: 900 } } });
+
+    await putLabs(s, ada.token, { latin: { updated: 4000, data: { xp: 10 } } });
+    eq((await getLabs(s, ada.token)).latin.data.xp, 900, 'an older blob does not overwrite a newer one');
+    eq((await getLabs(s, ada.token)).latin.updated, 5000, 'and the stored timestamp stands');
+
+    await putLabs(s, ada.token, { latin: { updated: 5000, data: { xp: 950 } } });
+    eq((await getLabs(s, ada.token)).latin.data.xp, 950, 'the same timestamp is accepted, so a client that merged and pushed back wins');
+
+    await putLabs(s, ada.token, { latin: { updated: 6000, data: { xp: 1000 } } });
+    eq((await getLabs(s, ada.token)).latin.data.xp, 1000, 'and a newer one is taken');
+  }
+
+  {
+    /* Each lab is independent, and writing one must not disturb another. */
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    await putLabs(s, ada.token, { latin: { updated: 1000, data: 'L' }, chem: { updated: 1000, data: 'C' } });
+    await putLabs(s, ada.token, { latin: { updated: 2000, data: 'L2' } });
+    const labs = await getLabs(s, ada.token);
+    eq(labs.latin.data, 'L2', 'the lab that was written changed');
+    eq(labs.chem.data, 'C', 'and the one that was not is untouched');
+
+    /* A Linux Lab push carries no labs key at all, and must not wipe the column. */
+    await call(s, '/api/progress', { method: 'PUT', token: ada.token, body: { tutorial: ['t1'] } });
+    const after = (await call(s, '/api/progress', { method: 'GET', token: ada.token })).data.progress;
+    eq(after.labs.latin.data, 'L2', 'a push with no labs key leaves the other labs alone');
+    eq(after.tutorial.length, 1, 'while still recording its own progress');
+  }
+
+  {
+    /* Rubbish must be refused rather than stored, since this column is opaque and therefore
+       the one place where nothing downstream would notice. */
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    await putLabs(s, ada.token, { latin: { updated: 1000, data: 'good' } });
+    const rubbish = [
+      ['UPPER', { UPPER: { updated: 2000, data: 'x' } }],
+      ['a name that is far too long to be a lab', { 'a-name-that-is-far-too-long-to-be-a-lab': { updated: 2000, data: 'x' } }],
+      ['no timestamp', { other: { data: 'x' } }],
+      ['a timestamp that is not a number', { other: { updated: 'soon', data: 'x' } }],
+      ['a negative timestamp', { other: { updated: -1, data: 'x' } }],
+      ['an entry that is not an object', { other: 'x' }],
+      ['a null entry', { other: null }],
+    ];
+    for (const [what, labs] of rubbish) {
+      await putLabs(s, ada.token, labs);
+      const got = await getLabs(s, ada.token);
+      ok(!('other' in got) && !('UPPER' in got), `${what} is refused`);
+      eq(got.latin.data, 'good', `and ${what} leaves what was already stored alone`);
+    }
+    await putLabs(s, ada.token, { latin: { updated: 3000 } });
+    eq((await getLabs(s, ada.token)).latin.data, null, 'a blob with no data at all stores null rather than undefined');
+  }
+
+  {
+    /* The cap. An opaque column with no limit is an invitation. */
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    await putLabs(s, ada.token, { latin: { updated: 1000, data: 'small' } });
+    const huge = 'x'.repeat(200 * 1024);
+    await putLabs(s, ada.token, { latin: { updated: 2000, data: huge } });
+    eq((await getLabs(s, ada.token)).latin.data, 'small', 'a blob past the cap is refused, keeping what was there');
+
+    /* And a realistic full Latin Lab account is comfortably inside it. */
+    const best = {};
+    for (let i = 0; i < 1372; i++) best['passage-' + i + '.1'] = { pct: 100, at: 1797000000000 };
+    await putLabs(s, ada.token, { latin: { updated: 3000, data: { xp: 98000, best } } });
+    eq(Object.keys((await getLabs(s, ada.token)).latin.data.best).length, 1372,
+      'a finished account — 1,372 scores, about 85 KB — fits well inside the cap');
+  }
+
+  {
+    /* Another account's blob is not reachable, which is the whole point of the session check. */
+    const s = fresh();
+    const ada = await signUp(s, 'ada');
+    const bob = await signUp(s, 'bob');
+    await putLabs(s, ada.token, { latin: { updated: 1000, data: 'ada only' } });
+    eq(JSON.stringify(await getLabs(s, bob.token)), '{}', "one account cannot see another's lab progress");
+    const noToken = await call(s, '/api/progress', { method: 'PUT', body: { labs: { latin: { updated: 1, data: 'x' } } } });
+    eq(noToken.status, 401, 'and writing one needs a session');
+  }
+}
+
 console.log(`auth: ${checks} checks across the API, the crypto and ${AUTH_LANGS.length} languages, ${problems} problems`);
 process.exit(problems ? 1 : 0);

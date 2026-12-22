@@ -24,12 +24,13 @@ export function d1Store(db) {
     touchUser: (name, at, country) => run('UPDATE users SET seen = ?, country = COALESCE(?, country) WHERE name = ?', at, country || null, name),
     deleteUser: name => run('DELETE FROM users WHERE name = ?', name),
 
-    getProgress: name => one('SELECT tutorial, practice, chapter, pchapter, updated FROM progress WHERE name = ?', name),
+    getProgress: name => one('SELECT tutorial, practice, chapter, pchapter, labs, updated FROM progress WHERE name = ?', name),
     putProgress: p => run(
-      `INSERT INTO progress (name, tutorial, practice, chapter, pchapter, updated) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO progress (name, tutorial, practice, chapter, pchapter, labs, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(name) DO UPDATE SET tutorial = excluded.tutorial, practice = excluded.practice,
-         chapter = excluded.chapter, pchapter = excluded.pchapter, updated = excluded.updated`,
-      p.name, p.tutorial, p.practice, p.chapter, p.pchapter, p.updated),
+         chapter = excluded.chapter, pchapter = excluded.pchapter, labs = excluded.labs,
+         updated = excluded.updated`,
+      p.name, p.tutorial, p.practice, p.chapter, p.pchapter, p.labs || '{}', p.updated),
 
     getSession: hash => one('SELECT token_hash, name, expires FROM sessions WHERE token_hash = ?', hash),
     addSession: s => run('INSERT INTO sessions (token_hash, name, created, expires) VALUES (?, ?, ?, ?)', s.token_hash, s.name, s.created, s.expires),

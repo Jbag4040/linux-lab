@@ -14,6 +14,7 @@ creates accounts in the browser instead and everything else works the same.
 | list of finished lesson ids | so the next device knows where you are |
 | created / last-seen timestamps | housekeeping |
 | two-letter country code | so the admin console can answer "where is this being used" |
+| other labs' progress, as one opaque blob per lab | so progress follows an account between devices |
 
 The country is whatever Cloudflare reports at the edge, refreshed on each sign-in. A country and
 nothing finer: no city, no region, and no IP address is stored or written to a log here or
@@ -78,6 +79,7 @@ If the database was created before a column was added, `schema.sql` will not add
 
 ```sh
 npx wrangler d1 execute linux-lab --remote --file=migrations/0002-country.sql
+npx wrangler d1 execute linux-lab --remote --file=migrations/0003-labs.sql
 ```
 
 Wrangler prints the Worker's address. Put it in `js/config.js`:
@@ -179,6 +181,32 @@ Errors come back as `{error: "code"}` with codes the browser turns into translat
 and recovery deliberately give the same answer for a wrong password and an unknown username, so the
 API cannot be used to find out who has an account.
 
+## Other labs' progress
+
+Latin Lab is served from the same origin and shares this account, so its progress rides along
+in `progress.labs`: a JSON object, one entry per lab, each `{ updated, data }`.
+
+**The server never looks inside `data`.** Latin Lab's state is a different shape from Linux
+Lab's and will change again, and a column per lab — or this worker knowing what a passage score
+is — would make every change to a lab a change to the database. What the server does enforce:
+
+- a blob never goes backwards: a PUT carrying an older `updated` than the stored one is ignored
+  for that lab, so a device that has been offline for a week cannot overwrite yesterday's work;
+- the same timestamp is accepted, so a client that pulled, merged and pushed back wins;
+- each lab is independent, and a push carrying no `labs` key at all leaves the column alone —
+  which is what every Linux Lab push does;
+- a lab name must be lowercase and short, and a blob is capped at 128 KB. A Latin Lab account
+  that has finished all 686 sentences in both directions is about 85 KB, so the cap is generous,
+  but an opaque column with no limit is an invitation.
+
+Merging two live versions is the client's job, since only the lab that wrote the fields knows
+what they mean. `tests/auth.test.mjs` covers all of the above, including that one account cannot
+read another's blob.
+
+Adding the column to a database that already exists needs `migrations/0003-labs.sql`;
+`schema.sql` will not do it, because `CREATE TABLE IF NOT EXISTS` does nothing to a table that
+is already there.
+
 ## The admin console
 
 `GET /api/admin/users` is the only route that returns anybody else's rows, so it is the only route
@@ -210,6 +238,6 @@ stolen course session must buy nothing here. `tests/auth.test.mjs` asserts exact
 `npm test` at the repo root runs `tests/auth.test.mjs`, which drives this handler directly with an
 in-memory store and a fixed clock — no wrangler, no network, no database. It covers registration,
 sign-in, rate limiting, session expiry, recovery, progress merging, input validation, CORS,
-account deletion, and the admin route: that it is absent without a key, refuses a session token,
+account deletion, the other labs' progress column, and the admin route: that it is absent without a key, refuses a session token,
 throttles guesses, never leaks a hash, and records a country only when the edge reports a valid
 one and never blanks a known one.
