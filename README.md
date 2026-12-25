@@ -180,3 +180,7 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
 - New lesson: add an object `{ id, title, body, task, hint, check(view) }` to a chapter's `items`.
 - New command: add a function to `commands` in `js/shell.js`.
 - New translation: add the text to the matching i18n file; anything missing falls back to English.
+
+## Security audit
+
+An independent penetration test of the whole jmayo-dev.com labs suite on **24 December 2026** found **no exploitable vulnerabilities** across the four apps or either Cloudflare Worker: 103 checks against the real server code passed, and the client code is free of DOM-based XSS. The full write-up — methodology, results per component, and the low-severity hardening items — is in [SECURITY-AUDIT-2026-12-24.md](SECURITY-AUDIT-2026-12-24.md).
