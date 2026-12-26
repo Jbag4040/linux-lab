@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The time limit of the Impossible scenario: a 2:00 briefing countdown, then 1 hour 30 minutes on the clock.
 // Every 10 minutes an alert appears in the terminal (some of them are lies, the player is told so), with two more at 5:00 and 1:00.
 export const BRIEF_S = 120, LIMIT_S = 90 * 60, PENALTY_S = 5 * 60; // every mistake takes 5:00 off the clock

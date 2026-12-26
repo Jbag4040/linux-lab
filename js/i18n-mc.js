@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translated multiple-choice questions. Neutral questions (commands as options) only carry a translated stem `s`; others also carry the four options `o` in the same order as the English data in mc.js.
 export const MCQ = {
  "es": {

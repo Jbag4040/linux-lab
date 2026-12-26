@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 4: Processes and Resources. Lessons teach processes, resources, services, logs and cron; scenarios combine them with earlier chapters.
 // Text uses `backticks` for code and **double stars** for bold. Translations are added in i18n files by id.
 export const lessons4 = [

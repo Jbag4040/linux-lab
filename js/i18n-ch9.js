@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translations for the Midterm, the Final Exam and the three final scenarios (es, de, la, th, ja, zh). Merged by i18n.js and i18n-body.js.
 export const T9 = {
  "midterm": {

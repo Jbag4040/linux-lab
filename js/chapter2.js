@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 2: Files and Text. Lessons teach file handling and text tools; scenarios combine them with Chapter 1.
 // Text uses `backticks` for code and **double stars** for bold. Translations are added in i18n files by id.
 export const lessons2 = [

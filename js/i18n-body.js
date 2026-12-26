@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Lesson explanations per language. `backticks` become <code> and **double stars** become bold.
 // Missing entries fall back to the English text in lessons.js / scenarios.js.
 const B = {

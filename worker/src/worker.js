@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Linux Lab account API: register, sign in, recover a password, and sync course progress between
 // a desktop and a phone. Runs as a Cloudflare Worker in front of a D1 database.
 //

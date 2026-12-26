@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Throws a large number of odd, malformed and destructive commands at the simulated shell and checks that none
 // of them ever throws an exception or hangs. A crash here is a crash in a learner's browser tab.
 import { createShell } from '../js/shell.js';

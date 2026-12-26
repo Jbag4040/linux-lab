@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Tiny zero-dependency static server. Run with: node server.js (or npm start)
 import http from 'node:http';
 import fs from 'node:fs';

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Bumps the site's cache-busting version: run this once before you commit a deploy
 // (`npm run bump-version`). It generates a new version string, writes it to
 // js/version.js, and rewrites every `?v=...` query on:

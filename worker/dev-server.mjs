@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Runs the account API on your own machine, with the real worker code and an in-memory database,
 // so you can try registration and cross-device sync before deploying anything to Cloudflare.
 //

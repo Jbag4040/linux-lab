@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Phone and small-tablet behaviour. On a wide screen none of this runs: the outline, the lesson and the
 // terminal all fit side by side. On a narrow one they cannot, so the lesson and the terminal become two
 // panes you switch between, the outline becomes a drawer, and the terminal grows a strip of the keys that

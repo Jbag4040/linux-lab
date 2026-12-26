@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.

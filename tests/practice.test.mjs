@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Checks the practice scenarios without a browser:
 //  1. Structure: exactly 20 scenarios, levels in order (easy to difficult), every stage has text and 3 non-empty hints.
 //  2. Behaviour: following the hints solves the scenario. For every stage, the commands in its level-3 hint (the

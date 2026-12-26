@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 8: Troubleshooting and Capstone. Lessons teach a method for finding faults; scenarios mix skills from all chapters.
 // Text uses `backticks` for code. Translations are added in i18n files by id. The capstone exam lives in exams.js.
 const src = (v, p) => v.read(p) ?? '';

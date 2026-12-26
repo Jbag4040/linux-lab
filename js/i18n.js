@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translations. Missing strings fall back to English, so a language can be completed one piece at a time.
 // In task text, `backticks` become <code>. Command output in the terminal stays English, as on a real server.
 export const LANGS = [['en', 'English'], ['es', 'Español'], ['th', 'ไทย'], ['ja', '日本語'], ['zh', '中文'], ['de', 'Deutsch'], ['la', 'Latina']];

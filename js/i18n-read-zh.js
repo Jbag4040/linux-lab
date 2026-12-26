@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chinese readings. Paragraph count must match the English original in readings.js (the i18n test checks it).
 const r = (t, ...b) => ({ t, b: b.join('\n\n') });
 

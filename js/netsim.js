@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
 import { m } from './messages.js?v=20261216224254';

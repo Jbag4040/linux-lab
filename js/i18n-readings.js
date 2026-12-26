@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translations of the readings, keyed by the same id as js/readings.js. Each entry is { t: title, b: body },
 // with the body in the same paragraph format: blank line between paragraphs, "## " for a heading, a run of
 // "- " lines for a list. Command names, flags and paths are never translated, exactly as in the lessons.

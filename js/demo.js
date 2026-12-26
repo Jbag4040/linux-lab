@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The decorative terminal on the opening screen. It types a short tour, then a few real commands from the bonus
 // scenario (every output below was produced by the lab's own shell), then clears and starts again, forever.
 // Nothing here is translated: it is commands and their output. It never shows the way out of the rigged ending.

@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translated `man` page descriptions (see man.js). Only the long explanation is translated; the one-line summary,
 // the usage line and the examples stay the same in every language, like the commands themselves.
 export const MANT = {

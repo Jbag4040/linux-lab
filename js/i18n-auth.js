@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Text for the registration, sign-in and recovery screens, in the seven course languages.
 // Usernames, commands and the recovery words themselves are never translated.
 const A = {

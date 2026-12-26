@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Hashing and random values for the account API. Uses only WebCrypto, which exists both in the
 // Cloudflare Workers runtime and in Node, so the same code runs in production and in the tests.
 //

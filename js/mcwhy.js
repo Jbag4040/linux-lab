@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // For every multiple-choice question: `r` is the lesson that teaches it, `e` explains the correct answer first and then
 // each wrong option, in the same order as the options in mc.js (the correct option is always first there).
 export const WHY = {

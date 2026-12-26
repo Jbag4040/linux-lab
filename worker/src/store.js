@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Every database call the API makes goes through this small interface. Two implementations:
 // d1Store for the real Cloudflare D1 database, memStore for the tests.
 //

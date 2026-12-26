@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 import { CLEAR } from './shell.js?v=20261216224254';
 // Terminal UI: renders output, reads input, keeps command history (arrow up and down).
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {

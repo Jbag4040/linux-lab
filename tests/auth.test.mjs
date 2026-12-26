@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Tests for the account API in worker/ and the translated strings the sign-in screens use.
 // The Worker handler is driven directly with an in-memory store and a fixed clock, so these run
 // in plain Node with no wrangler, no network and no database.

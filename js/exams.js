@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // End-of-chapter exams. Each exam is a list of tasks checked live against the terminal state; there are no hints.
 // An exam is an item with `exam: true`. Its `setup` gives a fresh lab when it starts. Translations: see i18n-exams.js.
 const ran = (v, re) => v.ran(re);

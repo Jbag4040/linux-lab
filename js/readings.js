@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Readings: the "why" that sits between the lessons.
 //
 // A lesson tells you which command to type. A reading tells you what is actually happening underneath,

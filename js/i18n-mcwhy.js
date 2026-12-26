@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translated "why" explanations for the exam questions (see mcwhy.js). Order: correct answer, then the three wrong options.
 export const WHYT = {
  "es": {

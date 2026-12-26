@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 6: Advanced Networking. Lessons teach port tests, traceroute, dig, curl, firewall rules, connections and netplan.
 // Text uses `backticks` for code. Translations are added in i18n files by id.
 const YAML_BAD = 'network:\n  version: 2\n  ethernets:\n    eth0:\n      addresses: [192.168.1.50/24]\n      gateway4: 192.168.1.254\n      nameservers:\n        addresses: [192.168.1.99]\n';

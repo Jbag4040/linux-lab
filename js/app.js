@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
 import { chapters } from './chapters.js?v=20261216224254';
 import { practiceChapters } from './practice.js?v=20261216224254';

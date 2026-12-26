@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 3 and exam translations (es, de, la, th, ja, zh). Merged into T, B and H by i18n.js and i18n-body.js.
 export const T3 = {
   "c3-id": { es: ["¿Quién soy?", "Ejecuta `whoami`, `id` y `groups`, y luego mira otra cuenta con `id alice`."], de: ["Wer bin ich?", "Führe `whoami`, `id` und `groups` aus und sieh dir dann mit `id alice` ein anderes Konto an."], la: ["Quis sum?", "Mandata `whoami`, `id` et `groups` exsequere, deinde aliud rationem cum `id alice` inspice."], th: ["ฉันคือใคร?", "รัน `whoami`, `id` และ `groups` แล้วดูบัญชีอื่นด้วย `id alice`"], ja: ["私は誰？", "`whoami`、`id`、`groups` を実行し、続けて `id alice` で別のアカウントを調べてください。"], zh: ["我是谁？", "运行 `whoami`、`id` 和 `groups`，然后用 `id alice` 查看另一个账户。"] },

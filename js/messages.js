@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Terminal and login messages per language. Command names, flags and keywords stay English (as on a real server).
 // A value can be a function when it needs arguments. Missing entries fall back to English.
 let lang = 'en';

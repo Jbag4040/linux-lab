@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // "Fix the broken server" scenarios. setup({ sys, write }) breaks the simulated server;
 // check(view) returns true once the fix is in place AND the learner has verified it.
 export const scenarios = [

@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Checks the time limit of the Impossible scenario: the timeline (2:00 briefing, 1:30:00 clock, alerts every 10 minutes),
 // the alert texts in all 7 languages, and the clock itself driven by a fake time source.
 import { createClock, fmt, ALERTS, CLOCK_KEYS, BRIEF_S, LIMIT_S } from '../js/clock.js';

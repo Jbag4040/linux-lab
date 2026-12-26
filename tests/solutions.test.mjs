@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Runs a known-correct set of commands against every lesson, scenario and quiz, and checks that:
 //  - the item is NOT already marked done before the commands run (a check that is too easy to satisfy by accident), and
 //  - the item IS done after the commands run (the check still matches a real solution).

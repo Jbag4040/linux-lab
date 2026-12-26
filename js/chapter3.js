@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 3: Users and Permissions. Lessons teach accounts, modes, owners and sudo; scenarios combine them with Chapters 1 and 2.
 // Text uses `backticks` for code and **double stars** for bold. Translations are added in i18n files by id.
 export const lessons3 = [

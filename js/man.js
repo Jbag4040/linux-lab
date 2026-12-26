@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // English reference text for the `man` command. One entry per command: `what` is the one-line summary shown next to
 // the name, `synopsis` is the usage line (never translated, like real man pages), `desc` is the longer explanation
 // (translated per language in i18n-man.js), and `examples` are ready-to-run lines shown as-is in every language.

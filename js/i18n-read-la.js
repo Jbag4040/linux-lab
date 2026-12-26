@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Latin readings. Paragraph count must match the English original in readings.js (the i18n test checks it).
 // Vocabulary follows the rest of the Latin translation: mandatum (command), tabula (file),
 // directorium (directory), servitor (server), rete (network), inscriptio (address), murus igneus (firewall).

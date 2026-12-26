@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Checks that nothing in the UI silently renders blank or "undefined" in a non-English language, by comparing
 // each language's keys against English rather than opening a browser.
 import { LANGS, ui } from '../js/i18n.js';

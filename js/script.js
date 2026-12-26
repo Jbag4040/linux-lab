@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Mini bash interpreter for the simulated shell (Chapter 7).
 // It splits text into statements, parses if/for/while/functions, expands variables and $(...) and runs
 // each simple command through `env.simple(text)` (the shell's own pipeline runner).

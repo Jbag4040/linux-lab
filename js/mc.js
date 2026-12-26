@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Multiple-choice exams: the Midterm (after Chapter 4) and the Final Exam (after Chapter 8). Pass mark is 70%.
 // Question format: Q(id, stem, options, indexOfCorrectOption, neutral). A neutral question has options that are
 // commands or numbers and never need translating, so only its stem is translated (see i18n-mc.js).

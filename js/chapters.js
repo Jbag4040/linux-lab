@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapters group lessons and scenarios. To add a chapter: write its lessons/scenarios (unique ids),
 // then add an entry below. The login screen lists every chapter automatically.
 import { lessons } from './lessons.js?v=20261216224254';

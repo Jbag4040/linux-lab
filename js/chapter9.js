@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The three in-depth final scenarios. They come after the Final Exam and mix skills from every chapter.
 // Each one has a live checklist of problems (like a quiz) AND three progressive hints (like a lesson).
 // Hints are written in `hints`: a nudge, then the tools, then the exact commands.

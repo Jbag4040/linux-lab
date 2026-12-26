@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 7: Shell Scripting. Lessons teach scripts, variables, arguments, conditions, loops, exit codes, functions and a scheduled backup.
 // Text uses `backticks` for code. Translations are added in i18n files by id.
 // Checks run the learner's scripts with v.exec(line), which works on a copy of the lab and restores it afterwards.

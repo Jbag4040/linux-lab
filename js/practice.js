@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Practice scenarios: 20 hands-on problems listed from easy to difficult, in four levels of five.
 // Each scenario is a story plus a list of STAGES. A stage has a live checklist entry (`text`), a check, and three
 // progressive hints: 1 = a nudge, 2 = the tool to use, 3 = the exact command. The app shows the hints of the first

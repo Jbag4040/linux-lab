@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The doomsday screen, shown when the time of the Impossible scenario runs out: missiles come down, bombs explode, mushroom clouds rise,
 // the city burns and collapses, people run and fall, and children cry in the dark. Pure DOM, SVG and canvas, with synthesized sound
 // (with a mute button). With "reduce motion" switched on, it is a still picture with the same message and no sound.

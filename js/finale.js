@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The victory show for the "Impossible" scenario: night-sky fireworks, fighter jets with coloured contrails, confetti
 // and a crowd that bows in thanks. Pure DOM, SVG and canvas (no libraries). `playFinale` returns a function that closes it.
 // With "reduce motion" switched on in the system, the show is a still picture with the same message.

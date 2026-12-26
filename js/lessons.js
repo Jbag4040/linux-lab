@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Lesson content lives here as plain data. Add a lesson by adding an object.
 // check(view) runs after every command: view.cwd, view.node(path), view.ran(regex).
 export const lessons = [

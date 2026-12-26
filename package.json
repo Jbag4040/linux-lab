@@ -11,5 +11,7 @@
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "author": "Jonathan Philip Mayo",
+  "license": "UNLICENSED"
 }

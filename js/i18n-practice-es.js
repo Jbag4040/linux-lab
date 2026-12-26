@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Practice scenario translations (es). Same order and structure as practice.js: t = title, b = story, s = stage texts, h = three hints per stage.
 // Back-ticked commands are never translated.
 export const ES = {

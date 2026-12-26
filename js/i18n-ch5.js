@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 5 and exam translations (es, de, la, th, ja, zh). Merged by i18n.js and i18n-body.js.
 export const T5 = {
  "c5-keygen": {

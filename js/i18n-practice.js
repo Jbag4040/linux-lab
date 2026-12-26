@@ -1,3 +1,4 @@
+/* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translations of the practice scenarios, looked up by scenario id: trp(id, lang) -> { t, b, s: [stage texts], h: [[3 hints] per stage] } or null.
 import { ES } from './i18n-practice-es.js?v=20261216224254';
 import { DE } from './i18n-practice-de.js?v=20261216224254';
