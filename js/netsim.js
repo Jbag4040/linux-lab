@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
-import { m } from './messages.js?v=20261230191556';
+import { m } from './messages.js?v=20261230235115';
 const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22', web02: '10.0.0.23', app01: '10.20.0.31', rocky01: '10.0.0.41', 'shop.example.com': '192.168.1.50', 'checkip.amazonaws.com': '192.0.2.1' };
 export const HOME_IP = '192.0.2.44'; // the public address this lab has on the simulated internet
 const CODES = { 200: 'OK', 301: 'Moved Permanently', 403: 'Forbidden', 404: 'Not Found', 502: 'Bad Gateway' };
