@@ -6,6 +6,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && ln -s vim.tiny /usr/bin/vim \
  && (find / -xdev -type f -perm /6000 -exec chmod a-s {} + || true) \
+ && (! id ubuntu >/dev/null 2>&1 || userdel --remove ubuntu) \
  && useradd --create-home --uid 10001 --shell /bin/bash student \
  && mkdir -p /opt/lab-home && cp -a /etc/skel/. /opt/lab-home/ && chown -R student:student /opt/lab-home
 COPY welcome.sh /etc/profile.d/lab.sh
