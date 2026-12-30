@@ -35,7 +35,7 @@ http.createServer(async (req, res) => {
   // The admin key for development. Set ADMIN_KEY in the environment to use a different one; the
   // deployed Worker reads it from a real secret and never from a default like this.
   const adminKey = process.env.ADMIN_KEY || 'dev-admin-key';
-  const out = await handle(request, store, Date.now(), ['*'], adminKey);
+  const out = await handle(request, store, Date.now(), ['*'], adminKey, process.env.LAB_SIGNING_KEY || '');
   const text = await out.text();
   res.writeHead(out.status, Object.fromEntries(out.headers));
   res.end(text);

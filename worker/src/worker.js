@@ -3,7 +3,8 @@
 // a desktop and a phone. Runs as a Cloudflare Worker in front of a D1 database.
 //
 // What this stores, and nothing else: a username, a salted hash of a key derived from the password,
-// a salted hash of the recovery phrase, the list of lesson ids finished, and two timestamps.
+// a salted hash of the recovery phrase, the list of lesson ids finished, two timestamps, a country
+// code, and for people who asked for a real Linux machine, whether that was approved.
 // There is no email address, no name, no IP log, no analytics and no third-party request of any
 // kind, so there is nothing here that could be sold to anybody even if somebody wanted to.
 //
@@ -12,6 +13,7 @@
 
 import { sha256hex, randomHex, makeVerifier, checkVerifier, makePhrase, tidyPhrase, sameSecret } from './crypto.js';
 import { d1Store } from './store.js';
+import { labRoutes, labAdmin, adminOk } from './labs.js';
 
 const DAY = 86400000;
 const SESSION_DAYS = 90;          // how long a sign-in lasts before the password is needed again
@@ -169,7 +171,7 @@ async function whoIs(store, request, now) {
 // ---------------------------------------------------------------------------------------------------
 // The request handler
 // ---------------------------------------------------------------------------------------------------
-export async function handle(request, store, now = Date.now(), origins = ['*'], adminKey = '') {
+export async function handle(request, store, now = Date.now(), origins = ['*'], adminKey = '', labKey = '') {
   const headers = cors(origins, request);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (headers['access-control-allow-origin'] === 'null') return json({ error: 'origin' }, 403, headers);
@@ -235,6 +237,13 @@ export async function handle(request, store, now = Date.now(), origins = ['*'], 
         };
       }),
     });
+  }
+
+  // Real Linux machines: who asked for access, and who gets it. Same key and same throttle as the list above.
+  if (path === '/api/admin/lab' && (request.method === 'GET' || request.method === 'PUT')) {
+    const code = await adminOk({ request, adminKey, store, now, tooMany, countFail, max: MAX_RECOVER_FAILS });
+    if (code !== 200) return no(code === 429 ? 'tooMany' : 'notFound', code);
+    return labAdmin({ method: request.method, body: request.method === 'PUT' ? await readBody(request) : null, store, now, send, no });
   }
 
   // ---- register -------------------------------------------------------------------------------
@@ -322,6 +331,9 @@ export async function handle(request, store, now = Date.now(), origins = ['*'], 
 
   if (!who) return no('session', 401);
 
+  const lab = await labRoutes({ path, method: request.method, who, store, now, labKey, send, no });
+  if (lab) return lab;
+
   if (path === '/api/progress' && request.method === 'GET') {
     const stored = (await store.getProgress(who.name)) || emptyProgress(who.name);
     return send({ user: who.name, progress: shapeProgress(stored) });
@@ -348,7 +360,7 @@ export default {
   async fetch(request, env) {
     const origins = (env.ALLOWED_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
     try {
-      return await handle(request, d1Store(env.DB), Date.now(), origins, env.ADMIN_KEY || '');
+      return await handle(request, d1Store(env.DB), Date.now(), origins, env.ADMIN_KEY || '', env.LAB_SIGNING_KEY || '');
     } catch (err) {
       // Never leak a stack trace to the browser; the detail goes to the Worker log instead.
       console.error('linux-lab api', err?.stack || err);

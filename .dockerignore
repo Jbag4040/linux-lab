@@ -2,3 +2,5 @@ node_modules
 .git
 *.zip
 README.md
+labserver
+worker

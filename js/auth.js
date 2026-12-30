@@ -13,8 +13,8 @@
 // 256-bit key, and only that key is sent or stored. See worker/src/crypto.js for why the slow step
 // belongs on this side.
 
-import { API_BASE, API_TIMEOUT_MS } from './config.js?v=20261230182632';
-import { WORDS } from './words.js?v=20261230182632';
+import { API_BASE, API_TIMEOUT_MS } from './config.js?v=20261230191556';
+import { WORDS } from './words.js?v=20261230191556';
 
 const ITERATIONS = 600000;        // OWASP's 2023 floor for PBKDF2-HMAC-SHA256
 const SESSION_KEY = 'linuxlab-session';
@@ -121,6 +121,7 @@ function remoteBackend(base) {
     pull: token => call('/api/progress', { method: 'GET', token }).then(r => r.progress),
     push: (token, progress) => call('/api/progress', { method: 'PUT', token, body: progress }).then(r => r.progress),
     erase: token => call('/api/account', { method: 'DELETE', token }),
+    lab: (token, what, method) => call('/api/lab/' + what, { method, token }),
   };
 }
 
@@ -231,6 +232,12 @@ export function createAuth({ onState } = {}) {
       clearTimeout(pushTimer);
       if (now) return flush();
       pushTimer = setTimeout(flush, 1200);
+    },
+
+    // Real Linux machines (reallab.js): 'access' (GET), 'request' and 'token' (POST).
+    async lab(what, method = 'POST') {
+      if (!remote || !session?.token) throw new AuthError('session');
+      return remote.lab(session.token, what, method);
     },
 
     flush,

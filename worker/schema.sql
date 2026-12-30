@@ -64,3 +64,11 @@ CREATE TABLE IF NOT EXISTS health_log (
   detail TEXT                        -- short error text, only set when ok = 0
 );
 CREATE INDEX IF NOT EXISTS health_log_at ON health_log(at);
+
+-- Who may start real Linux machines (see worker/src/labs.js). An account without a row here has simply never asked.
+CREATE TABLE IF NOT EXISTS lab_access (
+  name    TEXT PRIMARY KEY REFERENCES users(name) ON DELETE CASCADE,
+  status  TEXT NOT NULL CHECK (status IN ('requested', 'approved', 'suspended')),
+  role    TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
+  updated INTEGER NOT NULL
+);

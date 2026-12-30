@@ -1,0 +1,23 @@
+{
+  "name": "linux-lab-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs disposable Linux containers for Linux Lab and connects them to the browser terminal",
+  "scripts": {
+    "start": "node src/index.js",
+    "build-image": "docker build -t linux-lab/ubuntu:24.04 images/ubuntu",
+    "test": "node --test tests/unit.test.mjs",
+    "test:docker": "node --test tests/docker.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Jonathan Philip Mayo",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fastify/websocket": "11.3.8",
+    "dockerode": "5.0.1",
+    "fastify": "5.12.10"
+  }
+}

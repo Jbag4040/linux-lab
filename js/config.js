@@ -21,3 +21,12 @@ export const API_BASE = (typeof window !== 'undefined' && (window.LINUXLAB_API |
 // How long the browser waits for the API before deciding it is offline and carrying on locally.
 // Short on purpose: nobody should sit looking at a spinner because a server is having a bad day.
 export const API_TIMEOUT_MS = 6000;
+
+// Where the lab host lives: the machine in labserver/ that runs real Linux containers for the Server Administration
+// course (see labserver/README.md). Empty means the feature does not exist: no button, no request, nothing to load.
+//
+//   export const LAB_BASE = 'https://labs.your-domain.com';
+//
+// For testing:  localStorage.setItem('linuxlab-dev-labs', 'http://127.0.0.1:8788')   (then reload)
+const devLabs = () => { try { return localStorage.getItem('linuxlab-dev-labs'); } catch { return null; } };
+export const LAB_BASE = ((typeof window !== 'undefined' && devLabs()) || '').replace(/\/+$/, '');
