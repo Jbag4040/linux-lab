@@ -9,3 +9,7 @@ WASTED-TIME-LOG.txt
 worker/.wrangler/
 worker/node_modules/
 .dev.vars
+
+# Lab host: keys and settings never belong in the repository
+labserver/keys/
+labserver/.env

@@ -1,0 +1,31 @@
+name: Lab host
+
+on:
+  push:
+    paths: ['labserver/**', '.github/workflows/labserver.yml']
+  pull_request:
+    paths: ['labserver/**', '.github/workflows/labserver.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  lab-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: labserver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Switch on user namespaces, as on the real host
+        run: |
+          echo '{"userns-remap":"default"}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+      - run: npm run build-image
+      - run: npm run test:docker

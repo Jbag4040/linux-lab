@@ -47,6 +47,12 @@ export function d1Store(db) {
        ON CONFLICT(k) DO UPDATE SET n = excluded.n, reset = excluded.reset`, a.k, a.n, a.reset),
     clearAttempts: k => run('DELETE FROM attempts WHERE k = ?', k),
 
+    getLabAccess: name => one('SELECT name, status, role, updated FROM lab_access WHERE name = ?', name),
+    putLabAccess: a => run(
+      `INSERT INTO lab_access (name, status, role, updated) VALUES (?, ?, ?, ?)
+       ON CONFLICT(name) DO UPDATE SET status = excluded.status, role = excluded.role, updated = excluded.updated`, a.name, a.status, a.role, a.updated),
+    listLabAccess: limit => all('SELECT name, status, role, updated FROM lab_access ORDER BY updated DESC LIMIT ?', limit),
+
     addHealthLog: h => run('INSERT INTO health_log (at, ok, detail) VALUES (?, ?, ?)', h.at, h.ok ? 1 : 0, h.detail || null),
     recentHealthLog: limit => all('SELECT at, ok, detail FROM health_log ORDER BY at DESC LIMIT ?', limit),
     pruneHealthLog: before => run('DELETE FROM health_log WHERE at < ?', before),
@@ -55,7 +61,7 @@ export function d1Store(db) {
 
 // In-memory equivalent, used by tests/auth.test.mjs. Same method names, same shapes, no SQL.
 export function memStore() {
-  const users = new Map(), progress = new Map(), sessions = new Map(), attempts = new Map();
+  const users = new Map(), progress = new Map(), sessions = new Map(), attempts = new Map(), access = new Map();
   const health = [];
   const copy = v => (v === undefined ? null : { ...v });
   return {
@@ -67,7 +73,7 @@ export function memStore() {
     addUser: async u => { if (users.has(u.name)) throw new Error('UNIQUE constraint failed: users.name'); users.set(u.name, { ...u, seen: u.created, country: u.country || null }); },
     setPassword: async (name, salt, hash) => { const u = users.get(name); if (u) { u.pass_salt = salt; u.pass_hash = hash; } },
     touchUser: async (name, at, country) => { const u = users.get(name); if (u) { u.seen = at; if (country) u.country = country; } },
-    deleteUser: async name => { users.delete(name); progress.delete(name); for (const [h, s] of sessions) if (s.name === name) sessions.delete(h); },
+    deleteUser: async name => { users.delete(name); progress.delete(name); access.delete(name); for (const [h, s] of sessions) if (s.name === name) sessions.delete(h); },
 
     getProgress: async name => copy(progress.get(name)),
     putProgress: async p => { progress.set(p.name, { ...p }); },
@@ -84,6 +90,10 @@ export function memStore() {
     getAttempts: async k => copy(attempts.get(k)),
     putAttempts: async a => { attempts.set(a.k, { ...a }); },
     clearAttempts: async k => { attempts.delete(k); },
+
+    getLabAccess: async name => copy(access.get(name)),
+    putLabAccess: async a => { access.set(a.name, { ...a }); },
+    listLabAccess: async limit => [...access.values()].sort((a, b) => b.updated - a.updated).slice(0, limit).map(copy),
 
     addHealthLog: async h => { health.push({ ...h }); },
     recentHealthLog: async limit => health.slice(-limit).reverse(),

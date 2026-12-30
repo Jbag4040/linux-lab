@@ -1,27 +1,28 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261230182632';
-import { practiceChapters } from './practice.js?v=20261230182632';
-import { serverChapters } from './servercourse.js?v=20261230182632';
-import { trp } from './i18n-practice.js?v=20261230182632';
-import { createShell } from './shell.js?v=20261230182632';
-import { createTerminal } from './terminal.js?v=20261230182632';
-import { LANGS, ui, tr } from './i18n.js?v=20261230182632';
-import { trb, trh, trx } from './i18n-body.js?v=20261230182632';
-import { trr } from './i18n-readings.js?v=20261230182632';
-import { m, setLang } from './messages.js?v=20261230182632';
-import { STEPS } from './hintsteps.js?v=20261230182632';
-import { MCQ } from './i18n-mc.js?v=20261230182632';
-import { WHY } from './mcwhy.js?v=20261230182632';
-import { WHYT } from './i18n-mcwhy.js?v=20261230182632';
-import { VERSION } from './version.js?v=20261230182632';
-import { playFinale } from './finale.js?v=20261230182632';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230182632';
-import { playDoomsday } from './doomsday.js?v=20261230182632';
-import { startDemo } from './demo.js?v=20261230182632';
-import { initMobile } from './mobile.js?v=20261230182632';
-import { createAuth } from './auth.js?v=20261230182632';
-import { ta, taErr } from './i18n-auth.js?v=20261230182632';
+import { chapters } from './chapters.js?v=20261230191556';
+import { practiceChapters } from './practice.js?v=20261230191556';
+import { serverChapters } from './servercourse.js?v=20261230191556';
+import { trp } from './i18n-practice.js?v=20261230191556';
+import { createShell } from './shell.js?v=20261230191556';
+import { createTerminal } from './terminal.js?v=20261230191556';
+import { LANGS, ui, tr } from './i18n.js?v=20261230191556';
+import { trb, trh, trx } from './i18n-body.js?v=20261230191556';
+import { trr } from './i18n-readings.js?v=20261230191556';
+import { m, setLang } from './messages.js?v=20261230191556';
+import { STEPS } from './hintsteps.js?v=20261230191556';
+import { MCQ } from './i18n-mc.js?v=20261230191556';
+import { WHY } from './mcwhy.js?v=20261230191556';
+import { WHYT } from './i18n-mcwhy.js?v=20261230191556';
+import { VERSION } from './version.js?v=20261230191556';
+import { playFinale } from './finale.js?v=20261230191556';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230191556';
+import { playDoomsday } from './doomsday.js?v=20261230191556';
+import { startDemo } from './demo.js?v=20261230191556';
+import { initMobile } from './mobile.js?v=20261230191556';
+import { createAuth } from './auth.js?v=20261230191556';
+import { ta, taErr } from './i18n-auth.js?v=20261230191556';
+import { createRealLab } from './reallab.js?v=20261230191556';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -56,6 +57,8 @@ const chkey = () => ({ practice: 'linuxlab-pchapter', server: 'linuxlab-schapter
 // The account layer. It falls back to browser-only accounts when config.js names no API, so the
 // site keeps working exactly as before until the Worker is deployed.
 const auth = createAuth({ onState: () => { try { syncNote(); } catch { /* the card is not built yet */ } } });
+// Real Linux machines for the Server Administration course. Without a lab host in config.js this does nothing at all.
+const realLab = createRealLab({ button: $('reallab'), auth, lang: () => lang });
 const save = () => {
   if (admin || !user) return;
   try { localStorage.setItem(`${pkey()}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ }
@@ -443,6 +446,7 @@ function authLabels() {
   $('recgo').textContent = t.btnRec; $('recback').textContent = t.backIn;
   $('pht').textContent = t.phraseTitle; $('phh').textContent = t.phraseHelp;
   $('phcopy').textContent = t.phraseCopy; $('phackt').textContent = t.phraseAck; $('phgo').textContent = t.btnPhraseGo;
+  realLab.show(mode === 'server' && !$('app').hidden && auth.signedIn() && !admin && !vet);
   $('chg').textContent = auth.signedIn() ? t.signOut : m('changeUser');
   syncNote();
 }
@@ -573,6 +577,7 @@ $('chg').onclick = async () => {
      drops you straight back in, so the button would look broken. */
   clearMaintenance();
   if (auth.signedIn()) { await auth.flush(); await auth.signOut(); }
+  realLab.show(false);
   $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true;
   $('pass').value = ''; $('pass2').value = '';
   setTab('in'); showPane('auth');
@@ -597,7 +602,7 @@ $('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
 startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);
-$('menu').onclick = () => { endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
+$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;

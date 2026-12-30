@@ -1,0 +1,21 @@
+[Unit]
+Description=Linux Lab host (disposable containers for the website)
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+User=linuxlab
+Group=docker
+WorkingDirectory=/opt/linux-lab/labserver
+EnvironmentFile=/opt/linux-lab/labserver/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+LogsDirectory=linux-lab
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
