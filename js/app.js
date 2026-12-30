@@ -1,30 +1,31 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261216224254';
-import { practiceChapters } from './practice.js?v=20261216224254';
-import { trp } from './i18n-practice.js?v=20261216224254';
-import { createShell } from './shell.js?v=20261216224254';
-import { createTerminal } from './terminal.js?v=20261216224254';
-import { LANGS, ui, tr } from './i18n.js?v=20261216224254';
-import { trb, trh, trx } from './i18n-body.js?v=20261216224254';
-import { trr } from './i18n-readings.js?v=20261216224254';
-import { m, setLang } from './messages.js?v=20261216224254';
-import { STEPS } from './hintsteps.js?v=20261216224254';
-import { MCQ } from './i18n-mc.js?v=20261216224254';
-import { WHY } from './mcwhy.js?v=20261216224254';
-import { WHYT } from './i18n-mcwhy.js?v=20261216224254';
-import { VERSION } from './version.js?v=20261216224254';
-import { playFinale } from './finale.js?v=20261216224254';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261216224254';
-import { playDoomsday } from './doomsday.js?v=20261216224254';
-import { startDemo } from './demo.js?v=20261216224254';
-import { initMobile } from './mobile.js?v=20261216224254';
-import { createAuth } from './auth.js?v=20261216224254';
-import { ta, taErr } from './i18n-auth.js?v=20261216224254';
+import { chapters } from './chapters.js?v=20261230182632';
+import { practiceChapters } from './practice.js?v=20261230182632';
+import { serverChapters } from './servercourse.js?v=20261230182632';
+import { trp } from './i18n-practice.js?v=20261230182632';
+import { createShell } from './shell.js?v=20261230182632';
+import { createTerminal } from './terminal.js?v=20261230182632';
+import { LANGS, ui, tr } from './i18n.js?v=20261230182632';
+import { trb, trh, trx } from './i18n-body.js?v=20261230182632';
+import { trr } from './i18n-readings.js?v=20261230182632';
+import { m, setLang } from './messages.js?v=20261230182632';
+import { STEPS } from './hintsteps.js?v=20261230182632';
+import { MCQ } from './i18n-mc.js?v=20261230182632';
+import { WHY } from './mcwhy.js?v=20261230182632';
+import { WHYT } from './i18n-mcwhy.js?v=20261230182632';
+import { VERSION } from './version.js?v=20261230182632';
+import { playFinale } from './finale.js?v=20261230182632';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230182632';
+import { playDoomsday } from './doomsday.js?v=20261230182632';
+import { startDemo } from './demo.js?v=20261230182632';
+import { initMobile } from './mobile.js?v=20261230182632';
+import { createAuth } from './auth.js?v=20261230182632';
+import { ta, taErr } from './i18n-auth.js?v=20261230182632';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
-let mode = 'tutorial'; // 'tutorial' (the course) or 'practice' (the 20 practice scenarios), chosen on the first screen
+let mode = 'tutorial'; // 'tutorial' (the course), 'server' (the Server Administration course) or 'practice' (the 20 practice scenarios), chosen on the first screen
 let course = chapters; // the chapter list of the current mode
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
@@ -50,7 +51,8 @@ try {
 setLang(lang);
 // Progress is stored per user. The admin account never saves, so reviewing the course cannot unlock anything for real users.
 const pkey = () => mode === 'practice' ? 'linuxlab-practice' : KEY; // practice progress is kept apart from the tutorial
-const chkey = () => mode === 'practice' ? 'linuxlab-pchapter' : 'linuxlab-chapter';
+// The server course shares the progress list of the tutorial (all ids are unique), so accounts sync it without any change to the server.
+const chkey = () => ({ practice: 'linuxlab-pchapter', server: 'linuxlab-schapter' })[mode] ?? 'linuxlab-chapter';
 // The account layer. It falls back to browser-only accounts when config.js names no API, so the
 // site keeps working exactly as before until the Worker is deployed.
 const auth = createAuth({ onState: () => { try { syncNote(); } catch { /* the card is not built yet */ } } });
@@ -137,7 +139,7 @@ function celebrate(c) {
   setTimeout(() => { el.classList.remove('show'); el.addEventListener('transitionend', () => el.remove(), { once: true }); }, 3200);
 }
 
-const startKey = it => it.exam ? 'examStart' : it.bonus ? 'impStart' : 'broken'; // the terminal banner of a scenario
+const startKey = it => it.prep ? 'prepared' : it.exam ? 'examStart' : it.bonus ? 'impStart' : 'broken'; // the terminal banner of a scenario
 const allItems = () => course.flatMap(c => c.items);
 const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : x.reading ? (trr(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
@@ -190,7 +192,7 @@ function labels() {
   for (const id of ['langl', 'lang']) { $(id).setAttribute('aria-label', ui(lang).lang); $(id).title = ui(lang).lang; }
   authLabels();
   $('tagline').textContent = ui(lang).tagline;
-  $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios'); $('mtd').textContent = m('modeTutorialSub'); $('msd').textContent = m('modeScenariosSub');
+  $('mst').textContent = m('modeTitle'); $('mtt').textContent = m('modeTutorial'); $('mst2').textContent = m('modeScenarios'); $('mtd').textContent = m('modeTutorialSub'); $('mvt').textContent = m('modeServer'); $('mvd').textContent = m('modeServerSub'); $('msd').textContent = m('modeScenariosSub');
   document.querySelectorAll('.langchips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
   $('modeBackBtn').textContent = m('modeBack'); $('menu').textContent = m('modeMenu');
   mobile.labels();
@@ -249,7 +251,7 @@ function hintsHtml(it, u) {
   if (Array.isArray(th)) list = th;
   else if (it.hints) list = it.hints;
   else {
-    const full = th ?? it.hint, steps = STEPS[it.id] ?? [], first = (steps[0] ?? '').split(' ').find(w => w !== 'sudo');
+    const full = th ?? it.hint, steps = STEPS[it.id] ?? it.steps ?? [], first = (steps[0] ?? '').split(' ').find(w => w !== 'sudo');
     list = [first ? u.h1(`\`${first}\``) : u.h0, steps.length ? u.h2(steps.map(c => `\`${c}\``).join(', ')) : u.h0, full];
   }
   const shown = list.slice(0, n).map((h, i) => `<li><small>${md(h)}</small></li>`).join('');
@@ -307,7 +309,8 @@ function render() {
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
       : it.reading ? `<p class="pmeta rdmeta"><span>📖 ${u.readingTag}</span></p>` : '';
-    $('lesson').innerHTML = `<h2>${title(it)}</h2>${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
+    const enOnly = mode === 'server' && lang !== 'en' ? `<p class="enonly">${u.enOnly}</p>` : ''; // the lessons of this course are not translated yet
+    $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
     const last = pos === all.length - 1 || nxLocked, locked = !practice && !it.reading && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
@@ -332,7 +335,7 @@ function render() {
     c.items.forEach((x, i) => {
       const b = document.createElement('button');
       b.textContent = title(x);
-      b.className = [done.has(x.id) ? 'done' : '', x.reading ? 'rd' : '', x.setup && !x.exam ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
+      b.className = [done.has(x.id) ? 'done' : '', x.reading ? 'rd' : '', x.setup && !x.exam && !x.prep ? 'sc' : '', x.exam || x.mc ? 'ex' : ''].join(' ').trim();
       if (c === chapter && i === current) b.setAttribute('aria-current', 'step');
       b.disabled = !unlockedIn(c, i);
       b.title = b.disabled ? m('lockedItem') : '';
@@ -367,7 +370,7 @@ function start(name, isAdmin = false, isVet = false) {
   if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
   user = name; admin = isAdmin; vet = isVet;
   done = isAdmin ? new Set() : load(name);
-  course = mode === 'practice' ? practiceChapters : chapters;
+  course = { practice: practiceChapters, server: serverChapters }[mode] ?? chapters;
   if (mode === 'practice') chapter = (isVet ? course.find(c => c.bonus) : null) ?? course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
   else { let saved = null; try { saved = localStorage.getItem(chkey()); } catch { /* ignore */ } chapter = course.find(c => c === chapter) ?? course.find(c => c.id === saved) ?? course[0]; }
   items = chapter.items;
@@ -377,7 +380,7 @@ function start(name, isAdmin = false, isVet = false) {
   shell.setUser(isAdmin ? 'admin' : name);
   shell.reset(items[current].setup);
   term.clear();
-  term.printSys('welcome', ui(lang)[mode === 'practice' ? 'practiceWelcome' : 'welcome']);
+  term.printSys('welcome', ui(lang)[{ practice: 'practiceWelcome', server: 'serverWelcome' }[mode] ?? 'welcome']);
   if (items[current].setup) term.printSys(startKey(items[current]), ui(lang)[startKey(items[current])]);
   syncClock();
   term.prompt();
@@ -590,6 +593,7 @@ function pick(m2) {
   $('login').hidden = false; setTab(authTab); showPane('auth'); $('user').focus();
 }
 $('modeTutorial').onclick = () => pick('tutorial');
+$('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
 startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);

@@ -2,11 +2,14 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20261216224254';
-import { m, getLang } from './messages.js?v=20261216224254';
-import { createInterp } from './script.js?v=20261216224254';
-import { MAN } from './man.js?v=20261216224254';
-import { MANT } from './i18n-man.js?v=20261216224254';
+import { createNet, pubKey } from './netsim.js?v=20261230182632';
+import { m, getLang } from './messages.js?v=20261230182632';
+import { createInterp } from './script.js?v=20261230182632';
+import { MAN } from './man.js?v=20261230182632';
+import { MANT } from './i18n-man.js?v=20261230182632';
+import { createOps, opsState, seedOps } from './opsim.js?v=20261230182632';
+import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20261230182632';
+import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20261230182632';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -44,7 +47,7 @@ export function createShell() {
   // Scenario helper: put('/srv/x', 'text' or null for a folder, { m: '640', o: 'root', g: 'root' }).
   function put(p, d, extra) {
     const parts = abs(p), name = parts.pop(); let n = root;
-    for (const s of parts) { n.c[s] ??= dir({}); n = n.c[s]; }
+    for (const s of parts) { n.c[s] ??= dir({}); n = deref(n.c[s]); }
     n.c[name] = Object.assign(d === null ? dir({}) : file(d), extra ?? {});
   }
 
@@ -84,8 +87,13 @@ export function createShell() {
     interp.reset();
     sudoed = false;
     net.reset();
+    Object.assign(net.sys, opsState(), cloudState(), adminState()); Object.assign(net.sys.remote, adminRemotes());
+    seedOps(put, '/home/' + user); seedCloud(put, '/home/' + user); seedAdmin(put, '/home/' + user); cloud.syncHosts();
     net.sys.extra = [{ pid: 3100, user, cpu: 0.1, mem: 0.1, cmd: '/usr/bin/sleep-worker --idle' }];
-    setup?.({ sys: net.sys, write, put, acct, user, sync: syncAcct });
+    // `sh` lets a setup prepare the server with ordinary command lines, which leave no trace in the learner's history.
+    setup?.({ sys: net.sys, write, put, acct, user, sync: syncAcct, sh: Object.assign((...cmds) => { for (const c of cmds) run(c, true); unk = []; errs = []; }, { read }) });
+    cloud.syncHosts();
+    interp.reset(); cwd = '/home/' + user; sudoed = false;
   }
 
   const abs = p => {
@@ -94,11 +102,14 @@ export function createShell() {
     for (const s of p.split('/')) { if (!s || s === '.') continue; s === '..' ? a.pop() : a.push(s); }
     return a;
   };
-  const node = a => { let n = root; for (const s of a) { if (!n || n.t !== 'd') return null; n = n.c[s]; } return n || null; };
+  // Symbolic links are nodes { t: 'l', to: [absolute path parts], tx: 'text as typed' }. `node` follows them, `raw` does not.
+  const node = (a, hop = 0) => { let n = root; for (const s of a) { if (!n || n.t !== 'd') return null; n = n.c[s]; if (n?.t === 'l') n = hop > 8 ? null : node(n.to, hop + 1); } return n || null; };
+  const deref = n => (n?.t === 'l' ? node(n.to, 1) : n);
+  const raw = a => { const p = a.slice(0, -1), d = node(p); return a.length ? d?.c?.[a.at(-1)] ?? null : root; };
   const parentOf = p => { const a = abs(p), name = a.pop(); return [node(a), name]; };
-  const mode = n => (n.t === 'd' ? 'd' : '-') + [...n.m].map(d => (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-')).join('');
+  const mode = n => (n.t === 'd' ? 'd' : n.t === 'l' ? 'l' : '-') + [...n.m].map(d => (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-')).join('');
   const lines = s => (s === '' ? [] : s.replace(/\n$/, '').split('\n'));
-  const walk = parts => { const n = node(parts); if (!n) return []; if (n.t === 'f') return ['/' + parts.join('/')]; return Object.keys(n.c).sort().flatMap(k => walk([...parts, k])); };
+  const walk = parts => { const n = node(parts); if (!n || (n.t === 'd' && raw(parts)?.t === 'l')) return []; if (n.t === 'f') return ['/' + parts.join('/')]; return Object.keys(n.c).sort().flatMap(k => walk([...parts, k])); };
   const globRe = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
 
   // Permission model. Only nodes with an owner (`o`) are enforced; older seeded files stay open so earlier chapters keep working.
@@ -106,7 +117,7 @@ export function createShell() {
   const isRoot = () => sudoed || user === 'root';
   const dg = n => (n.o === undefined || n.o === user ? 0 : member(n.g) ? 1 : 2);
   const can = (n, bit) => !n || n.o === undefined || isRoot() || (+n.m[dg(n)] & bit) === bit;
-  const acc = (p, bit) => { let n = root; for (const s of abs(p)) { if (!can(n, 1)) return false; n = n.c?.[s]; if (!n) return true; } return can(n, bit); };
+  const acc = (p, bit) => { let n = root; for (const s of abs(p)) { if (!can(n, 1)) return false; n = deref(n.c?.[s]); if (!n) return true; } return can(n, bit); };
   const accParent = (p, bit) => { const a = abs(p); a.pop(); return acc('/' + a.join('/'), bit); };
 
   // Reads the named files, or the pipeline input when no file is named.
@@ -152,7 +163,7 @@ export function createShell() {
       if (!(intoDir ? acc(dst, 3) : accParent(dst, 3))) return `${cmd}: ${dst}: ${m('denied')}`;
       const from = abs(s), to = intoDir ? [...abs(dst), dname] : abs(dst); // refuse to put a folder inside itself (mv / /x made the tree loop forever)
       if (sn.t === 'd' && to.length > from.length && from.every((x, k) => x === to[k])) return `${cmd}: ${s}: ${m('intoSelf')}`;
-      dp.c[dname] = move ? sn : structuredClone(sn);
+      dp.c[dname] = move ? raw(abs(s)) ?? sn : structuredClone(sn);
       if (move) { const [sp, sname] = parentOf(s); if (!(sp === dp && sname === dname)) delete sp.c[sname]; }
     }
     return '';
@@ -169,7 +180,7 @@ export function createShell() {
       const t = a.join(' ');
       return e ? t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\') : t;
     },
-    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod userdel ps pgrep pkill kill killall top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\n${m('redir')}\n${m('manHint')}`,
+    help: () => `${m('cmds')}: pwd ls cd mkdir touch cat echo cp mv rm chmod chown chgrp id groups useradd groupadd usermod userdel ps pgrep pkill kill killall top uptime free df du journalctl crontab head tail wc grep sort uniq cut find sed sudo whoami hostname traceroute dig wget netplan ssh ssh-keygen ssh-copy-id scp apt dpkg which tree nmap ip ping nslookup nc curl ss systemctl ufw bash printf seq date test clear help\nln readlink tee tar rsync uname hostnamectl timedatectl last nginx sshd certbot aws jq docker terraform kubectl virsh git python3 ansible ansible-playbook restic promtool psql pg_dump createdb sftp awk lsblk parted mkfs.ext4 blkid mount umount visudo ipcalc networkctl resolvectl sysctl nft iptables tcpdump wg wg-quick aa-status auditctl ausearch vmstat iostat iotop systemd-analyze\n${m('redir')}\n${m('manHint')}`,
 
     man(a) {
       if (!a[0]) return m('manUsage');
@@ -192,10 +203,11 @@ export function createShell() {
 
     ls(a) {
       const o = parse(a), paths = o.files.length ? o.files : ['.'], long = o.f.has('l');
-      const row = (k, c) => `${mode(c)} 1 ${(c.o ?? user).padEnd(8)} ${(c.g ?? user).padEnd(8)} ${String(c.t === 'f' ? Math.round(c.sz ?? c.d.length) : 4096).padStart(5)} Dec 11 ${k}`;
+      const row = (k, c) => `${mode(c)} 1 ${(c.o ?? user).padEnd(8)} ${(c.g ?? user).padEnd(8)} ${String(c.t === 'f' ? Math.round(c.sz ?? c.d.length) : c.t === 'l' ? c.tx.length : 4096).padStart(5)} Dec 11 ${k}${c.t === 'l' ? ' -> ' + c.tx : ''}`;
       const show = n => { const names = Object.keys(n.c).filter(k => o.f.has('a') || k[0] !== '.').sort(); return long ? names.map(k => row(k, n.c[k])).join('\n') : names.join('  '); };
       return paths.map(p => {
-        const n = node(abs(p));
+        const rw = raw(abs(p)), n = node(abs(p));
+        if (long && rw?.t === 'l' && !p.endsWith('/')) return row(p, rw);
         if (!n) return `ls: ${p}: ${m('nofile')}`;
         if (!acc(p, 4)) return `ls: ${p}: ${m('denied')}`;
         if (n.t === 'f' || o.f.has('d')) return long ? row(p, n) : p;
@@ -219,8 +231,8 @@ export function createShell() {
           const last = i === parts.length - 1;
           if (!n.c[parts[i]]) { if (!last && !o.f.has('p')) return `mkdir: ${f}: ${m('nofile')}`; n.c[parts[i]] = dir({}); }
           else if (last && !o.f.has('p')) return `mkdir: ${f}: ${m('exists')}`;
-          n = n.c[parts[i]];
-          if (n.t !== 'd') return `mkdir: ${f}: ${m('notdir')}`;
+          n = deref(n.c[parts[i]]);
+          if (n?.t !== 'd') return `mkdir: ${f}: ${m('notdir')}`;
         }
       }
     },
@@ -265,6 +277,7 @@ export function createShell() {
       if (apply('000') === null) return `chmod: ${m('chmodUse')}`;
       const go = (n, label) => {
         if (n.o !== undefined && n.o !== user && !isRoot()) return `chmod: ${label}: ${m('denied')}`;
+        if (n.t === 'l') return;
         n.m = apply(n.m);
         if (rec && n.t === 'd') for (const k of Object.keys(n.c)) { const r = go(n.c[k], label + '/' + k); if (r) return r; }
       };
@@ -307,9 +320,10 @@ export function createShell() {
       return out.join('\n');
     },
     journalctl(a) {
-      const o = parse(a, 'un'), j = net.sys.journal, unit = o.v.u?.replace('.service', '');
+      const o = parse(a.filter((x, i) => !x.startsWith('--') && !a[i - 1]?.match(/^--(since|until)$/)), 'unp'), j = net.sys.journal, unit = o.v.u?.replace('.service', '');
       if (unit && !j[unit]) return m('noUnit', unit);
       let l = unit ? j[unit] : Object.values(j).flat().sort();
+      if (o.v.p) l = l.filter(x => /error|failed|emerg|crit/i.test(x));
       if (o.v.n) l = l.slice(-(+o.v.n));
       return l.length ? l.join('\n') : '-- No entries --';
     },
@@ -444,8 +458,8 @@ export function createShell() {
       if (!node(abs(start))) return `find: ${start}: ${m('nofile')}`;
       const re = name && globRe(name), out = [];
       const go = (parts, shown) => {
-        const n = node(parts);
-        if ((!re || re.test(parts.at(-1) ?? '/')) && (!type || (type === 'f') === (n.t === 'f'))) out.push(shown);
+        const n = raw(parts) ?? node(parts);
+        if ((!re || re.test(parts.at(-1) ?? '/')) && (!type || type === n.t)) out.push(shown);
         if (n.t === 'd') for (const k of Object.keys(n.c).sort()) go([...parts, k], shown.replace(/\/$/, '') + '/' + k);
       };
       go(abs(start), start);
@@ -470,7 +484,7 @@ export function createShell() {
 
   // Processes, resources and scheduling (Chapter 4).
   const hs = n => (n >= 2 ** 30 ? (n / 2 ** 30).toFixed(1) + 'G' : n >= 2 ** 20 ? (n / 2 ** 20).toFixed(1) + 'M' : Math.max(1, Math.ceil(n / 1024)) + 'K');
-  const sizeOf = n => (n.t === 'f' ? (n.sz ?? n.d.length) : Object.values(n.c).reduce((t, c) => t + sizeOf(c), 0));
+  const sizeOf = n => (n.t === 'l' ? 0 : n.t === 'f' ? (n.sz ?? n.d.length) : Object.values(n.c).reduce((t, c) => t + sizeOf(c), 0));
   const TOTAL = 20 * 2 ** 30, used = () => 6.2 * 2 ** 30 + sizeOf(root), pct = () => Math.round((used() / TOTAL) * 100);
   const procs = () => {
     const s = net.sys, l = [{ pid: 1, user: 'root', cpu: 0, mem: 0.1, cmd: '/sbin/init' }, { pid: 455, user: 'root', cpu: 0, mem: 0.2, cmd: '/usr/sbin/cron -f' }];
@@ -486,6 +500,8 @@ export function createShell() {
     if (pid === 1 || pid === 455 || pid === 2201 || (p.user !== user && !isRoot())) return `kill: (${pid}) - ${m('notPermitted')}`;
     if (p.guard && procs().some(x => x.pid === p.guard)) return ''; // a watchdog restarts it at once, so it survives while the watchdog lives
     if (p.stubborn && sig !== 9) return '';
+    if (p.unit) { ops.killed(p.unit, sig); return ''; }
+    if (p.box) { cloud.boxKilled(p.box); return ''; }
     const s = net.sys;
     if (pid === 612) s.svc.ssh = false;
     else if (pid === 701 || pid === 702) s.svc.nginx = false;
@@ -625,7 +641,7 @@ export function createShell() {
       const f = commands[cmd.v] ?? (cmd.v.includes('/') ? a => execFile(cmd.v, a) : null);
       if (!f) unk.push({ i: hist.length, cmd: cmd.v }); // remembered for checks: which command lines named a command that does not exist
       out = (f ? f(rest.flatMap(expand), inp) : `${cmd.v}: ${m('notfound')}`) ?? '';
-      if (f && typeof out === 'string' && out.startsWith(cmd.v + ': ') && cmd.v !== 'echo' && cmd.v !== 'printf') errs.push({ i: hist.length, cmd: cmd.v }); // a command that failed (the shell's error lines start with the command name)
+      if (f && typeof out === 'string' && out.startsWith(cmd.v + ': ') && !(stSet && st === 0) && cmd.v !== 'echo' && cmd.v !== 'printf') errs.push({ i: hist.length, cmd: cmd.v }); // a command that failed (the shell's error lines start with the command name)
       if (!stSet) {
         if (!f) st = 127;
         else if (typeof out === 'string' && out.startsWith(cmd.v + ': ')) st = cmd.v === 'ls' ? 2 : 1;
@@ -639,6 +655,13 @@ export function createShell() {
         const [p, name] = parentOf(target);
         if (!p || p.t !== 'd' || !name) { st = 1; return `${target}: ${m('nofile')}`; }
         const old = p.c[name];
+        if (old?.t === 'l') { // writing through a link changes the file it points to
+          const tg = node(old.to);
+          if (tg?.t !== 'f') { st = 1; return `${target}: ${m(tg ? 'isdir' : 'nofile')}`; }
+          if (!acc(target, 2)) { st = 1; return `${target}: ${m('denied')}`; }
+          tg.d = (outR.app ? tg.d : '') + out + '\n';
+          return '';
+        }
         if (old ? !acc(target, 2) : !accParent(target, 3)) { st = 1; return `${target}: ${m('denied')}`; }
         p.c[name] = Object.assign(file((outR.app && old ? old.d : '') + out + '\n', old ? old.m : '644'), old?.o !== undefined ? { o: old.o, g: old.g } : {});
         return '';
@@ -662,10 +685,11 @@ export function createShell() {
   }
 
   const read = p => { const n = node(abs(p)); return n && n.t === 'f' ? n.d : null; };
-  const write = (p, d) => { const parts = abs(p), name = parts.pop(); let n = root; for (const s of parts) { n.c[s] ??= dir({}); n = n.c[s]; } if (n.t === 'd' && name) n.c[name] = file(d); };
+  const write = (p, d) => { const parts = abs(p), name = parts.pop(); let n = root; for (const s of parts) { n.c[s] ??= dir({}); n = deref(n.c[s]); if (n?.t !== 'd') return; } if (!name) return; const old = n.c[name]; if (old?.t === 'l' && node(old.to)?.t === 'f') node(old.to).d = d; else n.c[name] = file(d); };
 
   // Remote access and packages (Chapter 5). The remote servers live in `sys.remote` as flat file tables.
-  const REPO = { tree: 'displays directory contents in a tree-like format', htop: 'interactive process viewer', nmap: 'network exploration tool and security scanner', tcpdump: 'command-line network traffic analyzer', fail2ban: 'bans hosts that cause multiple authentication errors', git: 'fast version control system', unzip: 'de-archiver for .zip files', 'net-tools': 'classic networking tools', ufw: 'program for managing a firewall' };
+  const REPO = { tree: 'displays directory contents in a tree-like format', htop: 'interactive process viewer', nmap: 'network exploration tool and security scanner', tcpdump: 'command-line network traffic analyzer', fail2ban: 'bans hosts that cause multiple authentication errors', git: 'fast version control system', unzip: 'de-archiver for .zip files', 'net-tools': 'classic networking tools', ufw: 'program for managing a firewall', certbot: 'automatically configure HTTPS using Let\'s Encrypt', 'python3-certbot-nginx': 'Nginx plugin for Certbot', 'unattended-upgrades': 'automatic installation of security upgrades', prometheus: 'monitoring system and time series database', 'prometheus-node-exporter': 'Prometheus exporter for machine metrics', grafana: 'dashboards for metrics', ansible: 'configuration management and automation', restic: 'fast, encrypted, incremental backups', auditd: 'user space tools for security auditing', 'libpam-google-authenticator': 'two-step verification for PAM' };
+  const SERVICES = { fail2ban: 'fail2ban', 'unattended-upgrades': 'unattended-upgrades', prometheus: 'prometheus', 'prometheus-node-exporter': 'prometheus-node-exporter', grafana: 'grafana-server', auditd: 'auditd' }; // packages that start a service as soon as they are installed
   const GATED = { tree: 'tree', nmap: 'nmap' };
   const has = p => net.sys.apt.installed.includes(p);
   const cfgOf = () => {
@@ -673,22 +697,24 @@ export function createShell() {
     for (const l of (read('~/.ssh/config') ?? '').split('\n')) {
       const h = l.match(/^\s*Host\s+(\S+)/i);
       if (h) { cur = out[h[1]] = {}; continue; }
-      const k = l.match(/^\s*(HostName|User)\s+(\S+)/i);
+      const k = l.match(/^\s*(HostName|User|ProxyJump)\s+(\S+)/i);
       if (k && cur) cur[k[1].toLowerCase()] = k[2];
     }
     return out;
   };
   // 'deploy@web', 'web' or 'web01' -> { u, h, r } where r is the remote machine (or undefined).
   const target = spec => {
-    let u, h = spec;
+    let u, h = spec, jump;
     if (spec.includes('@')) [u, h] = spec.split('@');
     const c = cfgOf()[h];
-    if (c) { h = c.hostname ?? h; u ??= c.user; }
+    if (c) { h = c.hostname ?? h; u ??= c.user; jump = c.proxyjump; }
     u ??= user;
-    return { u, h, r: Object.values(net.sys.remote).find(r => r.name === h || r.ip === h) };
+    return { u, h, jump, r: Object.values(net.sys.remote).find(r => r.name === h || r.ip === h) };
   };
   // Returns an error text, or '' when the login would succeed.
-  const login = t => {
+  const login = (t, idf) => {
+    if (t.r?.cloud) return cloud.login(t, idf);
+    if (admin.blocked(t)) return m('sshTimeout', t.h);
     if (!t.r) return /^\d+\.\d+\.\d+\.\d+$/.test(t.h) ? m('sshTimeout', t.h) : `ssh: ${m('sshHost', t.h)}`;
     const pub = read('~/.ssh/id_ed25519.pub');
     if (!pub || !t.r.users.includes(t.u) || !t.r.keys.includes(pub.trim())) return `${t.u}@${t.h}: ${m('sshDenied')}`;
@@ -701,7 +727,7 @@ export function createShell() {
   function remoteExec(r, argv) {
     const [c, ...a] = argv;
     if (c === 'hostname') return r.name;
-    if (c === 'whoami') return 'deploy';
+    if (c === 'whoami') return r.cloud ? 'ubuntu' : 'deploy';
     if (c === 'uptime') return ` 11:42:10 up ${r.up}, 1 user, load average: 0.02, 0.03, 0.00`;
     if (c === 'df') return 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        40G   11G   27G  29% /';
     if (c === 'systemctl' && a[0] === 'is-active') return r.svc[a[1]?.replace('.service', '')] ?? 'inactive';
@@ -717,6 +743,16 @@ export function createShell() {
     }
     return `bash: ${c}: ${m('notfound')}`;
   }
+  // Pulls the options that take a value (-i KEY, -o OPT, -p PORT) out of an ssh or scp command line.
+  const sshOpts = (a, wholeLine = false) => {
+    const o = { id: null, jump: null, tunnel: null, bg: false, rest: [] };
+    for (let i = 0; i < a.length; i++) {
+      if (o.rest.length && !wholeLine) { o.rest.push(...a.slice(i)); break; } // everything after the host belongs to the remote command
+      if (a[i] === '-i') o.id = a[++i]; else if (a[i] === '-J') o.jump = a[++i]; else if (a[i] === '-L') o.tunnel = a[++i]; else if (a[i] === '-o' || a[i] === '-p') i++;
+      else if (a[i][0] === '-' && a[i].length > 1) { if (/^-[fNT]+$/.test(a[i]) && a[i].includes('f')) o.bg = true; } else o.rest.push(a[i]);
+    }
+    return o;
+  };
   const isRemote = s => /^[^/\s]+:/.test(s) && !s.startsWith('~') && !s.startsWith('.');
   Object.assign(commands, {
     'ssh-keygen'() {
@@ -741,20 +777,24 @@ export function createShell() {
       return `${m('keysAdded')}: 1\n\nssh ${t.u}@${t.h}`;
     },
     ssh(a) {
-      const rest = a.filter(x => x[0] !== '-');
+      const { id, rest, jump, tunnel, bg } = sshOpts(a);
       if (!rest.length) return `${m('usage')}: ssh user@host [command]`;
-      const t = target(rest[0]), err = login(t);
+      const t = target(rest[0]); if (jump) t.jump = jump;
+      const err = login(t, id);
       if (err) return err;
+      if (tunnel) return admin.tunnel(tunnel, t, bg);
+      if (rest.length > 1 && t.r.full) return admin.remoteFull(t.r, rest.slice(1), t.u);
       if (rest.length === 1) return `${m('sshWelcome')} ${t.r.name}\n${m('sshOneShot')}`;
-      return remoteExec(t.r, rest.slice(1));
+      return remoteExec(t.r, rest.slice(1).filter(x => x[0] !== '-'));
     },
     scp(a) {
-      const p = a.filter(x => x[0] !== '-');
+      const { id, jump, rest: p } = sshOpts(a, true);
       if (p.length < 2) return `${m('usage')}: scp SOURCE DESTINATION`;
       const [from, to] = [p[0], p.at(-1)];
       const up = isRemote(to) && !isRemote(from), down = isRemote(from) && !isRemote(to);
       if (!up && !down) return `${m('usage')}: scp SOURCE user@host:PATH`;
-      const spec = (up ? to : from).split(':'), t = target(spec[0]), err = login(t);
+      const spec = (up ? to : from).split(':'), t = target(spec[0]); if (jump) t.jump = jump;
+      const err = login(t, id);
       if (err) return err;
       const rp = rpath(spec.slice(1).join(':'));
       if (up) {
@@ -793,7 +833,7 @@ export function createShell() {
       const [verb, ...r] = a, pk = r.filter(x => x[0] !== '-'), s = net.sys.apt;
       if (['update', 'install', 'remove', 'upgrade'].includes(verb) && !isRoot()) return m('aptRoot');
       if (verb === 'update') { s.updated = true; return 'Hit:1 http://deb.example.org stable InRelease\nReading package lists... Done'; }
-      if (verb === 'upgrade') return 'Reading package lists... Done\n0 upgraded, 0 newly installed, 0 to remove.';
+      if (verb === 'upgrade') { const n = s.updated ? net.sys.pending : 0; net.sys.pending -= n; return `Reading package lists... Done\n${n} upgraded, 0 newly installed, 0 to remove.`; }
       if (verb === 'install' || verb === 'remove') {
         if (!pk.length) return `${m('usage')}: apt ${verb} PACKAGE`;
         const out = [];
@@ -803,15 +843,17 @@ export function createShell() {
             if (!REPO[p]) { out.push(m('aptNoPkg', p)); break; }
             if (!s.updated) { out.push(m('aptStale', p)); break; }
             s.installed.push(p); out.push(`Setting up ${p} ...`);
+            if (SERVICES[p]) ops.installed(SERVICES[p]);
           } else {
             if (!has(p)) { out.push(m('aptNotInst', p)); continue; }
-            s.installed = s.installed.filter(x => x !== p); out.push(`Removing ${p} ...`);
+            s.installed = s.installed.filter(x => x !== p); if (SERVICES[p]) ops.removed(SERVICES[p]); out.push(`Removing ${p} ...`);
           }
         }
         return out.join('\n');
       }
       if (verb === 'search') return Object.entries(REPO).filter(([n, d]) => !pk[0] || n.includes(pk[0]) || d.includes(pk[0])).map(([n, d]) => `${n}/stable 1.0 amd64\n  ${d}`).join('\n\n');
       if (verb === 'list' && r.includes('--installed')) return 'Listing... Done\n' + [...s.installed].sort().map(p => `${p}/stable,now 1.0 amd64 [installed]`).join('\n');
+      if (verb === 'list' && r.includes('--upgradable')) return `Listing... Done\n${net.sys.pending} packages can be upgraded.`;
       return `${m('try')}: apt update   or   apt install tree`;
     },
     dpkg(a) {
@@ -824,7 +866,7 @@ export function createShell() {
       if (!n) return `tree: ${p}: ${m('nofile')}`;
       let d = 0, f = 0;
       const go = (nd, pre) => Object.keys(nd.c ?? {}).filter(k => k[0] !== '.').sort().flatMap((k, i, all) => {
-        const c = nd.c[k], last = i === all.length - 1, line = pre + (last ? '└── ' : '├── ') + k;
+        const c = nd.c[k], last = i === all.length - 1, line = pre + (last ? '└── ' : '├── ') + k + (c.t === 'l' ? ' -> ' + c.tx : '');
         if (c.t === 'd') { d++; return [line, ...go(c, pre + (last ? '    ' : '│   '))]; }
         f++; return [line];
       });
@@ -844,6 +886,10 @@ export function createShell() {
   });
   const net = createNet({ read, write, files: p => walk(abs(p)), isRoot });
   Object.assign(commands, net.commands);
+  const shared = { sys: net.sys, read, write, node, raw, abs, acc, accParent, isRoot, setSt, users: () => acct.users, base: { ...net.commands, df: commands.df, ps: commands.ps }, target, login, rpath, has, tokenize, user: () => user, cwd: () => cwd, isAdmin: u => u === 'root' || !!acct.groups.sudo?.members.includes(u) };
+  const ops = createOps(shared), cloud = createCloud({ ...shared, ensure: ops.ensure }), admin = createAdmin({ ...shared, ensure: ops.ensure });
+  Object.assign(net.hooks, admin.hooks); ops.onStart(admin.onStart);
+  Object.assign(commands, ops.commands, cloud.commands, admin.commands);
   // For checks: runs a command line on a copy of the lab and restores everything afterwards. Returns { out, st }.
   function execCheck(line, probe) {
     const snap = { root: structuredClone(root), acct: structuredClone(acct), sys: structuredClone(net.sys), cwd, hist: [...hist], unk: [...unk], errs: [...errs], sudoed, g: structuredClone(interp.global) };
@@ -856,5 +902,5 @@ export function createShell() {
   }
   reset();
   // `view` is what lesson checks can see.
-  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), read, sys: net.sys, ran: re => hist.some(c => re.test(c)), get history() { return [...hist]; }, get unknown() { return unk.map(u => ({ ...u })); }, get errors() { return errs.map(u => ({ ...u })); }, exec: execCheck } };
+  return { run, reset, setUser: n => { user = n; }, commandNames: () => Object.keys(commands), view: { get disk() { return pct(); }, access: (p, c) => { const t = sudoed; sudoed = false; const r = acc(p, { r: 4, w: 2, x: 1 }[c]); sudoed = t; return r; }, get acct() { return acct; }, get cwd() { return cwd; }, get user() { return user; }, get home() { return '/home/' + user; }, node: p => node(abs(p)), link: p => { const n = raw(abs(p)); return n?.t === 'l' ? '/' + n.to.join('/') : null; }, read, sys: net.sys, ran: re => hist.some(c => re.test(c)), get history() { return [...hist]; }, get unknown() { return unk.map(u => ({ ...u })); }, get errors() { return errs.map(u => ({ ...u })); }, exec: execCheck } };
 }

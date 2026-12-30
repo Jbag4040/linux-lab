@@ -13,6 +13,7 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 ## What it does
 
 - **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
+- **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in ten chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills) and ends with a home-lab project. 74 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. The menus are translated; the lessons are in English for now.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
@@ -106,9 +107,10 @@ flowchart LR
 
 ## Testing
 
-`npm test` runs six suites, and the same command runs in GitHub Actions on every push:
+`npm test` runs seven suites, and the same command runs in GitHub Actions on every push:
 
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
+- **server:** every lesson, scenario and project of the Server Administration course must start unsolved and be solved by its own hint, and about 45,000 malformed commands must not crash the new tools.
 - **fuzz:** about 190,000 random and malformed commands must never crash the shell.
 - **i18n:** every language must have every text key.
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
@@ -158,6 +160,10 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/netsim.js        simulated network, services, firewall and remote machines
     js/chapters.js      chapters and what unlocks them
     js/lessons.js       Chapter 1; chapter2-9.js hold the other chapters and the final scenarios
+    js/servercourse.js  the Server Administration course; srv-*.js hold its lessons and readings
+    js/opsim.js         simulated systemd units, nginx sites, certificates, archives and rsync
+    js/adminsim.js      simulated disks, VPN, NAT, auditing, monitoring, Git, Ansible, Restic, Kubernetes, VMs
+    js/cloudsim.js      simulated AWS CLI, jq, Docker and Terraform
     js/practice.js      the 20 practice scenarios and the Impossible bonus scenario
     js/clock.js         countdown, alerts and mistake penalties
     js/doomsday.js      the game-over screen (canvas, SVG and Web Audio)
@@ -170,7 +176,7 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     terraform/          DNS and DNSSEC for the domain, managed as code with the Cloudflare provider
     docs/DR-RUNBOOK.md  how the account database is backed up and restored
     .github/workflows/  CI (tests.yml), CD (deploy-worker.yml) and a daily D1 backup (backup-d1.yml)
-    tests/              the six test suites
+    tests/              the seven test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
     Dockerfile          nginx image for deployment

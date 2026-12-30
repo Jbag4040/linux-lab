@@ -1,8 +1,10 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
-import { m } from './messages.js?v=20261216224254';
-const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22' };
+import { m } from './messages.js?v=20261230182632';
+const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22', web02: '10.0.0.23', app01: '10.20.0.31', rocky01: '10.0.0.41', 'shop.example.com': '192.168.1.50', 'checkip.amazonaws.com': '192.0.2.1' };
+export const HOME_IP = '192.0.2.44'; // the public address this lab has on the simulated internet
+const CODES = { 200: 'OK', 301: 'Moved Permanently', 403: 'Forbidden', 404: 'Not Found', 502: 'Bad Gateway' };
 // The public key that ssh-keygen creates for a user (the lab uses one fixed, fake key per user name).
 export const pubKey = u => `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${u}Lab ${u}@net-lab`;
 const SSHD0 = 'Port 22\nPermitRootLogin yes\nPasswordAuthentication yes\nPubkeyAuthentication yes\nX11Forwarding yes\n';
@@ -12,7 +14,7 @@ const isLocal = h => ['localhost', '127.0.0.1', '192.168.1.50'].includes(h);
 const GOOD_DNS = /nameserver\s+(192\.168\.1\.1|8\.8\.8\.8|1\.1\.1\.1)\b/;
 
 export function createNet({ read, write, files, isRoot }) {
-  const sys = {};
+  const sys = {}, hooks = {};
   const reset = () => Object.assign(sys, { svc: { ssh: true, nginx: true }, route: true, nginxPorts: [80], deny: [], fw: ['22/tcp', '80/tcp'], extra: [], sshdLoaded: SSHD0, fwDeny: [], fwFrom: [], addr: '192.168.1.50/24', conns: [{ l: '192.168.1.50:22', p: '192.168.1.20:50211' }], apt: { updated: false, installed: ['openssh-server', 'nginx', 'curl', 'coreutils', 'bash', 'vim-tiny'] }, remote: remotes(), enabled: { ssh: true, nginx: true }, cron: '',
     journal: {
       ssh: ['Dec 11 08:00:01 net-lab systemd[1]: Started OpenBSD Secure Shell server.', 'Dec 11 08:00:01 net-lab sshd[612]: Server listening on 0.0.0.0 port 22.', 'Dec 11 09:20:07 net-lab sshd[844]: Accepted publickey for student from 192.168.1.20 port 50211'],
@@ -27,22 +29,40 @@ export function createNet({ read, write, files, isRoot }) {
   const dnsOk = () => GOOD_DNS.test(read('/etc/resolv.conf') || '');
   const ports = () => [...(sys.svc.ssh ? [22] : []), ...(sys.svc.nginx ? sys.nginxPorts : []), ...sys.extra.filter(p => p.port).map(p => p.port)];
   const lookup = h => isIp(h) || isLocal(h) ? { ip: h } : !dnsOk() ? { err: 'nameFail' } : NAMES[h] ? { ip: NAMES[h] } : { err: 'nameUnknown' };
-  const reachable = ip => isLocal(ip) || ip === '192.168.1.1' || sys.route;
+  const reachable = ip => isLocal(ip) || ip === '192.168.1.1' || (sys.route && (!ip.startsWith('10.20.') || !!sys.adm?.wg)); // 10.20.0.0/24 is private: only the VPN leads there
   const LINK = 'default via 192.168.1.1 dev eth0\n192.168.1.0/24 dev eth0 scope link src 192.168.1.50';
 
   const remoteOf = h => Object.values(sys.remote).find(r => r.name === h || r.ip === h);
+  // A cloud server is also behind its security group, which drops everything that no rule allows.
+  const cloudOpen = (r, p) => { if (!r.cloud) return true; const i = sys.cloud.inst.find(x => x.id === r.cloud), g = sys.cloud.sgs.find(x => x.name === i?.sg); return i?.state === 'running' && !!g?.rules.some(u => u.port === p && ['0.0.0.0/0', HOME_IP + '/32'].includes(u.cidr)); };
   const fwAllows = p => sys.fw.includes(p + '/tcp') && !sys.fwDeny.includes(String(p));
   // Fetches a URL: { err } or { code, body, local }.
-  const http = url => {
+  const http = (url, hostHeader) => {
     const u = /^(?:https?:\/\/)?([^:/]+)(?::(\d+))?(\/[^?#]*)?/.exec(url || '');
     if (!u) return { err: `curl: ${m('try')}: curl localhost` };
-    const [, host, port = 80, path = '/'] = u;
-    if (isLocal(host)) return sys.svc.nginx && sys.nginxPorts.includes(+port) ? { code: 200, body: '<html><h1>Welcome to nginx!</h1></html>', local: true, path } : { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
+    const tls = /^https:/.test(url), [, host, port = tls ? 443 : 80, path = '/'] = u;
+    const app = isLocal(host) && sys.extra.find(p => p.port === +port && p.http !== undefined);
+    if (app) return { code: 200, body: hooks[app.http]?.(url) ?? app.http, path };
+    const own = isLocal(host) && +port !== 80 && sys.svc.nginx && (sys.sites ?? []).find(x => x.ports.includes(+port));
+    if (isLocal(host) && !hostHeader && !own) return sys.svc.nginx && sys.nginxPorts.includes(+port) ? { code: 200, body: '<html><h1>Welcome to nginx!</h1></html>', local: true, path } : { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
     const r = lookup(host);
     if (r.err) return { err: `curl: (6) ${m('resolve')}: ${host}` };
-    if (!sys.route) return { err: `curl: (7) ${host}:${port}: ${m('unreach')}` };
+    if (r.ip === '192.168.1.50' || (isLocal(host) && (hostHeader || own))) { // one of the sites this server publishes under its own name
+      const nm = hostHeader ?? own?.names?.[0] ?? host, s = sys.svc.nginx && sys.nginxPorts.includes(+port) && (sys.sites.find(x => x.names.includes(nm) && x.ports.includes(+port)) ?? { none: true });
+      if (!isLocal(host) && !fwAllows(+port)) return { err: `curl: (28) ${host}:${port}: ${m('ncTimeout')}` };
+      if (!s) return { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
+      if (tls && !sys.certs[nm]) return { err: `curl: (60) SSL certificate problem: unable to get local issuer certificate (${nm})` };
+      if (s.none) return { code: 200, body: '<html><h1>Welcome to nginx!</h1></html>', path };
+      if (s.pool) { const l = s.pool.map(x => remoteOf(x.split(':')[0])).filter(x => x?.ports.includes(80)); if (!l.length) return { code: 502, body: '<h1>502 Bad Gateway</h1>', path }; sys.rr = (sys.rr ?? 0) + 1; return { code: 200, body: l[(sys.rr - 1) % l.length].files['/var/www/index.html'] ?? '', path }; }
+      if (s.proxy) { const p = sys.extra.find(x => x.port === s.proxy && x.http !== undefined); return p ? { code: 200, body: p.http, path } : { code: 502, body: '<h1>502 Bad Gateway</h1>', path }; }
+      const t = s.root && read(s.root + (path === '/' ? '/index.html' : path));
+      return t == null ? { code: 404, body: '404 Not Found', path } : { code: 200, body: t, path };
+    }
+    if (!reachable(r.ip)) return { err: `curl: (7) ${host}:${port}: ${m('unreach')}` };
+    if (host === 'checkip.amazonaws.com') return { code: 200, body: HOME_IP, path };
     const rem = remoteOf(r.ip);
     if (!rem) return { code: 200, body: '<html><h1>Example Domain</h1></html>', path };
+    if (!cloudOpen(rem, +port)) return { err: `curl: (28) ${host}:${port}: ${m('ncTimeout')}` };
     if (!rem.ports.includes(+port)) return { err: `curl: (7) ${host}:${port}: ${m('refused')}` };
     const body = rem.files['/var/www' + (path === '/' ? '/index.html' : path)];
     return body === undefined ? { code: 404, body: '404 Not Found', path } : { code: 200, body, path };
@@ -50,7 +70,7 @@ export function createNet({ read, write, files, isRoot }) {
   const ZONES = {
     'example.com': { A: ['93.184.216.34'], MX: ['10 mail.example.com.'], NS: ['a.iana-servers.net.', 'b.iana-servers.net.'], TXT: ['"v=spf1 -all"'] },
     'google.com': { A: ['142.250.80.46'], MX: ['10 smtp.google.com.'], NS: ['ns1.google.com.'], TXT: ['"v=spf1 include:_spf.google.com ~all"'] },
-    web01: { A: ['10.0.0.21'] }, db01: { A: ['10.0.0.22'] },
+    'shop.example.com': { A: ['192.168.1.50'] }, web01: { A: ['10.0.0.21'] }, db01: { A: ['10.0.0.22'] },
   };
 
   const commands = {
@@ -88,7 +108,7 @@ export function createNet({ read, write, files, isRoot }) {
       if (r.err) return `nc: ${host}: ${m(r.err)}`;
       if (!reachable(r.ip)) return to;
       const rem = remoteOf(r.ip);
-      return !rem ? to : rem.ports.includes(p) ? ok : no;
+      return !rem || !cloudOpen(rem, p) ? to : rem.ports.includes(p) ? ok : no;
     },
     traceroute(a) {
       const host = a.find(x => x[0] !== '-');
@@ -121,9 +141,17 @@ export function createNet({ read, write, files, isRoot }) {
       return '';
     },
     curl(a) {
-      const h = http(a.find(x => x[0] !== '-'));
+      let hostHeader, url, fmt = null, quiet = false; const fl = [];
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] === '-H') hostHeader = /^Host:\s*(\S+)/i.exec(a[++i] ?? '')?.[1] ?? hostHeader;
+        else if (a[i] === '-o') quiet = a[++i] === '/dev/null'; else if (a[i] === '-w') fmt = a[++i] ?? ''; else if (a[i][0] === '-') fl.push(a[i]); else url ??= a[i];
+      }
+      const has = c => fl.some(x => /^-\w+$/.test(x) && x.includes(c)), h = http(url, hostHeader);
       if (h.err) return h.err;
-      if (a.includes('-I')) return `HTTP/1.1 ${h.code} ${h.code === 200 ? 'OK' : 'Not Found'}\nServer: nginx\nContent-Type: text/html`;
+      if (has('f') && h.code >= 400) return `curl: (22) The requested URL returned error: ${h.code}`;
+      if (fmt !== null) return (quiet ? '' : h.body) + fmt.replace('%{http_code}', h.code).replace(/\\n$/, '');
+      if (quiet) return '';
+      if (has('I')) return `HTTP/1.1 ${h.code} ${CODES[h.code] ?? ''}\nServer: nginx\nContent-Type: text/html`;
       return (h.local ? 'HTTP/1.1 200 OK\n' : '') + h.body.replace(/\n$/, '');
     },
     ss(a = []) {
@@ -143,7 +171,7 @@ export function createNet({ read, write, files, isRoot }) {
       sys.svc[n] = verb !== 'stop';
       if (n === 'ssh' && verb !== 'stop') sys.sshdLoaded = read('/etc/ssh/sshd_config') ?? '';
       if (n === 'nginx' && verb !== 'stop') {
-        sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f)).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
+        sys.nginxPorts = files('/etc/nginx').filter(f => /\.conf$/.test(f) && !f.includes('/sites-available/')).flatMap(f => [...(read(f) || '').matchAll(/listen\s+(\d+)/g)].map(x => +x[1]));
         const clash = sys.extra.find(p => p.port && sys.nginxPorts.includes(p.port));
         if (clash) { sys.svc.nginx = false; log(`bind() to 0.0.0.0:${clash.port} failed (98: Address already in use)`); log('Failed to start A high performance web server.'); return m('jobFailed', n); }
       }
@@ -168,5 +196,5 @@ export function createNet({ read, write, files, isRoot }) {
       return `${m('try')}: ufw status   or   ufw allow 443/tcp`;
     },
   };
-  return { sys, reset, commands, http };
+  return { sys, hooks, reset, commands, http };
 }

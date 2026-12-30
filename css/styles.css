@@ -440,3 +440,6 @@ details.chap.bonus>button[aria-current]::before{border-color:var(--danger);backg
 .labslink:hover{color:var(--accent);border-color:var(--accent)}
 .labslink svg{width:17px;height:17px;flex:none}
 @media (max-width:620px){.labslink span{display:none}.labslink{padding:6px 8px}}
+
+/* Server Administration course: a quiet note while its lessons exist only in English */
+.enonly{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font-size:.86em;opacity:.85}
