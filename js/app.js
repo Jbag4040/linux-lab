@@ -1,28 +1,28 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261230235115';
-import { practiceChapters } from './practice.js?v=20261230235115';
-import { serverChapters } from './servercourse.js?v=20261230235115';
-import { trp } from './i18n-practice.js?v=20261230235115';
-import { createShell } from './shell.js?v=20261230235115';
-import { createTerminal } from './terminal.js?v=20261230235115';
-import { LANGS, ui, tr } from './i18n.js?v=20261230235115';
-import { trb, trh, trx } from './i18n-body.js?v=20261230235115';
-import { trr } from './i18n-readings.js?v=20261230235115';
-import { m, setLang } from './messages.js?v=20261230235115';
-import { STEPS } from './hintsteps.js?v=20261230235115';
-import { MCQ } from './i18n-mc.js?v=20261230235115';
-import { WHY } from './mcwhy.js?v=20261230235115';
-import { WHYT } from './i18n-mcwhy.js?v=20261230235115';
-import { VERSION } from './version.js?v=20261230235115';
-import { playFinale } from './finale.js?v=20261230235115';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230235115';
-import { playDoomsday } from './doomsday.js?v=20261230235115';
-import { startDemo } from './demo.js?v=20261230235115';
-import { initMobile } from './mobile.js?v=20261230235115';
-import { createAuth } from './auth.js?v=20261230235115';
-import { ta, taErr } from './i18n-auth.js?v=20261230235115';
-import { createRealLab } from './reallab.js?v=20261230235115';
+import { chapters } from './chapters.js?v=20261230235729';
+import { practiceChapters } from './practice.js?v=20261230235729';
+import { serverChapters } from './servercourse.js?v=20261230235729';
+import { trp } from './i18n-practice.js?v=20261230235729';
+import { createShell } from './shell.js?v=20261230235729';
+import { createTerminal } from './terminal.js?v=20261230235729';
+import { LANGS, ui, tr } from './i18n.js?v=20261230235729';
+import { trb, trh, trx } from './i18n-body.js?v=20261230235729';
+import { trr } from './i18n-readings.js?v=20261230235729';
+import { m, setLang } from './messages.js?v=20261230235729';
+import { STEPS } from './hintsteps.js?v=20261230235729';
+import { MCQ } from './i18n-mc.js?v=20261230235729';
+import { WHY } from './mcwhy.js?v=20261230235729';
+import { WHYT } from './i18n-mcwhy.js?v=20261230235729';
+import { VERSION } from './version.js?v=20261230235729';
+import { playFinale } from './finale.js?v=20261230235729';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230235729';
+import { playDoomsday } from './doomsday.js?v=20261230235729';
+import { startDemo } from './demo.js?v=20261230235729';
+import { initMobile } from './mobile.js?v=20261230235729';
+import { createAuth } from './auth.js?v=20261230235729';
+import { ta, taErr } from './i18n-auth.js?v=20261230235729';
+import { createRealLab } from './reallab.js?v=20261230235729';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
