@@ -25,8 +25,7 @@ export const API_TIMEOUT_MS = 6000;
 // Where the lab host lives: the machine in labserver/ that runs real Linux containers for the Server Administration
 // course (see labserver/README.md). Empty means the feature does not exist: no button, no request, nothing to load.
 //
-//   export const LAB_BASE = 'https://labs.your-domain.com';
-//
+// To switch the labs off for everybody, replace the address below with ''.
 // For testing:  localStorage.setItem('linuxlab-dev-labs', 'http://127.0.0.1:8788')   (then reload)
 const devLabs = () => { try { return localStorage.getItem('linuxlab-dev-labs'); } catch { return null; } };
-export const LAB_BASE = ((typeof window !== 'undefined' && devLabs()) || '').replace(/\/+$/, '');
+export const LAB_BASE = ((typeof window !== 'undefined' && devLabs()) || 'https://labs.jmayo-dev.com').replace(/\/+$/, '');

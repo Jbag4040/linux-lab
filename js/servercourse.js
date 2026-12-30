@@ -2,11 +2,11 @@
 // The Server Administration course: a separate course next to the Linux tutorial, with its own entry on the first
 // screen. It follows the skills guide "Remote Linux Server Administration" chapter by chapter and ends with its home lab.
 // Chapters are open to everybody (`requires` is not used); inside a chapter the lessons unlock in order.
-import { lessonsDeploy, scenariosDeploy } from './srv-deploy.js?v=20261230191556';
-import { lessonsCloud, scenariosCloud } from './srv-cloud.js?v=20261230191556';
-import { core, remote, network, security, monitor, automation } from './srv-admin.js?v=20261230191556';
-import { aws, backup, containers, professional, homelab } from './srv-infra.js?v=20261230191556';
-import { intro } from './srv-readings.js?v=20261230191556';
+import { lessonsDeploy, scenariosDeploy } from './srv-deploy.js?v=20261230235115';
+import { lessonsCloud, scenariosCloud } from './srv-cloud.js?v=20261230235115';
+import { core, remote, network, security, monitor, automation } from './srv-admin.js?v=20261230235115';
+import { aws, backup, containers, professional, homelab } from './srv-infra.js?v=20261230235115';
+import { intro } from './srv-readings.js?v=20261230235115';
 
 const bank = Object.fromEntries([...lessonsDeploy, ...scenariosDeploy, ...lessonsCloud, ...scenariosCloud].map(x => [x.id, x]));
 const L = id => { if (!bank[id]) throw new Error('servercourse: unknown item ' + id); return bank[id]; };
