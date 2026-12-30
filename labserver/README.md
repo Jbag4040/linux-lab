@@ -27,69 +27,73 @@ flowchart LR
 | Lab machine taken over | It holds only a public key, so it cannot create access. It never sees passwords or the account database. |
 | Breaking out of a container | No root, no capabilities, no setuid programs, read-only system, seccomp, user namespaces. gVisor can be added. |
 | Attacking others from here | Containers have no network at all. |
-| Using up the machine | 1 CPU, 512 MB memory, 192 MB home, 128 processes, one lab per person, a ceiling for all, 15 minutes idle, 2 hours in total. |
+| Using up the machine | Half a processor core (one on machines with 4 or more), 512 MB memory, 192 MB home, 128 processes, one lab per person, a ceiling for all, 15 minutes idle, 2 hours in total. |
 | Browser reaching Docker | Impossible by design: nothing sent by the browser becomes a Docker option. |
 
 The process that runs this service can control Docker, which equals root on this machine. So use a machine (or a virtual
-machine) that contains nothing else you care about. Not your laptop itself.
+machine) that contains nothing else you care about.
 
-## Set it up
+## Set it up on a free server that is always on
 
-You need a Linux machine with Docker and Node.js 20 or newer. An Ubuntu VM in VirtualBox with 4 GB of memory is enough for four students.
-Costs: nothing extra. Cloudflare Tunnel is free, and the domain is already there.
+The machine is an Oracle Cloud **Always Free** Arm server: 2 processor cores and 12 GB of memory, enough for 16 students at
+the same time with the settings below. Oracle halved this allowance in June 2026, so check the current numbers in
+[Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) first. Cloudflare Tunnel is free too.
 
-**1. On your computer, make the keys and give the private one to the account server**
+Before you start, the lab branch must be merged into `main`: the server downloads the program from there, and the merge
+updates the account server by itself.
+
+**1. Create the server** (you do this yourself, because it needs your identity and a payment card for verification)
+
+- Sign up at oracle.com/cloud/free. The *home region* cannot be changed later, and free servers exist only there.
+- Create a *budget* with an e-mail alert at 1 dollar before anything else.
+- Compute > Instances > Create: image **Ubuntu 24.04**, shape **Ampere, VM.Standard.A1.Flex, 2 OCPU, 12 GB**, and your SSH key.
+- "Out of host capacity" means that the free machines in your region are taken right now. Try another availability domain, or try later.
+- Do not add any firewall rule. Port 22 is open for you, and visitors never need another one.
+
+**2. On your computer, make the keys and tell the account server** (use Git Bash on Windows)
 
     node labserver/make-keys.mjs
     cd worker
     npx wrangler d1 execute linux-lab --remote --file=migrations/0004-lab-access.sql
     npx wrangler secret put LAB_SIGNING_KEY < ../labserver/keys/lab-private.pem
     npx wrangler secret put ADMIN_KEY          # only if it is not set yet
+    cd ..
 
-In Windows PowerShell, `<` does not exist. Use Git Bash for this step.
+Then move `labserver/keys/lab-private.pem` to your password manager. The server never needs it.
 
-**2. On the lab machine, switch on user namespaces.** Existing containers and images disappear from view, which is why this should be a machine of its own.
+**3. Make a tunnel.** In the Cloudflare dashboard: Networking > Tunnels > Create Tunnel, name `linux-lab`, and copy the token.
+Then add a route of the type *Published application*: hostname `labs.jmayo-dev.com`, service `http://localhost:8788`.
 
-    echo '{ "userns-remap": "default" }' | sudo tee /etc/docker/daemon.json
-    sudo systemctl restart docker
+**4. On the server, run one script.** It asks for the public key line and the tunnel token, and does the rest.
 
-**3. Install the service**
-
-    sudo useradd --system --home /opt/linux-lab linuxlab
+    ssh ubuntu@ADDRESS-OF-THE-SERVER
     sudo git clone https://github.com/Jbag4040/linux-lab /opt/linux-lab
-    cd /opt/linux-lab/labserver
-    sudo npm ci --omit=dev --ignore-scripts
-    sudo npm run build-image
-    sudo cp .env.example .env
-    sudo mkdir keys                            # copy ONLY lab-public.pem into it
-    sudo cp linux-lab-host.service /etc/systemd/system/
-    sudo systemctl enable --now linux-lab-host
-    curl http://127.0.0.1:8788/health
+    sudo bash /opt/linux-lab/labserver/setup.sh
 
-**4. Make it reachable with a tunnel.** No port is opened on your router. Install `cloudflared` from Cloudflare's own instructions, then:
+**5. Check it:** https://labs.jmayo-dev.com/health answers with `"ok":true`.
 
-    cloudflared tunnel login
-    cloudflared tunnel create linux-lab
-    cloudflared tunnel route dns linux-lab labs.jmayo-dev.com
+**6. Switch it on.** In `js/config.js`, replace the `|| ''` of `LAB_BASE` with `|| 'https://labs.jmayo-dev.com'`. Run `npm run bump-version`, commit and push.
 
-Put this in `/etc/cloudflared/config.yml` (with the id that `create` printed) and run `sudo cloudflared service install`:
-
-    tunnel: TUNNEL-ID
-    credentials-file: /etc/cloudflared/TUNNEL-ID.json
-    ingress:
-      - hostname: labs.jmayo-dev.com
-        service: http://127.0.0.1:8788
-      - service: http_status:404
-
-**5. Switch it on.** In `js/config.js`, put the address into `LAB_BASE`: replace `|| ''` with `|| 'https://labs.jmayo-dev.com'`. Run `npm run bump-version`, commit and push.
-
-**6. Approve yourself**, after you have pressed "Ask for access" on the site:
+**7. Approve yourself**, after you have pressed "Ask for access" on the site:
 
     export LAB_ADMIN_KEY=...                   # the ADMIN_KEY of the Worker
     node worker/lab-access.mjs list
     node worker/lab-access.mjs approve YOURNAME --admin
 
-To switch everything off again, empty `LAB_BASE`, or simply stop the machine.
+To switch everything off again, empty `LAB_BASE`.
+
+### Three rules of the free offer
+
+- **Idle machines may be taken back.** Oracle may reclaim a free server when processor, network and memory all stay below 20% for
+  7 days, and a quiet lab host does. Nothing is lost, because this machine stores no student data: create a new one and run the
+  script again. Users report that Oracle exempts accounts that were upgraded to *Pay As You Go*; Oracle's documentation does not
+  confirm it, and such an account can be charged for anything above the free limits.
+- **Accounts can close.** Oracle may end free accounts that nobody uses for 30 days, so sign in now and then.
+- **You are responsible for what happens on it.** That is why students need your approval and have no network.
+
+### Another machine
+
+Every Ubuntu 24.04 machine with 2 GB of memory or more works with the same script, for example a VM at home.
 
 ## Daily use
 
@@ -97,7 +101,7 @@ To switch everything off again, empty `LAB_BASE`, or simply stop the machine.
     journalctl -u linux-lab-host -f            # who started and ended what; never what they typed
 
 Suspending stops new access at once. A lab that is already open ends within its time limit; `sudo systemctl restart linux-lab-host` ends all of them now.
-Rebuild the image every month (`sudo docker build --pull --no-cache -t linux-lab/ubuntu:24.04 images/ubuntu`), and install updates on the machine.
+Security updates install themselves, and the student image is rebuilt every month. To update the program: `cd /opt/linux-lab && sudo git pull && sudo bash labserver/setup.sh`.
 
 ## Tests
 

@@ -6,6 +6,8 @@ import { createPublicKey } from 'node:crypto';
 
 const int = (env, k, d, min, max) => { const v = env[k] === undefined || env[k] === '' ? d : Number(env[k]); if (!Number.isInteger(v) || v < min || v > max) throw new Error(`${k} must be a whole number from ${min} to ${max}`); return v; };
 
+const cpus = v => { const n = Number(v || 1); if (!(n >= 0.1 && n <= 16)) throw new Error('LAB_CPUS must be a number from 0.1 to 16'); return n; };
+
 export function loadConfig(env = process.env) {
   const origins = (env.LAB_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
   if (!origins.length) throw new Error('LAB_ORIGINS is required: the exact addresses of the website, separated by commas');
@@ -20,7 +22,7 @@ export function loadConfig(env = process.env) {
     host: env.LAB_HOST || '127.0.0.1', port: int(env, 'LAB_PORT', 8788, 0, 65535), origins, publicKey, network,
     image: env.LAB_IMAGE || 'linux-lab/ubuntu:24.04', runtime: env.LAB_RUNTIME || '',
     maxLabs: int(env, 'LAB_MAX_LABS', 4, 1, 200),
-    memoryMb: int(env, 'LAB_MEMORY_MB', 512, 64, 8192), homeMb: int(env, 'LAB_HOME_MB', 192, 16, 4096), cpus: Number(env.LAB_CPUS || 1), pids: int(env, 'LAB_PIDS', 128, 16, 4096),
+    memoryMb: int(env, 'LAB_MEMORY_MB', 512, 64, 8192), homeMb: int(env, 'LAB_HOME_MB', 192, 16, 4096), cpus: cpus(env.LAB_CPUS), pids: int(env, 'LAB_PIDS', 128, 16, 4096),
     idleMs: int(env, 'LAB_IDLE_MINUTES', 15, 1, 240) * 60000, maxMs: int(env, 'LAB_MAX_MINUTES', 120, 1, 720) * 60000,
     needUserns: env.LAB_ALLOW_NO_USERNS !== '1', ticketMs: 30000, audit: env.LAB_AUDIT_FILE || '',
   };

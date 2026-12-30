@@ -12,7 +12,7 @@ async function host(t, env, extra = {}) { let shift = 0; const driver = fakeDriv
 
 test('configuration refuses unsafe values', () => {
   const pub = pair.publicKey.export({ type: 'spki', format: 'pem' }), priv = pair.privateKey.export({ type: 'pkcs8', format: 'pem' });
-  for (const [env, why] of [[{ LAB_PUBLIC_KEY: pub }, /LAB_ORIGINS/], [{ LAB_ORIGINS: '*', LAB_PUBLIC_KEY: pub }, /LAB_ORIGINS/], [{ LAB_ORIGINS: ORIGIN + '/', LAB_PUBLIC_KEY: pub }, /exact origin/], [{ LAB_ORIGINS: ORIGIN }, /PUBLIC_KEY/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: priv }, /private key/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub, LAB_NETWORK: 'bridge' }, /only "none"/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub, LAB_MEMORY_MB: 'lots' }, /LAB_MEMORY_MB/]]) assert.throws(() => loadConfig(env), why);
+  for (const [env, why] of [[{ LAB_PUBLIC_KEY: pub }, /LAB_ORIGINS/], [{ LAB_ORIGINS: '*', LAB_PUBLIC_KEY: pub }, /LAB_ORIGINS/], [{ LAB_ORIGINS: ORIGIN + '/', LAB_PUBLIC_KEY: pub }, /exact origin/], [{ LAB_ORIGINS: ORIGIN }, /PUBLIC_KEY/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: priv }, /private key/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub, LAB_NETWORK: 'bridge' }, /only "none"/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub, LAB_MEMORY_MB: 'lots' }, /LAB_MEMORY_MB/], [{ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub, LAB_CPUS: 'all' }, /LAB_CPUS/]]) assert.throws(() => loadConfig(env), why);
   assert.equal(loadConfig({ LAB_ORIGINS: ORIGIN, LAB_PUBLIC_KEY: pub }).host, '127.0.0.1');
 });
 test('container options never loosen', () => {
