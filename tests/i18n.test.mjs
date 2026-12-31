@@ -69,6 +69,12 @@ for (const code of LANGS.map(l => l[0]).filter(c => c !== 'en')) {
     if (!t?.t?.trim() || !t.b?.trim()) { no(x.id, 'has no translation'); continue; }
     if (!!x.task !== !!t.k || (x.tasks?.length ?? 0) !== (t.g?.length ?? 0)) { no(x.id, 'task or goals are missing'); continue; }
     if (shape(x.body) !== shape(t.b)) no(x.id, `paragraphs ${shape(t.b)}, English ${shape(x.body)}`);
+    // A conversation: who is speaking, and for every step the sentence and three answers with a reaction and a note
+    if (x.talk) {
+      const s = t.s, flat = [t.w, ...(s ?? []).flat(2)], texts = [x.talk.who, ...x.talk.steps.flatMap(p => [p.say, ...p.opts.flatMap(o => [o.t, o.re, o.note])])];
+      if (!t.w || s?.length !== x.talk.steps.length || s.some(p => p.length !== 4 || p.slice(1).some(o => o.length !== 3))) { no(x.id, 'the conversation has another shape than in English'); continue; }
+      flat.forEach((f, i) => { if (typeof f !== 'string' || !f.trim()) no(x.id, 'an empty sentence in the conversation'); else { if (own[code] && i && f.length > 12 && !own[code].test(f)) no(x.id, 'not translated: ' + f); if (f === texts[i] && f.length > 24) no(x.id, 'still English: ' + f); for (const n of nums(texts[i])) if (!nums(f).has(n)) no(x.id, `the number ${n} is missing in: ${f}`); } });
+    }
     const pairs = [['title', x.title, t.t], ['body', x.body, t.b], ['task', x.task, t.k], ...(x.tasks ?? []).map((g, i) => ['goal ' + (i + 1), g.text, t.g[i]])];
     for (const [w, a, b] of pairs) {
       if (all(a) !== all(b)) no(x.id, w + ': the commands differ from the English text');

@@ -1,30 +1,31 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261231024710';
-import { practiceChapters } from './practice.js?v=20261231024710';
-import { serverChapters } from './servercourse.js?v=20261231024710';
-import { trp } from './i18n-practice.js?v=20261231024710';
-import { createShell } from './shell.js?v=20261231024710';
-import { createTerminal } from './terminal.js?v=20261231024710';
-import { LANGS, ui, tr } from './i18n.js?v=20261231024710';
-import { trb, trh, trx } from './i18n-body.js?v=20261231024710';
-import { trr } from './i18n-readings.js?v=20261231024710';
-import { trs, loadServer } from './i18n-server.js?v=20261231024710';
-import { m, setLang } from './messages.js?v=20261231024710';
-import { STEPS } from './hintsteps.js?v=20261231024710';
-import { MCQ } from './i18n-mc.js?v=20261231024710';
-import { WHY } from './mcwhy.js?v=20261231024710';
-import { WHYT } from './i18n-mcwhy.js?v=20261231024710';
-import { VERSION } from './version.js?v=20261231024710';
-import { playFinale } from './finale.js?v=20261231024710';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231024710';
-import { playDoomsday } from './doomsday.js?v=20261231024710';
-import { startDemo } from './demo.js?v=20261231024710';
-import { initMobile } from './mobile.js?v=20261231024710';
-import { createAuth } from './auth.js?v=20261231024710';
-import { ta, taErr } from './i18n-auth.js?v=20261231024710';
-import { createScenery } from './scenery.js?v=20261231024710';
-import { createRealLab } from './reallab.js?v=20261231024710';
+import { chapters } from './chapters.js?v=20261231094409';
+import { practiceChapters } from './practice.js?v=20261231094409';
+import { serverChapters } from './servercourse.js?v=20261231094409';
+import { trp } from './i18n-practice.js?v=20261231094409';
+import { createShell } from './shell.js?v=20261231094409';
+import { createTerminal } from './terminal.js?v=20261231094409';
+import { LANGS, ui, tr } from './i18n.js?v=20261231094409';
+import { trb, trh, trx } from './i18n-body.js?v=20261231094409';
+import { trr } from './i18n-readings.js?v=20261231094409';
+import { trs, loadServer } from './i18n-server.js?v=20261231094409';
+import { m, setLang } from './messages.js?v=20261231094409';
+import { STEPS } from './hintsteps.js?v=20261231094409';
+import { MCQ } from './i18n-mc.js?v=20261231094409';
+import { WHY } from './mcwhy.js?v=20261231094409';
+import { WHYT } from './i18n-mcwhy.js?v=20261231094409';
+import { VERSION } from './version.js?v=20261231094409';
+import { playFinale } from './finale.js?v=20261231094409';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231094409';
+import { playDoomsday } from './doomsday.js?v=20261231094409';
+import { startDemo } from './demo.js?v=20261231094409';
+import { initMobile } from './mobile.js?v=20261231094409';
+import { createAuth } from './auth.js?v=20261231094409';
+import { ta, taErr } from './i18n-auth.js?v=20261231094409';
+import { createScenery } from './scenery.js?v=20261231094409';
+import { createRealLab } from './reallab.js?v=20261231094409';
+import { createPages, courseHtml, loadPages, pageText, esc, CASES } from './pages.js?v=20261231094409';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -115,9 +116,9 @@ function showDoom(rigged = false) { // `rigged`: every objective is done, but th
 
 function check() {
   const it = items[current];
-  if (it.reading || it.mc || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
+  if (it.reading || it.mc || (it.talk && !it.tasks) || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); keepWork(it); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
   else if (it.tasks) {
     render(); // checklist ticks update live
     // The Kobayashi Maru moment: every objective is done and the scenario is still lost, because it is rigged. It is shown once; the player may keep going and look for the way out.
@@ -125,6 +126,35 @@ function check() {
       rigShown = true; term.printSys('rigLine', ui(lang).rigLine, 'alert over'); showDoom(true);
     }
   }
+}
+
+// For the work record: when a scenario was solved, whether a hint was open, and the commands. It stays in this browser.
+const workKey = name => `linuxlab-work:${name}`, readWork = name => { try { return JSON.parse(localStorage.getItem(workKey(name)) || '{}') ?? {}; } catch { return {}; } };
+function keepWork(it) {
+  if (admin || !user || !CASES.includes(it)) return;
+  const w = readWork(user); w[it.id] ??= { t: Date.now(), h: Object.entries(hintLevel).some(([k, n]) => n > 0 && k.split('#')[0] === it.id), log: shell.view.history.slice(-60).map(c => String(c).slice(0, 400)) };
+  try { localStorage.setItem(workKey(user), JSON.stringify(w)); } catch { /* full or blocked */ }
+}
+
+// ---- conversations with difficult customers (srv-people.js). The texts: English in the lesson, the others in i18n-people-*.js.
+let chat = null;
+const newChat = it => { chat = it?.talk ? { id: it.id, steps: it.talk.steps, picks: [], order: it.talk.steps.map(s => shuffle(s.opts.map((_, i) => i))) } : null; shell.view.talk = chat; };
+function chatHtml(it) {
+  if (chat?.id !== it.id) newChat(it);
+  const P = pageText(lang); if (!P) { loadPages(lang).then(() => { if (items[current] === it) render(); }); return ''; }
+  const tr2 = trs(it.id, lang), n = chat.picks.length, who = tr2?.w ?? it.talk.who, step = i => { const s = tr2?.s?.[i]; return { say: s?.[0] ?? it.talk.steps[i].say, opts: it.talk.steps[i].opts.map((o, k) => ({ v: o.v, t: s?.[k + 1]?.[0] ?? o.t, re: s?.[k + 1]?.[1] ?? o.re, note: s?.[k + 1]?.[2] ?? o.note })) }; };
+  const bub = (cls, name, t) => `<div class="bub ${cls}"><span class="bwho">${md(esc(name))}</span><p>${md(esc(t))}</p></div>`, stuck = n > 0 && !chat.steps[n - 1].opts[chat.picks[n - 1]].v, end = n === chat.steps.length;
+  let h = ''; for (let i = 0; i <= Math.min(n, chat.steps.length - 1); i++) { if (i === n && stuck) break; const s = step(i); h += bub('them', who, s.say); if (i < n) { const o = s.opts[chat.picks[i]]; h += bub('me', P.you, o.t) + `<p class="bnote v${o.v}">${md(esc(o.note))}</p>` + bub('them', who, o.re); } }
+  const ask = stuck ? `<p class="bask"><button type="button" id="rephrase">${esc(P.rephrase)}</button></p>` : end ? `<p class="bask bend">${esc(P.over)}</p>` : `<div class="bask"><p>${esc(P.ask)}</p>${chat.order[n].map(k => `<button type="button" class="say" data-k="${k}">${md(esc(step(n).opts[k].t))}</button>`).join('')}</div>`;
+  return `<section class="chat" aria-label="${esc(P.talkTag)}"><div class="log" role="log">${h}</div>${ask}</section>`;
+}
+function wireChat(it) {
+  const again = () => { const y = scrollY; render(); scrollTo({ top: y }); const q = document.querySelector('.chat .bask'); if (q) { const r = q.getBoundingClientRect(); if (r.bottom > innerHeight) q.scrollIntoView({ block: 'end' }); q.querySelector('button')?.focus({ preventScroll: true }); } };
+  for (const b of document.querySelectorAll('.say')) b.onclick = () => {
+    chat.picks.push(+b.dataset.k); const good = chat.picks.length === chat.steps.length && chat.picks.every((p, i) => chat.steps[i].opts[p].v > 0);
+    if (it.tasks) { check(); if (!done.has(it.id)) again(); } else { if (good && !done.has(it.id)) { done.add(it.id); save(); } again(); if (good) celebrate(chapter); }
+  };
+  $('rephrase')?.addEventListener('click', () => { chat.picks.pop(); again(); });
 }
 
 // The full-screen victory show for the bonus scenario: plays when it is first solved, and again from the Replay button.
@@ -176,7 +206,7 @@ function go(c, i) {
   const prev = items[current], it = c.items[i];
   if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem(chkey(), c.id); } catch { /* ignore */ } }
   openCh.add(c.id);
-  current = i;
+  current = i; newChat(it);
   if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
@@ -283,7 +313,7 @@ function goPractice(x) {
 
 function restartScenario() {
   const it = items[current];
-  shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]);
+  newChat(it); shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]);
   if (it.bonus) startClock(); else clock.cancel(); // restarting the Impossible scenario starts its clock again, with the 2:00 briefing
   term.prompt();
   render();
@@ -315,11 +345,12 @@ function render() {
       hk = `${it.id}#${cs}`;
       taskHtml = `<div class="task"><b>${it.bonus ? u.objH : u.stagesH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${ok[i] ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${stageHintsHtml(it, u, cs, hk)}`;
     } else if (it.mc) taskHtml = mcHtml(it, u);
-    else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
+    else if (it.talk && !it.tasks) taskHtml = chatHtml(it);
+    else if (it.tasks) taskHtml = `${it.talk ? chatHtml(it) : ''}<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
-    const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
+    const passMsg = it.talk && !it.tasks ? esc(pageText(lang)?.talkDone ?? '') : it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
-      : it.reading ? `<p class="pmeta rdmeta"><span>${u.readingTag}</span></p>` : '';
+      : it.reading || (it.talk && !it.tasks) ? `<p class="pmeta rdmeta"><span>${it.reading ? u.readingTag : esc(pageText(lang)?.talkTag ?? '')}</span></p>` : '';
     const enOnly = mode === 'server' && lang !== 'en' && !st && noText === lang ? `<p class="enonly">${u.enOnly}</p>` : ''; // the file with the translation did not arrive
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
@@ -331,7 +362,7 @@ function render() {
     $('restart')?.addEventListener('click', restartScenario);
     $('replay')?.addEventListener('click', () => finale());
     $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
-    if (it.mc) wireMc(it);
+    if (it.mc) wireMc(it); if (it.talk) wireChat(it);
   }
   openCh.add(chapter.id);
   $('nav').replaceChildren(...course.map(c => {
@@ -390,7 +421,7 @@ function start(name, isAdmin = false, isVet = false) {
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
   try { localStorage.setItem('linuxlab-user', isAdmin || isVet ? '' : name); } catch { /* ignore */ }
   shell.setUser(isAdmin ? 'admin' : name);
-  shell.reset(items[current].setup);
+  newChat(items[current]); shell.reset(items[current].setup);
   term.clear();
   term.printSys('welcome', ui(lang)[{ practice: 'practiceWelcome', server: 'serverWelcome' }[mode] ?? 'welcome']);
   if (items[current].setup) term.printSys(startKey(items[current]), ui(lang)[startKey(items[current])]);
@@ -494,7 +525,7 @@ function absorb(name, remote) {
   } catch { /* ignore */ }
 }
 // Called after every save(): sends the merged picture up, batched by auth.js.
-const pushProgress = () => { if (auth.signedIn() && user && !admin) auth.push(snapshot(user)); };
+const pushProgress = () => { if (auth.signedIn() && user && user !== GUEST && !admin) auth.push(snapshot(user)); };
 
 // Signs a real account in: pull what the server knows, fold it together with what this browser
 // knows, then open the lab at the first unfinished item.
@@ -576,7 +607,7 @@ $('phgo').onclick = () => {
   if (!$('phack').checked) { $('err').textContent = ta(lang).errAck; return; }
   const name = afterPhrase; afterPhrase = null;
   $('phrasebox').textContent = '';   // off the screen as soon as it is acknowledged
-  showPane('auth');
+  showPane('auth'); adoptGuest(name);
   enter(name).then(authLabels);
 };
 
@@ -591,11 +622,24 @@ $('chg').onclick = async () => {
   $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true;
   $('pass').value = ''; $('pass2').value = '';
   setTab('in'); showPane('auth');
-  $('user').value = user; $('user').focus();
+  $('user').value = user === GUEST ? '' : user; $('user').focus();
 };
 
 // First screen: pick the tutorial or the practice scenarios. A signed-in visitor goes straight
 // through to where they left off; everybody else meets the account card. `mode` decides what starts.
+// Without an account: everything is kept in this browser under the name `guest`. An account that is created later takes
+// this progress with it (see $('phgo')).
+const GUEST = 'guest';
+$('guestgo').onclick = () => { $('err').textContent = ''; start(GUEST, false); authLabels(); };
+function adoptGuest(name) {
+  if (name === GUEST) return;
+  try {
+    const from = progKeys(GUEST), to = progKeys(name), get = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
+    for (const w of ['tutorial', 'practice']) { const g = get(from[w]); if (g.length) localStorage.setItem(to[w], JSON.stringify([...new Set([...get(to[w]), ...g])])); localStorage.removeItem(from[w]); }
+    const w = { ...readWork(GUEST), ...readWork(name) }; if (Object.keys(w).length) localStorage.setItem(workKey(name), JSON.stringify(w)); localStorage.removeItem(workKey(GUEST));
+  } catch { /* storage is blocked: there is nothing to take along */ }
+}
+
 function pick(m2) {
   mode = m2; $('modesel').hidden = true; scenery.course(m2);
   /* A maintenance login set at the hub is honoured here, and takes precedence over a real
@@ -629,14 +673,27 @@ document.querySelector('.langchips').replaceChildren(...LANGS.map(([c, n]) => {
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
-  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render(); serverText();
+  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render(); serverText(); pageLabels(); if (pages.open()) pages.show();
 };
 
-$('user').value = auth.user || user;
+// ---- the pages beside the courses: work record, employers, field guide
+const doneCases = () => { const name = auth.signedIn() ? auth.user : user || GUEST, k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } }, ids = new Set([...get(k.tutorial), ...get(k.practice)]), w = readWork(name); return { name, ids, map: new Map(CASES.filter(i => ids.has(i.id)).map(i => [i.id, w[i.id] ?? { t: 0, h: true }])) }; };
+let under = null;
+const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, courses: P => courseHtml(P, lang, doneCases().ids),
+  onOpen: () => { realLab.show(false); clock.cancel(); if (under) return; under = ['modesel', 'login', 'app'].find(id => !$(id).hidden) ?? 'modesel'; endDoom(); $(under).hidden = true; scenery.home(); }, onClose: () => { if (!under) return; $(under).hidden = false; if (under === 'app') render(); under = null; },
+  onTry: () => { under = null; mode = 'practice'; $('modesel').hidden = true; $('login').hidden = true; $('app').hidden = true; if (auth.signedIn()) enter(auth.user).then(authLabels); else { start(GUEST, false); authLabels(); } } });
+function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote]]) $(id).textContent = t; }, () => {}); }
+// The buttons at the top leave an open page as well: the click goes on to its own work afterwards
+for (const id of ['menu', 'chg']) $(id).addEventListener('click', () => { if (!pages.open()) return; under = null; $('page').hidden = true; $('page').innerHTML = ''; document.title = 'Linux Lab'; history.replaceState(null, '', location.pathname + location.search); });
+// A page that is opened directly needs the titles of the server course in the chosen language first
+function serverPages() { loadServer(lang).then(() => pages.show()); }
+$('page').addEventListener('click', e => { if (e.target.closest('a[href="#"]')) { e.preventDefault(); location.hash = ''; } });
+
+$('user').value = auth.user || (user === GUEST ? '' : user);
 setTab('in');
 showPane('auth');
 render();
-serverText();
+serverText(); pageLabels(); serverPages();
 // Ask the API whether it is there, so the card can say whether progress will follow this person to
 // another device. Nothing waits on the answer: the lab is usable either way.
 auth.probe().then(syncNote);
