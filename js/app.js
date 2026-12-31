@@ -1,28 +1,29 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261230235729';
-import { practiceChapters } from './practice.js?v=20261230235729';
-import { serverChapters } from './servercourse.js?v=20261230235729';
-import { trp } from './i18n-practice.js?v=20261230235729';
-import { createShell } from './shell.js?v=20261230235729';
-import { createTerminal } from './terminal.js?v=20261230235729';
-import { LANGS, ui, tr } from './i18n.js?v=20261230235729';
-import { trb, trh, trx } from './i18n-body.js?v=20261230235729';
-import { trr } from './i18n-readings.js?v=20261230235729';
-import { m, setLang } from './messages.js?v=20261230235729';
-import { STEPS } from './hintsteps.js?v=20261230235729';
-import { MCQ } from './i18n-mc.js?v=20261230235729';
-import { WHY } from './mcwhy.js?v=20261230235729';
-import { WHYT } from './i18n-mcwhy.js?v=20261230235729';
-import { VERSION } from './version.js?v=20261230235729';
-import { playFinale } from './finale.js?v=20261230235729';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261230235729';
-import { playDoomsday } from './doomsday.js?v=20261230235729';
-import { startDemo } from './demo.js?v=20261230235729';
-import { initMobile } from './mobile.js?v=20261230235729';
-import { createAuth } from './auth.js?v=20261230235729';
-import { ta, taErr } from './i18n-auth.js?v=20261230235729';
-import { createRealLab } from './reallab.js?v=20261230235729';
+import { chapters } from './chapters.js?v=20261231005715';
+import { practiceChapters } from './practice.js?v=20261231005715';
+import { serverChapters } from './servercourse.js?v=20261231005715';
+import { trp } from './i18n-practice.js?v=20261231005715';
+import { createShell } from './shell.js?v=20261231005715';
+import { createTerminal } from './terminal.js?v=20261231005715';
+import { LANGS, ui, tr } from './i18n.js?v=20261231005715';
+import { trb, trh, trx } from './i18n-body.js?v=20261231005715';
+import { trr } from './i18n-readings.js?v=20261231005715';
+import { m, setLang } from './messages.js?v=20261231005715';
+import { STEPS } from './hintsteps.js?v=20261231005715';
+import { MCQ } from './i18n-mc.js?v=20261231005715';
+import { WHY } from './mcwhy.js?v=20261231005715';
+import { WHYT } from './i18n-mcwhy.js?v=20261231005715';
+import { VERSION } from './version.js?v=20261231005715';
+import { playFinale } from './finale.js?v=20261231005715';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231005715';
+import { playDoomsday } from './doomsday.js?v=20261231005715';
+import { startDemo } from './demo.js?v=20261231005715';
+import { initMobile } from './mobile.js?v=20261231005715';
+import { createAuth } from './auth.js?v=20261231005715';
+import { ta, taErr } from './i18n-auth.js?v=20261231005715';
+import { createScenery } from './scenery.js?v=20261231005715';
+import { createRealLab } from './reallab.js?v=20261231005715';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -73,6 +74,7 @@ function load(name) {
   } catch { return new Set(); }
 }
 
+const scenery = createScenery({ backdrop: $('scene'), plate: $('plate') });
 const shell = createShell();
 const term = createTerminal({ out: $('out'), input: $('in'), promptEl: $('prompt'), shell, onCommand: check });
 // The time limit of the Impossible scenario (see clock.js). It runs only while that scenario is open and unsolved.
@@ -295,9 +297,10 @@ function render() {
   $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
+  if (!$('app').hidden) scenery.lesson(chapter, it);
   const lock = lockedBy(chapter);
   if (lock) {
-    $('lesson').innerHTML = `<h2>🔒 ${chapter.title[lang] ?? chapter.title.en}</h2><p>${chapter.gate ? u.impLocked(chapter.gate.filter(id => !done.has(id)).length) : u.chLocked(md(`"${title(lock)}"`))}</p>`;
+    $('lesson').innerHTML = `<h2>${chapter.title[lang] ?? chapter.title.en}</h2><p>${chapter.gate ? u.impLocked(chapter.gate.filter(id => !done.has(id)).length) : u.chLocked(md(`"${title(lock)}"`))}</p>`;
   } else {
     const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
     let taskHtml = '', hk = it.id;
@@ -310,8 +313,8 @@ function render() {
     else if (it.tasks) taskHtml = `<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    const meta = it.practice ? `<p class="pmeta"><span>${chapter.icon} ${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
-      : it.reading ? `<p class="pmeta rdmeta"><span>📖 ${u.readingTag}</span></p>` : '';
+    const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
+      : it.reading ? `<p class="pmeta rdmeta"><span>${u.readingTag}</span></p>` : '';
     const enOnly = mode === 'server' && lang !== 'en' ? `<p class="enonly">${u.enOnly}</p>` : ''; // the lessons of this course are not translated yet
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
@@ -332,7 +335,8 @@ function render() {
     if (c === chapter) d.classList.add('cur');
     if (c.bonus) d.classList.add('bonus');
     const req = required(c), chDoneN = req.filter(x => done.has(x.id)).length, chPct = req.length ? Math.round(100 * chDoneN / req.length) : 0;
-    sm.innerHTML = `<span class="chicon">${locked ? '🔒' : (c.icon ?? '')}</span><span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${req.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
+    sm.innerHTML = `<span class="chtext">${c.title[lang] ?? c.title.en}</span><span class="chcount">${chDoneN}/${req.length}</span><span class="bar chbar"><i style="width:${chPct}%"></i></span>`;
+    sm.prepend(scenery.chapterThumb(c)); d.classList.toggle('locked', locked);
     d.append(sm);
     d.addEventListener('toggle', () => { d.open ? openCh.add(c.id) : openCh.delete(c.id); });
     c.items.forEach((x, i) => {
@@ -578,6 +582,7 @@ $('chg').onclick = async () => {
   clearMaintenance();
   if (auth.signedIn()) { await auth.flush(); await auth.signOut(); }
   realLab.show(false);
+  scenery.course(mode);
   $('login').hidden = false; $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true;
   $('pass').value = ''; $('pass2').value = '';
   setTab('in'); showPane('auth');
@@ -587,7 +592,7 @@ $('chg').onclick = async () => {
 // First screen: pick the tutorial or the practice scenarios. A signed-in visitor goes straight
 // through to where they left off; everybody else meets the account card. `mode` decides what starts.
 function pick(m2) {
-  mode = m2; $('modesel').hidden = true;
+  mode = m2; $('modesel').hidden = true; scenery.course(m2);
   /* A maintenance login set at the hub is honoured here, and takes precedence over a real
      session: without this, signing in at the hub skipped the screen below, which is the
      only place that understood AMIN*3030, so the admin login became unreachable. */
@@ -600,9 +605,11 @@ function pick(m2) {
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
-$('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; };
+$('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; scenery.home(); };
+for (const a of document.querySelectorAll('.modeart')) a.append(scenery.courseThumb(a.dataset.course));
+scenery.home();
 startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);
-$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; };
+$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; scenery.home(); };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;

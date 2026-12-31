@@ -66,11 +66,11 @@ This is the part where I let the product have some personality. The mission is t
 
 ## Design
 
-The look is meant to feel like a calm, modern product rather than a school exercise.
+The look is meant to feel like a well-made technical book rather than a school exercise.
 
-- **Palette.** One indigo accent on a calm base, with teal reserved for the prompt, progress and success. I checked the choices against how real products do it: [most SaaS sites are light by default and most dark UIs use a cool charcoal rather than saturated navy or pure black](https://www.saasframe.io/foundations/colors), and [dark themes work best with softened accents and at least 4.5:1 contrast on controls](https://smashingmagazine.com/2025/04/inclusive-dark-mode-designing-accessible-dark-themes/).
-- **Terminal as the hero.** It is the one dark, high-contrast surface in the app, with a teal focus bar on the input line.
-- **First screen.** A short headline, two clear choices with one-line descriptions, a language picker, and a live preview of a terminal session.
+- **Artwork from the subject itself.** Every lesson, reading and scenario has its own picture: 279 of them, and no two are the same. A filesystem is a radial tree with one path followed to its file, address space is a Hilbert curve, SSH keys are the line engraving of a banknote, a firewall is traffic that ends at a wall. JavaScript draws them on a canvas from the id of the lesson, so there are no image files to download, and a picture looks the same on every visit.
+- **Two inks.** Petrol for text and buttons, and copper for the path to follow: the highlighted line in the artwork, the lesson you are in, the task to do. Each chapter has its own muted tint. A test checks that text has a contrast of at least 4.5:1 in both themes.
+- **A typeface for reading.** [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) was made by the Braille Institute for readers with low vision, and similar characters are easy to tell apart in it. That matters in a terminal, where `0` and `O` or `1` and `l` are different commands. It is served from this site, so no font service sees the visitors.
 - **Design tokens.** Colors, shadows and fonts are CSS custom properties in `css/styles.css`, so the light and dark themes share one set of rules.
 
 ### On a phone
@@ -142,7 +142,7 @@ flowchart LR
 
 ## Testing
 
-`npm test` runs eight suites, and the same command runs in GitHub Actions on every push:
+`npm test` runs nine suites, and the same command runs in GitHub Actions on every push:
 
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **server:** every lesson, scenario and project of the Server Administration course must start unsolved and be solved by its own hint, and about 45,000 malformed commands must not crash the new tools.
@@ -152,6 +152,7 @@ flowchart LR
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 - **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
 - **labs:** asking for, approving and suspending access to real servers, and the signed tokens.
+- **art:** every lesson must have its own picture, two in a row must not show the same subject, and the text colors must be readable in both themes.
 
 The lab host has its own tests in `labserver/tests`, including one suite that attacks real containers: it tries to become root, reach the network, fill the memory and the disk, and start too many processes. GitHub Actions runs them on x86 and on Arm whenever `labserver/` changes.
 
@@ -206,6 +207,7 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/adminsim.js      simulated disks, VPN, NAT, auditing, monitoring, Git, Ansible, Restic, Kubernetes, VMs
     js/cloudsim.js      simulated AWS CLI, jq, Docker and Terraform
     js/practice.js      the 20 practice scenarios and the Impossible bonus scenario
+    js/art.js           draws the artwork; art-map.js gives each lesson its subject, scenery.js puts it on the page
     js/clock.js         countdown, alerts and mistake penalties
     js/doomsday.js      the game-over screen (canvas, SVG and Web Audio)
     js/finale.js        the victory celebration
@@ -214,13 +216,13 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/i18n*.js         translations; messages.js holds terminal messages
     worker/             optional Cloudflare Worker + D1 account API, with its own README
     labserver/          the host for real Linux containers: Fastify, Docker, WebSockets, and its setup script
-    js/reallab.js       the browser window for it; vendor/xterm is the terminal it uses
+    js/reallab.js       the browser window for it; vendor/xterm is the terminal it uses, vendor/fonts the typeface
     status.html         live uptime status for the account API, reading worker/'s /api/status
     terraform/          DNS and DNSSEC for the domain, managed as code with the Cloudflare provider
     docs/REAL-LABS-PLAN.md  design decisions and status of the real servers
     docs/DR-RUNBOOK.md  how the account database is backed up and restored
     .github/workflows/  CI (tests.yml), CD (deploy-worker.yml), a daily D1 backup (backup-d1.yml) and the container tests (labserver.yml)
-    tests/              the eight test suites
+    tests/              the nine test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
     Dockerfile          nginx image for deployment

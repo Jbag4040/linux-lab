@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=28">
+  <link rel="stylesheet" href="css/styles.css?v=20261231005715">
 </head>
 <body>
+  <div id="scene" aria-hidden="true"></div>
   <header class="top">
     <div class="brand">
       <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#12203A"/><path d="M12.5 13.5 21 20l-8.5 6.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="23" y="25" width="9" height="3.6" rx="1.4" fill="#34D3B0"/></svg>
@@ -30,28 +31,28 @@
     <div class="herotxt">
       <h2 id="tagline" class="herohead"></h2>
       <p id="mst" class="herolead"></p>
-      <div class="modebtns">
-        <button id="modeTutorial" type="button" class="modebtn primary">
-          <span class="modeicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4h13A1.500 1.500 0 0 1 20 5.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 14.500zM2 19h20"/><path d="m8 8.500 2.500 2L8 12.500M12.500 12.500H16"/></svg></span>
-          <span class="modetxt"><span id="mtt" class="modename"></span><span id="mtd" class="modesub"></span></span>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </button>
-        <button id="modeServer" type="button" class="modebtn">
-          <span class="modeicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1.500 1.500 0 0 1 1.500 1.500v4A1.500 1.500 0 0 1 19 11H5a1.500 1.500 0 0 1-1.500-1.500v-4A1.500 1.500 0 0 1 5 4zM5 13h14a1.500 1.500 0 0 1 1.500 1.500v4A1.500 1.500 0 0 1 19 20H5a1.500 1.500 0 0 1-1.500-1.500v-4A1.500 1.500 0 0 1 5 13z"/><path d="M7.500 7.500h.01M7.500 16.500h.01M12 7.500h5M12 16.500h5"/></svg></span>
-          <span class="modetxt"><span id="mvt" class="modename"></span><span id="mvd" class="modesub"></span></span>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </button>
-        <button id="modeScenarios" type="button" class="modebtn">
-          <span class="modeicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.200L4.700 18.400A2 2 0 0 0 6.400 21.400h11.200a2 2 0 0 0 1.700-3L14 9.200V3"/><path d="M7.500 15h9"/></svg></span>
-          <span class="modetxt"><span id="mst2" class="modename"></span><span id="msd" class="modesub"></span></span>
-          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </button>
-      </div>
       <div class="langchips" role="group" aria-label="Language"></div>
     </div>
     <div class="demo" aria-hidden="true">
       <div class="termbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="termtitle">bash — net-lab</span></div>
       <div class="demobody"></div>
+    </div>
+    <div class="modebtns">
+      <button id="modeTutorial" type="button" class="modebtn primary">
+        <span class="modeart" data-course="tutorial"></span>
+        <span class="modetxt"><span id="mtt" class="modename"></span><span id="mtd" class="modesub"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <button id="modeServer" type="button" class="modebtn">
+        <span class="modeart" data-course="server"></span>
+        <span class="modetxt"><span id="mvt" class="modename"></span><span id="mvd" class="modesub"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <button id="modeScenarios" type="button" class="modebtn">
+        <span class="modeart" data-course="practice"></span>
+        <span class="modetxt"><span id="mst2" class="modename"></span><span id="msd" class="modesub"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
     </div>
   </section>
   <section id="login" class="login" hidden>
@@ -110,7 +111,7 @@
     <div id="navback" class="navback" hidden></div>
     <aside id="side"><div class="dclose"><span id="dcloseT"></span><button id="navClose" type="button" aria-label="Close">✕</button></div><h3 id="chap" hidden></h3><nav id="nav" aria-label="Chapters and lessons"></nav></aside>
     <main class="grid">
-      <section id="lesson" class="panel"></section>
+      <article class="panel lessoncard"><div id="plate" class="plate" aria-hidden="true"></div><div id="lesson"></div></article>
       <section class="term" aria-label="Practice terminal">
         <div class="termbar" aria-hidden="true"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="termtitle">bash — net-lab</span></div>
         <div id="clock" role="timer" hidden><span id="clkmsg"></span><b id="clktime"></b><button id="clkbtn" type="button"></button><i id="clkfill" class="fill"></i></div>
@@ -121,6 +122,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261230235729"></script>
+  <script type="module" src="js/app.js?v=20261231005715"></script>
 </body>
 </html>

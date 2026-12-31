@@ -2,8 +2,8 @@
 // Simulated cloud tools (Server Administration course): the AWS CLI, jq, Docker (with
 // Compose) and Terraform. Everything lives in `sys`, nothing here ever contacts a real provider, and all keys, ids and addresses are
 // invented. Like the real programs, these tools always answer in English.
-import { m } from './messages.js?v=20261230235729';
-import { HOME_IP } from './netsim.js?v=20261230235729';
+import { m } from './messages.js?v=20261231005715';
+import { HOME_IP } from './netsim.js?v=20261231005715';
 
 const ACCOUNT = '123456789012', AMI = 'ami-0a1b2c3d4e5f60718', REGISTRY = 'ghcr.io';
 const inst = (n, name, env, type, state, sg = 'web-sg') => ({ id: 'i-0' + String(n).repeat(3) + 'lab', name, type, state, ip: `198.18.0.${n}`, priv: `10.0.1.${n}`, key: 'team-key', sg, tags: { Name: name, Env: env }, image: AMI });

@@ -2,7 +2,7 @@
 // Simulated server operations (chapter "Deploying and Managing a Server"): systemd units, nginx sites, TLS
 // certificates, symbolic links, archives, rsync and the first-hour tools. It works on the same `sys` state and
 // filesystem as shell.js and netsim.js. Tool output stays in English, as on a real server; generic errors use messages.js.
-import { m } from './messages.js?v=20261230235729';
+import { m } from './messages.js?v=20261231005715';
 
 export const DOMAIN = 'shop.example.com';
 export const appJs = (v, extra = '') => `// Shop, release ${v}\n${extra}const http = require('node:http');\nhttp.createServer((req, res) => res.end('Shop ${v}\\n')).listen(process.env.PORT);\n`;
