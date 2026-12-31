@@ -210,6 +210,7 @@ details.chap>button:disabled{color:var(--muted);opacity:.7}
 details.chap>button:disabled::before{border:0;background:var(--muted);opacity:.8;-webkit-mask:var(--i-lock) center/contain no-repeat;mask:var(--i-lock) center/contain no-repeat}
 details.chap>button[aria-current],details.chap>button[aria-current]:not(:disabled):hover{background:color-mix(in srgb,var(--hot) 13%,var(--panel));color:var(--fg);font-weight:700}
 details.chap>button[aria-current]::before{border-color:var(--hot);background:radial-gradient(circle,var(--hot) 35%,transparent 40%)}
+details.chap>button.done[aria-current]:not(.rd)::before{background:var(--ok)}
 details.chap>button.sc,details.chap>button.ex{margin-top:6px}
 /* a reading is optional background, so it reads as a quieter line with a book marker instead of a step dot */
 details.chap>button.rd{color:var(--muted);font-size:.93rem}
