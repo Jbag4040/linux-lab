@@ -37,9 +37,10 @@ for (const [mode, course, button, key] of MODES) for (const ch of course) {
       if (mine.has(it.id)) {
         need++;
         if (it.talk) { await pane('lesson'); for (const s of it.talk.steps) { const o = s.opts.findIndex(o => o.v === 2), k = await p.locator('.bub.me').count(); await p.click(`.say[data-k="${o}"]`); await p.waitForFunction(k => document.querySelectorAll('.bub.me').length > k, k); } }
+        const solved = () => p.evaluate(([id, k]) => JSON.parse(localStorage.getItem(k) ?? '[]').includes(id), [it.id, mode === 'practice' ? 'linuxlab-practice:guest' : 'linuxlab-progress:guest']);
         const list = it.solution ?? it.stageHints?.flatMap(h => cmds(h.at(-1))) ?? [];
-        if (list.length) { await pane('term'); for (const c of list) { await p.fill('#in', c); await p.press('#in', 'Enter'); } }
-        if (await p.evaluate(([id, k]) => JSON.parse(localStorage.getItem(k) ?? '[]').includes(id), [it.id, mode === 'practice' ? 'linuxlab-practice:guest' : 'linuxlab-progress:guest'])) done++; else bad('not solved'); await pane('lesson');
+        if (list.length) { await pane('term'); for (const c of list) { if (phone && await solved()) break; /* a solved task takes a phone back to the lesson */ await p.fill('#in', c); await p.press('#in', 'Enter'); } }
+        if (await solved()) done++; else bad('not solved'); await pane('lesson');
       }
       const l = others[pages % others.length]; await p.evaluate(l => { const s = document.querySelector('select#lang, #lang select, select'); s.value = l; s.dispatchEvent(new Event('change', { bubbles: true })); }, l); await p.waitForFunction(l => document.documentElement.lang.startsWith(l), l); await p.waitForTimeout(40); cur = `${it.id} ${l}`; await gaps();
       await p.evaluate(() => { const s = document.querySelector('select#lang, #lang select, select'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForFunction(() => document.documentElement.lang.startsWith('en'));
