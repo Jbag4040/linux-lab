@@ -1,8 +1,8 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Server Administration course, new material for chapters 7 to 10 of the skills guide (AWS, backup and recovery,
 // containers and virtualization, professional skills) and the home-lab project that ends the course.
-import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20261231024710';
-import { IN } from './srv-cloud.js?v=20261231024710';
+import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20261231094409';
+import { IN } from './srv-cloud.js?v=20261231094409';
 const signed = ({ sh }) => sh(...IN), C = v => v.sys.cloud;
 
 // ---------------------------------------------------------------- 7. Cloud-Based Linux Administration

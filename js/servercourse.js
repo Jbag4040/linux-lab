@@ -2,11 +2,12 @@
 // The Server Administration course: a separate course next to the Linux tutorial, with its own entry on the first
 // screen. It follows the skills guide "Remote Linux Server Administration" chapter by chapter and ends with its home lab.
 // Chapters are open to everybody (`requires` is not used); inside a chapter the lessons unlock in order.
-import { lessonsDeploy, scenariosDeploy } from './srv-deploy.js?v=20261231024710';
-import { lessonsCloud, scenariosCloud } from './srv-cloud.js?v=20261231024710';
-import { core, remote, network, security, monitor, automation } from './srv-admin.js?v=20261231024710';
-import { aws, backup, containers, professional, homelab } from './srv-infra.js?v=20261231024710';
-import { intro } from './srv-readings.js?v=20261231024710';
+import { lessonsDeploy, scenariosDeploy } from './srv-deploy.js?v=20261231094409';
+import { lessonsCloud, scenariosCloud } from './srv-cloud.js?v=20261231094409';
+import { core, remote, network, security, monitor, automation } from './srv-admin.js?v=20261231094409';
+import { aws, backup, containers, professional, homelab } from './srv-infra.js?v=20261231094409';
+import { intro } from './srv-readings.js?v=20261231094409';
+import { people } from './srv-people.js?v=20261231094409';
 
 const bank = Object.fromEntries([...lessonsDeploy, ...scenariosDeploy, ...lessonsCloud, ...scenariosCloud].map(x => [x.id, x]));
 const L = id => { if (!bank[id]) throw new Error('servercourse: unknown item ' + id); return bank[id]; };
@@ -33,6 +34,8 @@ export const serverChapters = [
     items: [intro.containers, L('cl-docker'), containers.compose, containers.kubernetes, containers.kvm, L('cl-sc-ship')] },
   { id: 'srv-professional', icon: '🤝', title: T('10. Professional Skills', '10. Habilidades profesionales', '10. Berufliche Fähigkeiten', '10. Artes professionis', '10. ทักษะวิชาชีพ', '10. プロフェッショナルスキル', '10. 职业技能'),
     items: [intro.professional, professional.change, L('dp-release'), professional.docs, professional.explain, professional.scOnCall] },
+  { id: 'srv-people', icon: '🗣️', title: T('11. Difficult Customers', '11. Clientes difíciles', '11. Schwierige Kunden', '11. Clientes difficiles', '11. ลูกค้าที่รับมือยาก', '11. 難しいお客様', '11. 难缠的客户'),
+    items: [people.intro, people.angry, people.afraid, people.knows, people.no, people.mistake, people.scShop, people.scRights] },
   { id: 'srv-homelab', icon: '🏠', title: T('Final Project: Home Lab', 'Proyecto final: laboratorio en casa', 'Abschlussprojekt: Heimlabor', 'Opus finale: laboratorium domesticum', 'โปรเจกต์สุดท้าย: โฮมแล็บ', '最終課題：ホームラボ', '期末项目：家庭实验室'),
     items: [intro.homelab, homelab, intro.career] },
 ];

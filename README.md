@@ -13,7 +13,11 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 ## What it does
 
 - **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
-- **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in ten chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills) and ends with a home-lab project. 74 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. Everything is available in all seven languages: titles, explanations, tasks and goals. Commands and file names stay as they are on a real server.
+- **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in eleven chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills, difficult customers) and ends with a home-lab project. 81 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. Everything is available in all seven languages: titles, explanations, tasks and goals. Commands and file names stay as they are on a real server.
+- **Difficult customers.** The other half of the job: five conversations (somebody shouts, somebody is afraid, somebody knows better, a request that you must refuse, a mistake that was yours) and two scenarios in which you talk to a person and repair the server at the same time. Every answer shows how the other person reacts, and why.
+- **A work record, and a page for employers.** Every solved scenario becomes a line that can stand in a résumé, with the date and a note if it was solved without hints. The record can be printed or shared as a link that carries everything in itself. The page for employers says what a record shows, what it does not show, and how to check it in ten minutes.
+- **Field Guide.** All commands with one line each, the numbers that nobody remembers (permissions, signals, exit codes, ports), and sentences for difficult moments, in all seven languages.
+- **No account needed to try it.** A guest starts with one click, and the progress moves into the account if one is created later.
 - **Real servers.** Approved learners can press **Real server** in the Server Administration course and get their own Ubuntu 24.04 container, with a real terminal in the browser. It runs on a cloud server that I set up and manage, has no network and no root access, and is deleted after 15 idle minutes or two hours. See [Real servers](#real-servers) below.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
@@ -68,7 +72,7 @@ This is the part where I let the product have some personality. The mission is t
 
 The look is meant to feel like a well-made technical book rather than a school exercise.
 
-- **Artwork from the subject itself.** Every lesson, reading and scenario has its own picture: 279 of them, and no two are the same. A filesystem is a radial tree with one path followed to its file, address space is a Hilbert curve, SSH keys are the line engraving of a banknote, a firewall is traffic that ends at a wall. JavaScript draws them on a canvas from the id of the lesson, so there are no image files to download, and a picture looks the same on every visit.
+- **Artwork from the subject itself.** Every lesson, reading and scenario has its own picture: 287 of them, and no two are the same. A filesystem is a radial tree with one path followed to its file, address space is a Hilbert curve, SSH keys are the line engraving of a banknote, a firewall is traffic that ends at a wall. JavaScript draws them on a canvas from the id of the lesson, so there are no image files to download, and a picture looks the same on every visit.
 - **Two inks.** Petrol for text and buttons, and copper for the path to follow: the highlighted line in the artwork, the lesson you are in, the task to do. Each chapter has its own muted tint. A test checks that text has a contrast of at least 4.5:1 in both themes.
 - **A typeface for reading.** [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) was made by the Braille Institute for readers with low vision, and similar characters are easy to tell apart in it. That matters in a terminal, where `0` and `O` or `1` and `l` are different commands. It is served from this site, so no font service sees the visitors.
 - **Design tokens.** Colors, shadows and fonts are CSS custom properties in `css/styles.css`, so the light and dark themes share one set of rules.
@@ -142,17 +146,20 @@ flowchart LR
 
 ## Testing
 
-`npm test` runs nine suites, and the same command runs in GitHub Actions on every push:
+`npm test` runs ten suites, and the same command runs in GitHub Actions on every push:
 
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **server:** every lesson, scenario and project of the Server Administration course must start unsolved and be solved by its own hint, and about 45,000 malformed commands must not crash the new tools.
 - **fuzz:** about 190,000 random and malformed commands must never crash the shell.
-- **i18n:** every language must have every text key. All 87 texts of the Server Administration course are compared with the English ones in six languages: same structure, same commands, same numbers. The exercises that ask for a message in your own words must accept all seven languages.
+- **i18n:** every language must have every text key. All 95 texts of the Server Administration course are compared with the English ones in six languages: same structure, same commands, same numbers. The exercises that ask for a message in your own words must accept all seven languages.
+- **pages:** the work record, the page for employers and the Field Guide have the same texts in seven languages, every scenario has its line for a résumé, and a shared link gives back exactly what was put in, even if somebody has cut or changed it.
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 - **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
 - **labs:** asking for, approving and suspending access to real servers, and the signed tokens.
 - **art:** every lesson must have its own picture, two in a row must not show the same subject, and the text colors must be readable in both themes.
+
+`npm run test:browser -- firefox` plays the lab in a real browser as a guest: it opens every lesson in English and in a second language, solves the server course and the practice scenarios through the page, and looks for errors and for text that does not fit. GitHub Actions runs it in Chromium, Firefox, WebKit (the engine of Safari) and WebKit in the size of an iPhone.
 
 The lab host has its own tests in `labserver/tests`, including one suite that attacks real containers: it tries to become root, reach the network, fill the memory and the disk, and start too many processes. GitHub Actions runs them on x86 and on Arm whenever `labserver/` changes.
 
@@ -207,6 +214,8 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/adminsim.js      simulated disks, VPN, NAT, auditing, monitoring, Git, Ansible, Restic, Kubernetes, VMs
     js/cloudsim.js      simulated AWS CLI, jq, Docker and Terraform
     js/practice.js      the 20 practice scenarios and the Impossible bonus scenario
+    js/srv-people.js    the chapter on difficult customers; i18n-people-*.js are its translations
+    js/pages.js         work record, page for employers, Field Guide; i18n-pages-*.js are their texts
     js/art.js           draws the artwork; art-map.js gives each lesson its subject, scenery.js puts it on the page
     js/clock.js         countdown, alerts and mistake penalties
     js/doomsday.js      the game-over screen (canvas, SVG and Web Audio)

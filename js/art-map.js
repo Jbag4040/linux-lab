@@ -4,7 +4,7 @@
 // look alike: the folders of a tree as nested areas, a schedule as a clock, a barrier as a passage.
 export const INK_OF = {
   basics: 'petrol', 'files-text': 'moss', 'users-perms': 'plum', processes: 'slate', midterm: 'steel', remote: 'petrol', netadv: 'slate', scripting: 'moss', troubleshoot: 'oxide', final: 'steel',
-  'srv-core': 'steel', 'srv-remote': 'petrol', 'srv-network': 'slate', 'srv-security': 'oxide', 'srv-monitor': 'ochre', 'srv-automation': 'moss', 'srv-aws': 'slate', 'srv-backup': 'steel', 'srv-containers': 'petrol', 'srv-professional': 'plum', 'srv-homelab': 'ochre',
+  'srv-core': 'steel', 'srv-remote': 'petrol', 'srv-network': 'slate', 'srv-security': 'oxide', 'srv-monitor': 'ochre', 'srv-automation': 'moss', 'srv-aws': 'slate', 'srv-backup': 'steel', 'srv-containers': 'petrol', 'srv-professional': 'plum', 'srv-people': 'petrol', 'srv-homelab': 'ochre',
   'practice-1': 'petrol', 'practice-2': 'moss', 'practice-3': 'slate', 'practice-4': 'plum', 'practice-5': 'oxide',
 };
 const two = { two: true };
@@ -38,6 +38,7 @@ export const PLATE_OF = {
   'sr-backup': 'curves', 'dp-backup': 'stacks', 'br-restic': 'treemap', 'br-database': 'table', 'cl-s3': 'stacks', 'br-plan': 'curves', 'dp-sc-restore': ['branches', { back: true }],
   'sr-containers': 'treemap', 'cl-docker': ['stacks', { tall: 12 }], 'ct-compose': 'graph', 'ct-kubernetes': 'hexes', 'ct-kvm': 'treemap', 'cl-sc-ship': 'flow',
   'sr-professional': 'contours', 'pr-change': 'decide', 'dp-release': ['branches', { back: true }], 'pr-docs': 'text', 'pr-explain': ['waves', {}], 'pr-sc-oncall': 'dial',
+  'ppl-intro': 'waves', 'ppl-angry': 'traces', 'ppl-afraid': 'contours', 'ppl-knows': 'decide', 'ppl-no': 'passage', 'ppl-mistake': ['branches', { back: true }], 'ppl-sc-shop': 'barrier', 'ppl-sc-rights': 'treemap',
   'sr-homelab': 'treemap', 'hl-final': 'stacks', 'sr-career': 'contours',
   // Practice scenarios
   'pr-lost-found': 'tree', 'pr-script-wont-run': 'bits', 'pr-sleeping-web': 'waves', 'pr-runaway': 'schedule', 'pr-spring-cleaning': 'treemap', 'pr-nightly-backup': 'dial', 'pr-new-teammate': 'graph', 'pr-needle-log': 'text', 'pr-office-ssh': ['barrier', { gaps: 1 }], 'pr-port-conflict': 'chords', 'pr-team-folder': 'hexes', 'pr-stubborn-process': 'schedule', 'pr-netplan-typo': 'fault', 'pr-lock-front-door': 'guilloche', 'pr-fresh-server': 'contours', 'pr-log-watchdog': 'traces', 'pr-security-report': 'print', 'pr-midnight-flood': 'flow', 'pr-weekend-backup': 'curves', 'pr-moving-day': 'strands', 'pr-dead-hand': ['dial', { jobs: 1 }],

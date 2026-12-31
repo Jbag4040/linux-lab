@@ -14,7 +14,7 @@ import { LANGS } from '../js/i18n.js';
 let bad = 0; const fail = (id, why, extra) => { bad++; console.log('FAIL', id, why, extra ?? ''); };
 const verbose = process.argv[2];
 const items = serverChapters.flatMap(c => c.items), taken = new Set([...chapters.flatMap(c => c.items), ...PRACTICE, ...IMPOSSIBLE].map(x => x.id));
-if (serverChapters.length !== 11) fail('course', `expected the 10 chapters of the guide and the home lab, found ${serverChapters.length}`);
+if (serverChapters.length !== 12) fail('course', `expected the 10 chapters of the guide, difficult customers and the home lab, found ${serverChapters.length}`);
 for (const c of serverChapters) { for (const [l] of LANGS) if (!c.title[l]) fail(c.id, 'has no title in ' + l); if (!c.items[0].reading) fail(c.id, 'should start with a reading'); if (!c.items.some(x => x.setup && !x.prep)) fail(c.id, 'has no scenario'); }
 
 for (const it of items) {
@@ -22,12 +22,18 @@ for (const it of items) {
   if (!it.title || !it.body?.trim()) fail(it.id, 'has no title or body');
   if ((it.body.match(/`/g) ?? []).length % 2 || (it.body.match(/\*\*/g) ?? []).length % 2) fail(it.id, 'unbalanced ` or ** in the body');
   if (it.reading) continue;
+  if (it.talk) { // a conversation: three answers with an effect and a note, a good one and a harmful one, and the good one is not simply the longest
+    if (!it.talk.who || it.talk.steps.length < 3) fail(it.id, 'the conversation is too short');
+    it.talk.steps.forEach((s, i) => { const o = s.opts, len = f => Math.max(...o.filter(f).map(x => x.t.length)); if (!s.say || o.length !== 3 || o.some(x => !x.t || !x.re || !x.note)) fail(it.id, `step ${i + 1} is not complete`); if (!o.some(x => x.v === 2) || !o.some(x => x.v === 0)) fail(it.id, `step ${i + 1} needs a good and a harmful answer`); if (len(x => x.v === 2) > 1.6 * len(x => x.v !== 2)) fail(it.id, `step ${i + 1}: the good answer gives itself away by its length`); });
+    if (!it.tasks) continue;
+  }
   if (!it.task && !it.tasks?.length) fail(it.id, 'has nothing to do');
   if (it.task && (it.task.match(/<code>/g) ?? []).length !== (it.task.match(/<\/code>/g) ?? []).length) fail(it.id, 'unbalanced <code> in the task');
   const sh = createShell(); sh.setUser('tester'); sh.reset(it.setup);
   if (sh.view.history.length) fail(it.id, 'the setup leaves traces in the history');
   if (it.check(sh.view)) fail(it.id, 'already solved before any command is typed');
   it.tasks?.forEach((t, i) => { if (t.check(sh.view)) fail(it.id, `point ${i + 1} is already solved at the start`); });
+  if (it.talk) { for (const v of [0, 2]) { sh.view.talk = { ...it.talk, picks: it.talk.steps.map(s => s.opts.findIndex(o => o.v === v)) }; if (it.tasks[0].check(sh.view) !== (v === 2)) fail(it.id, 'the conversation is judged wrongly'); } }
   const outs = it.solution.map(c => [c, sh.run(c)]);
   if (verbose === it.id) for (const [c, o] of outs) console.log(`$ ${c}\n${o}`);
   if (!it.check(sh.view)) fail(it.id, 'the reference solution does not solve it', { open: it.tasks?.map((t, i) => (t.check(sh.view) ? null : i + 1)).filter(Boolean), last: outs.slice(-3) });
@@ -41,7 +47,7 @@ const ODD = ['', '-', '--', '-x', '/', '..', 'nope', '*', 'a b c', '""', "'", '$
 for (const it of [{}, items.find(x => x.id === 'hl-final'), items.find(x => x.id === 'au-sc-fleet')]) {
   const sh = createShell(); sh.setUser('tester'); sh.reset(it.setup); sh.run('aws login'); sh.run('aws configure set region us-east-1'); sh.run('sudo apt update'); sh.run('sudo apt install ansible restic prometheus tcpdump certbot');
   for (const c of NEW) for (const a of ODD) for (const s of ['', 'sudo ', 'echo x | ']) { const line = `${s}${c} ${a}`.trim(); n++; try { const r = sh.run(line); if (r !== undefined && typeof r !== 'string') throw new Error('returned ' + typeof r); sh.view.disk; } catch (e) { const k = c + '|' + e.message.slice(0, 90); if (!crash.has(k)) crash.set(k, line); } }
-  for (const x of items.filter(y => !y.reading)) for (const t of [x, ...(x.tasks ?? [])]) try { t.check(sh.view); } catch (e) { crash.set('check ' + x.id + '|' + e.message, ''); }
+  for (const x of items.filter(y => !y.reading && y.solution)) for (const t of [x, ...(x.tasks ?? [])]) try { t.check(sh.view); } catch (e) { crash.set('check ' + x.id + '|' + e.message, ''); }
 }
 for (const [k, l] of crash) fail('crash', k, l);
 const work = items.filter(x => !x.reading);

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,3 +16,20 @@ jobs:
         with:
           node-version: '20'
       - run: npm test
+
+  # The lab in real browsers. WebKit is the engine of Safari, and "phone" is WebKit in the size of an iPhone.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [chromium, firefox, webkit, phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.63.0
+      - run: npx playwright install --with-deps ${{ matrix.what == 'phone' && 'webkit' || matrix.what }}
+      - run: node tests/browser.mjs ${{ matrix.what }}

@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Linux Lab">
   <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#12222B" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/styles.css?v=20261231024710">
+  <link rel="stylesheet" href="css/styles.css?v=20261231094409">
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -40,6 +40,7 @@
       <h2 id="tagline" class="herohead"></h2>
       <p id="mst" class="herolead"></p>
       <div class="langchips" role="group" aria-label="Language"></div>
+      <nav class="sidelinks" aria-label="Linux Lab"><a id="lguide" href="#guide"></a><a id="lrec" href="#record"></a><a id="lemp" href="#employers"></a></nav>
     </div>
     <div class="demo" aria-hidden="true">
       <div class="termbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="termtitle">bash — net-lab</span></div>
@@ -106,10 +107,12 @@
       <button id="phgo" type="button"></button>
     </div>
 
+    <div class="guest"><button id="guestgo" type="button"></button><p id="guestnote"></p></div>
     <button id="modeBackBtn" type="button" class="modeback"></button>
     <p id="err" role="alert"></p>
     <p id="syncnote" class="syncnote"></p>
   </section>
+  <main id="page" hidden></main>
   <div class="layout" id="app" data-pane="lesson" hidden>
     <div class="mtabs" id="mtabs">
       <button id="tabChapters" class="mtab chaptab" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span id="tabChaptersT"></span></button>
@@ -130,6 +133,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261231024710"></script>
+  <script type="module" src="js/app.js?v=20261231094409"></script>
 </body>
 </html>

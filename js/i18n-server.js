@@ -1,10 +1,11 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Translations of the Server Administration course. The texts are long, so there is one file per language and only the
 // one that is needed is fetched. English lives in the lessons themselves (srv-*.js) and is what everything falls back to.
-// Entries: id: { t: title, b: body, k: task, g: goals }.
+// Entries: id: { t: title, b: body, k: task, g: goals, s: the steps of a conversation [say, [answer, reaction, note] x 3] }.
+const both = (...l) => Promise.all(l).then(m => ({ default: Object.assign({}, ...m.map(x => x.default)) }));
 const LOAD = {
-  es: () => import('./i18n-srv-es.js?v=20261231024710'), de: () => import('./i18n-srv-de.js?v=20261231024710'), la: () => import('./i18n-srv-la.js?v=20261231024710'),
-  th: () => import('./i18n-srv-th.js?v=20261231024710'), ja: () => import('./i18n-srv-ja.js?v=20261231024710'), zh: () => import('./i18n-srv-zh.js?v=20261231024710'),
+  es: () => both(import('./i18n-srv-es.js?v=20261231094409'), import('./i18n-people-es.js?v=20261231094409')), de: () => both(import('./i18n-srv-de.js?v=20261231094409'), import('./i18n-people-de.js?v=20261231094409')), la: () => both(import('./i18n-srv-la.js?v=20261231094409'), import('./i18n-people-la.js?v=20261231094409')),
+  th: () => both(import('./i18n-srv-th.js?v=20261231094409'), import('./i18n-people-th.js?v=20261231094409')), ja: () => both(import('./i18n-srv-ja.js?v=20261231094409'), import('./i18n-people-ja.js?v=20261231094409')), zh: () => both(import('./i18n-srv-zh.js?v=20261231094409'), import('./i18n-people-zh.js?v=20261231094409')),
 };
 const R = {}, waiting = {};
 export const SERVER_LANGS = Object.keys(LOAD);
