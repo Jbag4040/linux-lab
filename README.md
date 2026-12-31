@@ -13,7 +13,7 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 ## What it does
 
 - **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
-- **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in ten chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills) and ends with a home-lab project. 74 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. The menus are translated; the lessons are in English for now.
+- **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in ten chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills) and ends with a home-lab project. 74 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. Everything is available in all seven languages: titles, explanations, tasks and goals. Commands and file names stay as they are on a real server.
 - **Real servers.** Approved learners can press **Real server** in the Server Administration course and get their own Ubuntu 24.04 container, with a real terminal in the browser. It runs on a cloud server that I set up and manage, has no network and no root access, and is deleted after 15 idle minutes or two hours. See [Real servers](#real-servers) below.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
@@ -147,7 +147,7 @@ flowchart LR
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **server:** every lesson, scenario and project of the Server Administration course must start unsolved and be solved by its own hint, and about 45,000 malformed commands must not crash the new tools.
 - **fuzz:** about 190,000 random and malformed commands must never crash the shell.
-- **i18n:** every language must have every text key.
+- **i18n:** every language must have every text key. All 87 texts of the Server Administration course are compared with the English ones in six languages: same structure, same commands, same numbers. The exercises that ask for a message in your own words must accept all seven languages.
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 - **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
@@ -213,7 +213,8 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/finale.js        the victory celebration
     js/mc.js            midterm and final exam questions; mcwhy.js explains each answer
     js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
-    js/i18n*.js         translations; messages.js holds terminal messages
+    js/i18n*.js         translations; messages.js holds terminal messages. i18n-srv-*.js (Server Administration) are fetched only for the chosen language
+    manifest.webmanifest, icons/  the app icon and name, for installing Linux Lab on a phone or computer
     worker/             optional Cloudflare Worker + D1 account API, with its own README
     labserver/          the host for real Linux containers: Fastify, Docker, WebSockets, and its setup script
     js/reallab.js       the browser window for it; vendor/xterm is the terminal it uses, vendor/fonts the typeface

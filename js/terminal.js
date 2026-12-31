@@ -1,5 +1,5 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
-import { CLEAR } from './shell.js?v=20261231010754';
+import { CLEAR } from './shell.js?v=20261231024710';
 // Terminal UI: renders output, reads input, keeps command history (arrow up and down).
 export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   const cmds = []; let pos = 0;
@@ -58,6 +58,7 @@ export function createTerminal({ out, input, promptEl, shell, onCommand }) {
   };
 
   input.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return; // Enter and the arrows belong to the Japanese or Chinese keyboard while it is choosing characters
     if (e.key === 'ArrowUp') { if (pos > 0) input.value = cmds[--pos]; e.preventDefault(); }
     else if (e.key === 'ArrowDown') { input.value = pos < cmds.length - 1 ? cmds[++pos] : (pos = cmds.length, ''); e.preventDefault(); }
     else if (e.key === 'Tab') { e.preventDefault(); tabComplete(); }

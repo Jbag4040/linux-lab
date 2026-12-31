@@ -1,8 +1,8 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Puts the plates of art.js on the page: large and quiet behind everything, sharp at the head of a lesson, and small in
 // the course outline. They are decoration, so screen readers skip them.
-import { paint } from './art.js?v=20261231010754';
-import { plateOf } from './art-map.js?v=20261231010754';
+import { paint } from './art.js?v=20261231024710';
+import { plateOf } from './art-map.js?v=20261231024710';
 
 const dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme:dark)') : { matches: false, addEventListener() {} };
 const COURSES = {

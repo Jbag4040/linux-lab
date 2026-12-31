@@ -1,0 +1,18 @@
+{
+  "id": "/linux-lab/",
+  "name": "Linux Lab",
+  "short_name": "Linux Lab",
+  "description": "Learn Linux and server administration by doing it, in a simulated terminal. In seven languages.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12222B",
+  "theme_color": "#12222B",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-mask-192.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-mask-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

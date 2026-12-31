@@ -5,14 +5,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux Lab</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="css/styles.css?v=20261231010754">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-32.png?v=1">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/tab-48.png?v=1">
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/tab-96.png?v=1">
+  <!-- As an app on a phone or a computer: its own icon, name and window. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=1">
+  <meta name="apple-mobile-web-app-title" content="Linux Lab">
+  <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12222B" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="css/styles.css?v=20261231024710">
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
   <header class="top">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#12203A"/><path d="M12.5 13.5 21 20l-8.5 6.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="23" y="25" width="9" height="3.6" rx="1.4" fill="#34D3B0"/></svg>
+      <img class="logo" src="icons/tab-96.png?v=1" width="38" height="38" alt="">
       <h1>Linux Lab</h1>
     </div>
     <div class="meta">
@@ -122,6 +130,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="js/app.js?v=20261231010754"></script>
+  <script type="module" src="js/app.js?v=20261231024710"></script>
 </body>
 </html>

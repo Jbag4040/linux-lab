@@ -1,29 +1,30 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261231010754';
-import { practiceChapters } from './practice.js?v=20261231010754';
-import { serverChapters } from './servercourse.js?v=20261231010754';
-import { trp } from './i18n-practice.js?v=20261231010754';
-import { createShell } from './shell.js?v=20261231010754';
-import { createTerminal } from './terminal.js?v=20261231010754';
-import { LANGS, ui, tr } from './i18n.js?v=20261231010754';
-import { trb, trh, trx } from './i18n-body.js?v=20261231010754';
-import { trr } from './i18n-readings.js?v=20261231010754';
-import { m, setLang } from './messages.js?v=20261231010754';
-import { STEPS } from './hintsteps.js?v=20261231010754';
-import { MCQ } from './i18n-mc.js?v=20261231010754';
-import { WHY } from './mcwhy.js?v=20261231010754';
-import { WHYT } from './i18n-mcwhy.js?v=20261231010754';
-import { VERSION } from './version.js?v=20261231010754';
-import { playFinale } from './finale.js?v=20261231010754';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231010754';
-import { playDoomsday } from './doomsday.js?v=20261231010754';
-import { startDemo } from './demo.js?v=20261231010754';
-import { initMobile } from './mobile.js?v=20261231010754';
-import { createAuth } from './auth.js?v=20261231010754';
-import { ta, taErr } from './i18n-auth.js?v=20261231010754';
-import { createScenery } from './scenery.js?v=20261231010754';
-import { createRealLab } from './reallab.js?v=20261231010754';
+import { chapters } from './chapters.js?v=20261231024710';
+import { practiceChapters } from './practice.js?v=20261231024710';
+import { serverChapters } from './servercourse.js?v=20261231024710';
+import { trp } from './i18n-practice.js?v=20261231024710';
+import { createShell } from './shell.js?v=20261231024710';
+import { createTerminal } from './terminal.js?v=20261231024710';
+import { LANGS, ui, tr } from './i18n.js?v=20261231024710';
+import { trb, trh, trx } from './i18n-body.js?v=20261231024710';
+import { trr } from './i18n-readings.js?v=20261231024710';
+import { trs, loadServer } from './i18n-server.js?v=20261231024710';
+import { m, setLang } from './messages.js?v=20261231024710';
+import { STEPS } from './hintsteps.js?v=20261231024710';
+import { MCQ } from './i18n-mc.js?v=20261231024710';
+import { WHY } from './mcwhy.js?v=20261231024710';
+import { WHYT } from './i18n-mcwhy.js?v=20261231024710';
+import { VERSION } from './version.js?v=20261231024710';
+import { playFinale } from './finale.js?v=20261231024710';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231024710';
+import { playDoomsday } from './doomsday.js?v=20261231024710';
+import { startDemo } from './demo.js?v=20261231024710';
+import { initMobile } from './mobile.js?v=20261231024710';
+import { createAuth } from './auth.js?v=20261231024710';
+import { ta, taErr } from './i18n-auth.js?v=20261231024710';
+import { createScenery } from './scenery.js?v=20261231024710';
+import { createRealLab } from './reallab.js?v=20261231024710';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -146,7 +147,7 @@ function celebrate(c) {
 
 const startKey = it => it.prep ? 'prepared' : it.exam ? 'examStart' : it.bonus ? 'impStart' : 'broken'; // the terminal banner of a scenario
 const allItems = () => course.flatMap(c => c.items);
-const itemTitle = x => x.practice ? (trp(x.id, lang)?.t ?? x.title) : x.reading ? (trr(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
+const itemTitle = x => trs(x.id, lang)?.t ? trs(x.id, lang).t : x.practice ? (trp(x.id, lang)?.t ?? x.title) : x.reading ? (trr(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
 // A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
 // The bonus level (`gate`) opens when every scenario listed in `gate` is solved.
@@ -204,6 +205,9 @@ function labels() {
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Fetches the chosen language of the Server Administration course and shows it as soon as it is there.
+let noText = '';
+const serverText = () => { const l = lang; loadServer(l).then(ok => { noText = ok ? '' : l; if (l === lang && mode === 'server') render(); }); };
 const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
 // Long practice stories: blank line = new block, "## " = heading, a block of "- " lines = bullet list, anything else = paragraph.
 const richBody = s => String(s).split('\n\n').map(b => b.startsWith('## ') ? `<h3>${md(b.slice(3))}</h3>` : b.startsWith('- ') ? `<ul class="story">${b.split('\n').map(l => `<li>${md(l.replace(/^- /, ''))}</li>`).join('')}</ul>` : `<p>${md(b)}</p>`).join('');
@@ -289,7 +293,8 @@ function render() {
   const it = items[current], u = ui(lang), practice = mode === 'practice';
   if (it.reading && !done.has(it.id)) { done.add(it.id); save(); } // read is read; it gates nothing either way
   const pt = it.practice ? trp(it.id, lang) : null;
-  const tb = it.practice ? (pt?.b ?? it.body) : it.reading ? (trr(it.id, lang)?.b ?? it.body) : trb(it.id, lang), task = tr(it.id, 'task', lang);
+  const st = trs(it.id, lang); // the Server Administration course keeps its texts in files of its own
+  const tb = st?.b ?? (it.practice ? (pt?.b ?? it.body) : it.reading ? (trr(it.id, lang)?.b ?? it.body) : trb(it.id, lang)), task = st?.k ?? tr(it.id, 'task', lang);
   const title = numbered;
   const pool = practice ? allItems().filter(x => !x.bonus) : required(chapter); // practice shows progress over all 20 scenarios, the tutorial over the current chapter
   const doneN = pool.filter(x => done.has(x.id)).length;
@@ -302,7 +307,7 @@ function render() {
   if (lock) {
     $('lesson').innerHTML = `<h2>${chapter.title[lang] ?? chapter.title.en}</h2><p>${chapter.gate ? u.impLocked(chapter.gate.filter(id => !done.has(id)).length) : u.chLocked(md(`"${title(lock)}"`))}</p>`;
   } else {
-    const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
+    const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (st?.g ?? trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
     let taskHtml = '', hk = it.id;
     if (it.reading) taskHtml = ''; // a reading asks nothing of the terminal
     else if (it.practice) {
@@ -315,7 +320,7 @@ function render() {
     const passMsg = it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
       : it.reading ? `<p class="pmeta rdmeta"><span>${u.readingTag}</span></p>` : '';
-    const enOnly = mode === 'server' && lang !== 'en' ? `<p class="enonly">${u.enOnly}</p>` : ''; // the lessons of this course are not translated yet
+    const enOnly = mode === 'server' && lang !== 'en' && !st && noText === lang ? `<p class="enonly">${u.enOnly}</p>` : ''; // the file with the translation did not arrive
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
@@ -624,13 +629,14 @@ document.querySelector('.langchips').replaceChildren(...LANGS.map(([c, n]) => {
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
-  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render();
+  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render(); serverText();
 };
 
 $('user').value = auth.user || user;
 setTab('in');
 showPane('auth');
 render();
+serverText();
 // Ask the API whether it is there, so the card can say whether progress will follow this person to
 // another device. Nothing waits on the answer: the lab is usable either way.
 auth.probe().then(syncNote);
