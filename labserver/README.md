@@ -33,14 +33,18 @@ flowchart LR
 The process that runs this service can control Docker, which equals root on this machine. So use a machine (or a virtual
 machine) that contains nothing else you care about.
 
+## Status
+
+Live since 30 December 2026 at `labs.jmayo-dev.com`, on a temporary Oracle Cloud trial server (AMD, 1 OCPU, 8 GB, 12 students at
+the same time). `setup.sh` and the whole path from the website to the terminal have been used there for real. The move to the free Arm
+server described below waits for capacity at Oracle. The containers pass their tests on Arm in GitHub Actions, but `setup.sh` has
+not run on a real Arm server yet.
+
 ## Set it up on a free server that is always on
 
 The machine is an Oracle Cloud **Always Free** Arm server: 2 processor cores and 12 GB of memory, enough for 16 students at
 the same time with the settings below. Oracle halved this allowance in June 2026, so check the current numbers in
 [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) first. Cloudflare Tunnel is free too.
-
-Before you start, the lab branch must be merged into `main`: the server downloads the program from there, and the merge
-updates the account server by itself.
 
 **1. Create the server** (you do this yourself, because it needs your identity and a payment card for verification)
 
@@ -48,6 +52,7 @@ updates the account server by itself.
 - Create a *budget* with an e-mail alert at 1 dollar before anything else.
 - Compute > Instances > Create: image **Ubuntu 24.04**, shape **Ampere, VM.Standard.A1.Flex, 2 OCPU, 12 GB**, and your SSH key.
 - "Out of host capacity" means that the free machines in your region are taken right now. Try another availability domain, or try later.
+  *Save as stack* on the last page keeps the form, so that each new try is one click on *Apply*.
 - Do not add any firewall rule. Port 22 is open for you, and visitors never need another one.
 
 **2. On your computer, make the keys and tell the account server** (use Git Bash on Windows)
@@ -72,7 +77,7 @@ Then add a route of the type *Published application*: hostname `labs.jmayo-dev.c
 
 **5. Check it:** https://labs.jmayo-dev.com/health answers with `"ok":true`.
 
-**6. Switch it on.** In `js/config.js`, replace the `|| ''` of `LAB_BASE` with `|| 'https://labs.jmayo-dev.com'`. Run `npm run bump-version`, commit and push.
+**6. Switch it on.** `LAB_BASE` in `js/config.js` already points to `https://labs.jmayo-dev.com`. If you use another address, change it there, run `npm run bump-version`, commit and push.
 
 **7. Approve yourself**, after you have pressed "Ask for access" on the site:
 
@@ -90,6 +95,12 @@ To switch everything off again, empty `LAB_BASE`.
   confirm it, and such an account can be charged for anything above the free limits.
 - **Accounts can close.** Oracle may end free accounts that nobody uses for 30 days, so sign in now and then.
 - **You are responsible for what happens on it.** That is why students need your approval and have no network.
+
+### Moving to a new server
+
+Create the new server and do step 4 there, with the same public key line and the same tunnel token. Then switch the old server off. The
+website, the account server and the approvals stay as they are, because they only know the address of the tunnel. Labs that are running
+during the move end.
 
 ### Another machine
 

@@ -1,6 +1,6 @@
 # Linux Lab
 
-**Learn Linux by doing it, right in your browser.** Linux Lab is an interactive trainer for aspiring network administrators: a lesson on one side, a simulated terminal on the other. After every command the lab checks the state of the simulated server, so learners get instant feedback and never touch a real system.
+**Learn Linux by doing it, right in your browser.** Linux Lab is an interactive trainer for aspiring network administrators: a lesson on one side, a simulated terminal on the other. After every command the lab checks the state of the simulated server, so learners get instant feedback and cannot break anything. When they are ready for the real thing, approved learners can open **a real Ubuntu server** in the same browser window.
 
 **Live demo: https://jbag4040.github.io/linux-lab/**
 
@@ -8,13 +8,13 @@
 
 ## Why I built it
 
-I wanted to learn Linux properly, and most tutorials let you read without ever running anything. So I built the trainer I wished I had: a browser-based lab where every lesson is a task you complete in a working terminal, and every mistake teaches you something. It is also a design and engineering exercise. It is a complete product with no framework, no build step and no dependencies: plain HTML, CSS and ES modules.
+I wanted to learn Linux properly, and most tutorials let you read without ever running anything. So I built the trainer I wished I had: a browser-based lab where every lesson is a task you complete in a working terminal, and every mistake teaches you something. It is also a design and engineering exercise. It is a complete product with no framework and no build step: plain HTML, CSS and ES modules. The only library in the site is xterm.js, which is stored in the repository and loaded only when somebody opens a real server.
 
 ## What it does
 
 - **Tutorial mode.** 8 chapters (basics, files and text, users and permissions, processes, remote access, advanced networking, shell scripting, troubleshooting). Each has lessons, 3 hands-on scenarios and a quiz. Lessons unlock in order. A midterm and a final exam test what you learned and explain every wrong answer, with a link back to the lesson that teaches it.
 - **Server Administration.** A second, separate course for people who want to do this for a living. It follows a skills guide for remote Linux administration in ten chapters (core administration, remote management, networking, security, monitoring, automation, AWS, backup and recovery, containers and virtualization, professional skills) and ends with a home-lab project. 74 hands-on lessons and scenarios cover systemd units, nginx, TLS, jump hosts, tunnels, WireGuard, VLANs, NAT, SELinux, MFA, auditing, Prometheus, Grafana, Git, Ansible, Terraform, the AWS CLI, Restic, PostgreSQL dumps, Docker Compose, Kubernetes and KVM. All of it is simulated in the browser, so nothing can break and nothing costs money. The menus are translated; the lessons are in English for now.
-- **Real servers (optional, off by default).** Approved learners can open a real Ubuntu container in the browser, next to the simulated lessons of the Server Administration course. A separate machine runs it; see [labserver/README.md](labserver/README.md). Without one, the site has no trace of the feature.
+- **Real servers.** Approved learners can press **Real server** in the Server Administration course and get their own Ubuntu 24.04 container, with a real terminal in the browser. It runs on a cloud server that I set up and manage, has no network and no root access, and is deleted after 15 idle minutes or two hours. See [Real servers](#real-servers) below.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
@@ -25,6 +25,30 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 | Lesson with live checking | Practice scenario in dark mode |
 | --- | --- |
 | ![A tutorial lesson with the simulated terminal](docs/lesson.webp) | ![A practice scenario with staged objectives](docs/scenario-dark.webp) |
+
+## Real servers
+
+The lessons are simulated on purpose, but server administration is a job on real machines. So the lab can also hand out real ones.
+
+![A real Ubuntu 24.04 container in the browser](docs/real-server.webp)
+
+1. A signed-in learner presses **Ask for access**, and I approve each person by name.
+2. The account server (Cloudflare Worker) signs a pass that is valid for five minutes.
+3. The lab host, on an Ubuntu server in Oracle Cloud, checks the pass and starts one Docker container for that person.
+4. The browser connects to it over a WebSocket. All traffic arrives through a Cloudflare Tunnel, so the server has no port open to visitors.
+
+| What could go wrong | What prevents it |
+| --- | --- |
+| A stranger starts a server | Every person is approved by name |
+| A pass is stolen | Passes live five minutes, and a terminal ticket works once, within 30 seconds |
+| Somebody breaks out of the container | No root, no capabilities, no setuid programs, a read-only system, seccomp and user namespaces |
+| The server is used to attack others | The containers have no network at all |
+| One learner slows down the rest | Limits on memory, processor, processes, storage and time |
+| The lab server itself is taken over | It holds only a public key, so it cannot create passes, and it never sees passwords or accounts |
+
+A new server is set up with one script, `labserver/setup.sh`. The full guide is in [labserver/README.md](labserver/README.md), and the design decisions are in [docs/REAL-LABS-PLAN.md](docs/REAL-LABS-PLAN.md).
+
+**Where it stands:** live since 30 December 2026 on a temporary server. It will move to a free, permanent Arm server when Oracle has one available. If the lab server is off, the site says so and every lesson keeps working.
 
 ## The Impossible scenario
 
@@ -71,6 +95,7 @@ flowchart LR
         Tests["tests.yml<br/>CI on every push"]
         Deploy["deploy-worker.yml<br/>redeploys the Worker"]
         Backup["backup-d1.yml<br/>daily D1 export"]
+        LabTests["labserver.yml<br/>attacks real containers, x86 + Arm"]
     end
 
     Pages["GitHub Pages<br/>static site"]
@@ -79,8 +104,15 @@ flowchart LR
         direction TB
         DNS["DNS + DNSSEC<br/>jmayo-dev.com"]
         Worker["Worker<br/>linux-lab-api"]
-        D1[("D1<br/>users · progress · health_log")]
+        D1[("D1<br/>users · progress · lab_access · health_log")]
         Cron["Cron triggers<br/>nightly sweep + 15-min health check"]
+        Tunnel["Tunnel<br/>labs.jmayo-dev.com"]
+    end
+
+    subgraph OCI["Oracle Cloud, Ubuntu 24.04"]
+        direction TB
+        Host["Lab host<br/>Node + Fastify"]
+        Docker["Docker<br/>one container per learner"]
     end
 
     Terraform["Terraform<br/>main.tf"]
@@ -89,12 +121,14 @@ flowchart LR
     Browser -->|HTTPS| DNS --> Pages
     Browser <-->|"fetch /api/*"| Worker
     Worker <--> D1
+    Browser <-->|"signed pass, then terminal (WSS)"| Tunnel <--> Host --> Docker
     Cron --> Worker
     Cron -.->|on failure| Webhook
 
     Repo --> Tests
     Repo --> Deploy --> Worker
     Repo --> Backup --> D1
+    Repo --> LabTests
     Terraform -->|applies| DNS
 ```
 
@@ -102,7 +136,7 @@ flowchart LR
 
 - **A simulated Linux server in JavaScript.** `js/shell.js` implements a filesystem, users and permissions, processes, a command table and a pipe-capable parser. `js/script.js` interprets bash-like scripts (variables, `if`, `for`, functions). `js/netsim.js` simulates a network with services, a firewall and remote machines.
 - **Lessons check state, not text.** Each lesson or scenario defines a `check(view)` function that inspects the simulated machine, so any correct way of solving a task counts.
-- **No dependencies and no build step.** The site is static files, so any static host works. A zero-dependency Node server and a Dockerfile are included for local use.
+- **No build step.** The site is static files, so any static host works. A zero-dependency Node server and a Dockerfile are included for local use.
 - **Cache busting.** `npm run bump-version` rewrites the `?v=` query strings so returning visitors always load the current code.
 - **Accounts without a database you have to trust.** `js/auth.js` derives a key from the password with 600,000 rounds of PBKDF2 and sends only that; the password itself never crosses the network. The optional Worker in `worker/` stores a salted hash of that key, a salted hash of the recovery phrase, and the list of finished lesson ids. Progress is merged as a union, so two devices can never overwrite each other's work. When the network is unavailable the lab keeps working offline and syncs when it returns.
 
@@ -117,10 +151,9 @@ flowchart LR
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 - **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
-
 - **labs:** asking for, approving and suspending access to real servers, and the signed tokens.
 
-The lab host has its own tests in `labserver/tests`, including one suite that attacks real containers. GitHub Actions runs both when `labserver/` changes.
+The lab host has its own tests in `labserver/tests`, including one suite that attacks real containers: it tries to become root, reach the network, fill the memory and the disk, and start too many processes. GitHub Actions runs them on x86 and on Arm whenever `labserver/` changes.
 
 ## Run it locally
 
@@ -145,6 +178,8 @@ Accounts are optional and deployed separately. Without them the lab still runs, 
 
 Its uptime is tracked, not just assumed: a scheduled health check logs to the database every 15 minutes, visible at [status.html](status.html), with an optional webhook alert on failure. The database itself is backed up daily by `.github/workflows/backup-d1.yml`; see [docs/DR-RUNBOOK.md](docs/DR-RUNBOOK.md) for the restore procedure.
 
+The real servers need a machine of their own. `labserver/setup.sh` turns a fresh Ubuntu 24.04 server into a lab host: Docker with user namespaces, a checksum-verified Node.js, a systemd service, automatic security updates, a monthly rebuild of the student image, and the Cloudflare Tunnel. See [labserver/README.md](labserver/README.md). To switch the feature off, empty `LAB_BASE` in `js/config.js`.
+
 DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME records and DNSSEC are declared in `main.tf` and applied through the Cloudflare provider, rather than edited by hand in the dashboard.
 
 ## Security
@@ -153,6 +188,7 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
 - **Two-factor auth** protects both the Cloudflare and GitHub accounts behind this project (hardware security key and passkeys).
 - **GitHub Advanced Security** is on for the repo: secret scanning with push protection (blocks a commit containing a recognized secret before it reaches GitHub), Dependabot alerts and security updates, and private vulnerability reporting.
 - **A branch ruleset on `main`** restricts deletions, blocks force pushes, and requires the test suite to pass before merging.
+- **The lab server** has no port open to visitors, is reached only with an SSH key, and gives learners locked-down containers. See [Real servers](#real-servers).
 
 ## Project structure
 
@@ -177,12 +213,13 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/auth.js          accounts and cross-device sync; config.js names the API, words.js the phrase list
     js/i18n*.js         translations; messages.js holds terminal messages
     worker/             optional Cloudflare Worker + D1 account API, with its own README
-    labserver/          optional host for real Linux containers: Fastify, Docker, WebSockets
+    labserver/          the host for real Linux containers: Fastify, Docker, WebSockets, and its setup script
     js/reallab.js       the browser window for it; vendor/xterm is the terminal it uses
     status.html         live uptime status for the account API, reading worker/'s /api/status
     terraform/          DNS and DNSSEC for the domain, managed as code with the Cloudflare provider
+    docs/REAL-LABS-PLAN.md  design decisions and status of the real servers
     docs/DR-RUNBOOK.md  how the account database is backed up and restored
-    .github/workflows/  CI (tests.yml), CD (deploy-worker.yml) and a daily D1 backup (backup-d1.yml)
+    .github/workflows/  CI (tests.yml), CD (deploy-worker.yml), a daily D1 backup (backup-d1.yml) and the container tests (labserver.yml)
     tests/              the eight test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
@@ -197,3 +234,5 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
 ## Security audit
 
 An independent penetration test of the whole jmayo-dev.com labs suite on **24 December 2026** found **no exploitable vulnerabilities** across the four apps or either Cloudflare Worker: 103 checks against the real server code passed, and the client code is free of DOM-based XSS. The full write-up — methodology, results per component, and the low-severity hardening items — is in [SECURITY-AUDIT-2026-12-24.md](SECURITY-AUDIT-2026-12-24.md).
+
+The real servers were added on 30 December 2026, after that audit, so it does not cover them. They have automated attack tests of their own, but no independent review yet.
