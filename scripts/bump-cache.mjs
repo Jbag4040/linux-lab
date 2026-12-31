@@ -34,6 +34,7 @@ html = html.replace(
   (_m, pre, _old, post) => `${pre}?v=${VERSION}${post}`
 );
 if (html === before) throw new Error('bump-cache: could not find the app.js script tag in index.html');
+html = html.replace(/(href="css\/styles\.css)(\?v=[^"]*)?(")/, (_m, pre, _old, post) => `${pre}?v=${VERSION}${post}`); // the style sheet changes together with the scripts
 writeFileSync(indexPath, html);
 
 // 3. every relative import between files in js/

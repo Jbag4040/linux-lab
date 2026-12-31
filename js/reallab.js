@@ -1,8 +1,8 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The window with a real Linux machine. It talks to the lab host in labserver/, and to the account server only for
 // permission. The simulated terminal of the lessons is a separate thing and keeps working whatever happens here.
-import { LAB_BASE } from './config.js?v=20261230235729';
-import { tl } from './i18n-labs.js?v=20261230235729';
+import { LAB_BASE } from './config.js?v=20261231003727';
+import { tl } from './i18n-labs.js?v=20261231003727';
 
 export function createRealLab({ button, auth, lang }) {
   if (!LAB_BASE) { button.remove(); return { show() {} }; }
