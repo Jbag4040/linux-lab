@@ -4,6 +4,8 @@
 import { LANGS, ui } from '../js/i18n.js';
 import { chapters } from '../js/chapters.js';
 import { trr } from '../js/i18n-readings.js';
+import { serverChapters } from '../js/servercourse.js';
+import { trs, loadServer, SERVER_LANGS } from '../js/i18n-server.js';
 
 let bad = 0;
 const en = ui('en');
@@ -51,5 +53,51 @@ for (const x of readings) {
   }
 }
 
+// The Server Administration course: every lesson in every language, with the same shape, commands and numbers as the English text.
+const plain = s => String(s ?? '').replace(/<\/?code>/g, '`').replace(/<\/?b>/g, '**'), all = s => ticks(plain(s)).sort().join('\n');
+const shape = s => plain(s).split('\n\n').map(x => x.startsWith('## ') ? 'h' : x.startsWith('- ') ? 'l' + x.split('\n').length : 'p').join();
+const nums = s => new Set((plain(s).replace(/`[^`]*`/g, '').replace(/(\d)[.,\s](?=\d{3}\b)/g, '$1').match(/\d{2,}/g)) ?? []);
+const own = { th: /[\u0E00-\u0E7F]/, ja: /[\u3040-\u30FF]/, zh: /[\u4E00-\u9FFF]/ };
+const lessons = serverChapters.flatMap(c => c.items);
+let sChecked = 0;
+for (const code of LANGS.map(l => l[0]).filter(c => c !== 'en')) {
+  const no = (id, m) => { bad++; console.log('FAIL server course', code, id, m); };
+  if (!SERVER_LANGS.includes(code) || !await loadServer(code)) { no('-', 'has no file'); continue; }
+  for (const c of serverChapters) if (!c.title[code]) no(c.id, 'chapter has no title');
+  for (const x of lessons) {
+    const t = trs(x.id, code); sChecked++;
+    if (!t?.t?.trim() || !t.b?.trim()) { no(x.id, 'has no translation'); continue; }
+    if (!!x.task !== !!t.k || (x.tasks?.length ?? 0) !== (t.g?.length ?? 0)) { no(x.id, 'task or goals are missing'); continue; }
+    if (shape(x.body) !== shape(t.b)) no(x.id, `paragraphs ${shape(t.b)}, English ${shape(x.body)}`);
+    const pairs = [['title', x.title, t.t], ['body', x.body, t.b], ['task', x.task, t.k], ...(x.tasks ?? []).map((g, i) => ['goal ' + (i + 1), g.text, t.g[i]])];
+    for (const [w, a, b] of pairs) {
+      if (all(a) !== all(b)) no(x.id, w + ': the commands differ from the English text');
+      if ((plain(a).match(/\*\*/g) ?? []).length !== (plain(b).match(/\*\*/g) ?? []).length) no(x.id, w + ': bold differs');
+      if (b && own[code] && !own[code].test(b)) no(x.id, w + ' is not translated');
+      if (b && a === b && w !== 'title') no(x.id, w + ' is still English');
+    }
+    const have = nums(pairs.map(p => p[2]).join(' ')); for (const n of nums(pairs.map(p => p[1]).join(' '))) if (!have.has(n)) no(x.id, `the number ${n} is missing`);
+  }
+}
+
+// Two exercises ask for a message in the learner's own words, so they must accept every language and still refuse bad answers.
+const SALES = {
+  en: 'The shop has been down since 14:10 and customers cannot order right now. We are restoring the last working version. The next update comes at 14:45.',
+  es: 'La tienda está caída desde las 14:10 y los clientes no pueden comprar. Estamos recuperando la última versión que funcionaba. Próxima novedad a las 14:45.',
+  de: 'Der Shop ist seit 14:10 Uhr nicht erreichbar, Kunden können nicht bestellen. Wir stellen die letzte funktionierende Version wieder her. Nächste Nachricht um 14:45 Uhr.',
+  la: 'Taberna ab hora 14:10 clausa est et clientes emere non possunt. Ultimam versionem quae operabatur restituimus. Proximus nuntius hora 14:45 veniet.',
+  th: 'ร้านค้าใช้งานไม่ได้ตั้งแต่ 14:10 ลูกค้ายังสั่งซื้อไม่ได้ เรากำลังนำเวอร์ชันล่าสุดที่ใช้ได้กลับมา จะแจ้งข่าวอีกครั้งเวลา 14:45',
+  ja: 'ショップは14:10から止まっていて、お客様は注文できません。最後に動いていた版に戻しています。次の連絡は14:45です。',
+  zh: '商店从14:10起无法使用，客户现在不能下单。我们正在恢复上一个正常的版本。下一次消息在14:45发出。',
+};
+const explain = lessons.find(x => x.id === 'pr-explain'), sales = lessons.find(x => x.id === 'pr-sc-oncall').tasks.find(g => /sales team/.test(g.text));
+const view = t => ({ read: () => t });
+for (const [code, t] of Object.entries(SALES)) for (const [w, check] of [['pr-explain', explain.check], ['pr-sc-oncall', sales.check]]) {
+  if (!check(view(t))) { bad++; console.log('FAIL', w, 'refuses a good message in', code); }
+  if (check(view(t + ' nginx')) || check(view(t.slice(0, 9))) || check(view(t.repeat(6)))) { bad++; console.log('FAIL', w, 'accepts a bad message in', code); }
+}
+for (const [code, t] of Object.entries(SALES)) if (explain.check(view(t.replace('14:45', '')))) { bad++; console.log('FAIL pr-explain accepts a message without a time in', code); }
+
+console.log(`i18n: ${sChecked} server lessons compared with English, ${bad} problems`);
 console.log(`i18n: ${LANGS.length} languages checked, ${readings.length} readings x ${LANGS.length - 1} translations, ${bad} problems`);
 process.exit(bad ? 1 : 0);

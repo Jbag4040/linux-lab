@@ -2,7 +2,7 @@
 // Simulated tools for the Server Administration course that are not covered by opsim.js or cloudsim.js: disks, jump hosts,
 // tunnels, VPN, VLAN, NAT, packet capture, auditing, a Red Hat machine, monitoring, Git, Ansible, backups with restic,
 // databases, Kubernetes and virtual machines. State lives in `sys.adm` and `sys.remote`. Tool output stays in English.
-import { m } from './messages.js?v=20261231010754';
+import { m } from './messages.js?v=20261231024710';
 
 const AMSG = 'Authorized use only. Activity is logged.';
 const full = (name, ip, os, extra = {}) => ({ name, ip, full: true, os, users: ['deploy'], keys: [], ports: [22], svc: { ssh: 'active' }, en: { ssh: true }, log: {}, pkgs: [], upd: 0, up: '9 days', dirs: ['/etc', '/var/www'], files: {}, ...extra });

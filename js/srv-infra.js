@@ -1,8 +1,8 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Server Administration course, new material for chapters 7 to 10 of the skills guide (AWS, backup and recovery,
 // containers and virtualization, professional skills) and the home-lab project that ends the course.
-import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20261231010754';
-import { IN } from './srv-cloud.js?v=20261231010754';
+import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20261231024710';
+import { IN } from './srv-cloud.js?v=20261231024710';
 const signed = ({ sh }) => sh(...IN), C = v => v.sys.cloud;
 
 // ---------------------------------------------------------------- 7. Cloud-Based Linux Administration
@@ -80,7 +80,11 @@ export const containers = {
 };
 
 // ---------------------------------------------------------------- 10. Professional Skills for Remote Roles
-const words = t => t.split(/\s+/).filter(Boolean).length, JARGON = /nginx|502|systemd|daemon|upstream|\bDNS\b|\bSSH\b|server\.js|journal|node\.js|\bport\b/i;
+// Answers may be written in any of the course languages. Thai, Japanese and Chinese have no spaces between words, so there
+// the browser counts them; without its help, a word is taken to be about two characters, in Thai four.
+const words = t => { if (!/[\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF]/.test(t)) return t.split(/\s+/).filter(Boolean).length; if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter(/[\u0E00-\u0E7F]/.test(t) ? 'th' : /[\u3040-\u30FF]/.test(t) ? 'ja' : 'zh', { granularity: 'word' }).segment(t)].filter(x => x.isWordLike).length; return Math.round(t.replace(/\s/g, '').length / (/[\u0E00-\u0E7F]/.test(t) ? 4 : 2)); };
+const JARGON = /nginx|502|systemd|daemon|upstream|\bDNS\b|\bSSH\b|server\.js|journal|node\.js|\bport\b|\bpuerto\b|端口/i;
+const SHOP = /customer|order|shop|website|client|tienda|pedido|kund|bestell|tabern|ลูกค้า|ร้าน|สั่งซื้อ|เว็บ|お客|顧客|注文|ショップ|サイト|客户|顾客|订单|下单|商店|网站/i;
 const commits = (v, d) => { try { return JSON.parse(src(v, d + '/.git/lab.json')); } catch { return { log: [] }; } };
 export const professional = {
   change: lesson('pr-change', 'Change control: think first, then type',
@@ -97,7 +101,7 @@ export const professional = {
     'During an outage, the sales team does not want to hear about the reverse proxy. They want to know four things: what does not work, who is affected, what is being done, and when they will hear from you again. Leave out technical words, names of programs and guesses about whose fault it was. Do not promise a time for the repair if you do not know it, but always promise the time of the **next message**, and keep this promise even if there is nothing new. A short, calm message every 30 minutes creates more trust than a perfect explanation after three hours. The same skill helps in everyday work, when you have to explain why an update cannot wait or why a server costs money. Say what it means for the reader first, and give the details only to those who ask.',
     'The shop has been down since 14:10, customers cannot order, and you are restoring the last working version. Write a message of 15 to 60 words for the sales team in <code>~/update.txt</code>: no technical terms, and with the time of the next update, for example <code>14:45</code>.',
     ['echo "Since 14:10 customers cannot place orders on our website. We have found the cause and are bringing back the last working version. Existing orders are safe. The next update follows at 14:45." > ~/update.txt', 'cat ~/update.txt', 'wc -w ~/update.txt'],
-    v => { const t = src(v, '~/update.txt'); return words(t) >= 15 && words(t) <= 60 && !JARGON.test(t) && /\b\d{1,2}:\d{2}\b/.test(t.replace('14:10', '')) && /customer|order|shop|website/i.test(t); }),
+    v => { const t = src(v, '~/update.txt'); return words(t) >= 15 && words(t) <= 60 && !JARGON.test(t) && /(?<!\d)\d{1,2}[:：]\d{2}(?!\d)/.test(t.replace(/14[:：]10/g, '')) && SHOP.test(t); }),
   scOnCall: scenario('pr-sc-oncall', 'Scenario: Your first night on call',
     'It is 22:40, you are alone, and three tickets are open. Ticket 1: a colleague would like a new color for the login message. Ticket 2: the shop does not answer, and customers are complaining. Ticket 3: the disk warning on this server has been active since noon, and the disk is almost full. Nobody tells you the order, and choosing it is a part of the job. Tickets 2 and 3 are related. Bring the service back, keep the evidence, tell the sales team in plain language, and leave a report that the team can read tomorrow morning.',
     [

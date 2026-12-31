@@ -48,7 +48,8 @@ for (const file of jsFiles) {
     if (!names.has(`${name}.js`)) return m; // not a local module (shouldn't happen, but be conservative)
     return `from ${q}./${name}.js?v=${VERSION}${q}`;
   });
-  if (out !== src) { writeFileSync(full, out); changedFiles++; }
+  const all = out.replace(/import\((['"])\.\/([\w.-]+?)\.js(?:\?v=[^'"]*)?\1\)/g, (m, q, name) => names.has(`${name}.js`) ? `import(${q}./${name}.js?v=${VERSION}${q})` : m); // files fetched only when needed
+  if (all !== src) { writeFileSync(full, all); changedFiles++; }
 }
 
 console.log(`bump-cache: version is now ${VERSION} (index.html + ${changedFiles} js file(s) updated)`);
