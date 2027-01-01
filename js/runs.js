@@ -2,8 +2,8 @@
 // Two short walks through lessons that exist already, with the task alone and without the explanation:
 //   review   finished lessons come back after 1, 3, 7, 16, 35 and 90 days
 //   skip     three tasks of a chapter, for somebody who knows it already
-import { chapters } from './chapters.js?v=20270101053915';
-import { serverChapters } from './servercourse.js?v=20270101053915';
+import { chapters } from './chapters.js?v=20270101194153';
+import { serverChapters } from './servercourse.js?v=20270101194153';
 
 export const STEPS = [1, 3, 7, 16, 35, 90], PER_DAY = 5, TEST = 3, DAY = 864e5;
 // These lessons need what an earlier one has left on the server, such as an SSH key

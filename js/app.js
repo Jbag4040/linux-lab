@@ -1,29 +1,29 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20270101053915';
-import { practiceChapters } from './practice.js?v=20270101053915';
-import { serverChapters } from './servercourse.js?v=20270101053915';
-import { createShell } from './shell.js?v=20270101053915';
-import { createTerminal } from './terminal.js?v=20270101053915';
-import { LANGS, ui } from './i18n.js?v=20270101053915';
-import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101053915';
-import { trs, loadServer } from './i18n-server.js?v=20270101053915';
-import { m, setLang } from './messages.js?v=20270101053915';
-import { STEPS } from './hintsteps.js?v=20270101053915';
-import { WHY } from './mcwhy.js?v=20270101053915';
-import { VERSION } from './version.js?v=20270101053915';
-import { playFinale } from './finale.js?v=20270101053915';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101053915';
-import { playDoomsday } from './doomsday.js?v=20270101053915';
-import { startDemo } from './demo.js?v=20270101053915';
-import { initMobile } from './mobile.js?v=20270101053915';
-import { createAuth } from './auth.js?v=20270101053915';
-import { ta, taErr } from './i18n-auth.js?v=20270101053915';
-import { createScenery } from './scenery.js?v=20270101053915';
-import { createRealLab } from './reallab.js?v=20270101053915';
-import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101053915';
-import * as R from './runs.js?v=20270101053915';
-import { report } from './report.js?v=20270101053915';
+import { chapters } from './chapters.js?v=20270101194153';
+import { practiceChapters } from './practice.js?v=20270101194153';
+import { serverChapters } from './servercourse.js?v=20270101194153';
+import { createShell } from './shell.js?v=20270101194153';
+import { createTerminal } from './terminal.js?v=20270101194153';
+import { LANGS, ui } from './i18n.js?v=20270101194153';
+import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101194153';
+import { trs, loadServer } from './i18n-server.js?v=20270101194153';
+import { m, setLang } from './messages.js?v=20270101194153';
+import { STEPS } from './hintsteps.js?v=20270101194153';
+import { WHY } from './mcwhy.js?v=20270101194153';
+import { VERSION } from './version.js?v=20270101194153';
+import { playFinale } from './finale.js?v=20270101194153';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101194153';
+import { playDoomsday } from './doomsday.js?v=20270101194153';
+import { startDemo } from './demo.js?v=20270101194153';
+import { initMobile } from './mobile.js?v=20270101194153';
+import { createAuth } from './auth.js?v=20270101194153';
+import { ta, taErr } from './i18n-auth.js?v=20270101194153';
+import { createScenery } from './scenery.js?v=20270101194153';
+import { createRealLab } from './reallab.js?v=20270101194153';
+import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101194153';
+import * as R from './runs.js?v=20270101194153';
+import { report } from './report.js?v=20270101194153';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -32,15 +32,7 @@ let course = chapters; // the chapter list of the current mode
 let chapter = chapters[0], items = chapter.items;
 const $ = id => document.getElementById(id);
 const KEY = 'linuxlab-progress'; // + ':' + username, so every user keeps their own progress
-/* The maintenance flag is shared with the hub and Latin Lab through sessionStorage on this
-   one origin, so admin mode survives a hop between the three pages in the same tab and dies
-   when the tab closes. It carries no token: the server knows nothing about it. */
-const ADMIN_FLAG = 'labs-admin';
-const maintenanceKind = () => { try { return sessionStorage.getItem(ADMIN_FLAG) || null; } catch (e) { return null; } };
-const setMaintenance = k => { try { sessionStorage.setItem(ADMIN_FLAG, k); } catch (e) { /* private mode */ } };
-const clearMaintenance = () => { try { sessionStorage.removeItem(ADMIN_FLAG); } catch (e) { /* nothing to clear */ } };
-
-let done = new Set(), current = 0, user = '', admin = false, vet = false; // `vet`: the Dead Hand veteran login, which opens only the Impossible scenario
+let done = new Set(), current = 0, user = '';
 const celebrated = new Set(); // chapter ids already celebrated this session, so the banner shows once per chapter
 const hintLevel = {}, mcState = {}; // per item: how many hints are open, and the current multiple-choice attempt
 let lang = 'en';
@@ -51,7 +43,7 @@ try {
   items = chapter.items;
 } catch { /* defaults */ }
 setLang(lang);
-// Progress is stored per user. The admin account never saves, so reviewing the course cannot unlock anything for real users.
+// Progress is stored per user.
 const pkey = () => mode === 'practice' ? 'linuxlab-practice' : KEY; // practice progress is kept apart from the tutorial
 // The server course shares the progress list of the tutorial (all ids are unique), so accounts sync it without any change to the server.
 const chkey = () => ({ practice: 'linuxlab-pchapter', server: 'linuxlab-schapter' })[mode] ?? 'linuxlab-chapter';
@@ -61,7 +53,7 @@ const auth = createAuth({ onState: () => { try { syncNote(); } catch { /* the ca
 // Real Linux machines for the Server Administration course. Without a lab host in config.js this does nothing at all.
 const realLab = createRealLab({ button: $('reallab'), auth, lang: () => lang });
 const save = () => {
-  if (admin || !user) return;
+  if (!user) return;
   try { localStorage.setItem(`${pkey()}:${user}`, JSON.stringify([...done])); } catch { /* ignore */ }
   pushProgress();
 };
@@ -130,7 +122,7 @@ function check() {
 // For the work record: when a scenario was solved, whether a hint was open, and the commands. It stays in this browser.
 const workKey = name => `linuxlab-work:${name}`, readWork = name => { try { return JSON.parse(localStorage.getItem(workKey(name)) || '{}') ?? {}; } catch { return {}; } };
 function keepWork(it) {
-  if (admin || !user || !CASES.includes(it)) return;
+  if (!user || !CASES.includes(it)) return;
   const w = readWork(user); w[it.id] ??= { t: Date.now(), h: Object.entries(hintLevel).some(([k, n]) => n > 0 && k.split('#')[0] === it.id), log: shell.view.history.slice(-60).map(c => String(c).slice(0, 400)) };
   try { localStorage.setItem(workKey(user), JSON.stringify(w)); } catch { /* full or blocked */ }
 }
@@ -162,7 +154,7 @@ function wireTicket(it, P) {
 let run = null, passed = ''; // run: { kind, list, i, peek, ok, out, chapter }; passed: the chapter that the short test has just closed
 const rvKey = name => `linuxlab-review:${name}`, readRv = name => { try { return JSON.parse(localStorage.getItem(rvKey(name)) || '{}') ?? {}; } catch { return {}; } };
 const writeRv = (name, v) => { try { localStorage.setItem(rvKey(name), JSON.stringify(v)); } catch { /* full or blocked */ } };
-function learned(it) { if (admin || !user || !R.single(it)) return; const v = readRv(user); v[it.id] ??= [0, R.today() + 1]; writeRv(user, v); }
+function learned(it) { if (!user || !R.single(it)) return; const v = readRv(user); v[it.id] ??= [0, R.today() + 1]; writeRv(user, v); }
 function planned(it, alone) { const v = readRv(user); v[it.id] = R.next(v[it.id], R.today(), alone); writeRv(user, v); run.out.push([it.id, alone]); pushProgress(); return v[it.id][1] - R.today(); }
 const waiting = (name = user) => { let d = []; try { d = JSON.parse(localStorage.getItem(`${KEY}:${name}`) || '[]'); } catch { /* none */ } return R.due(new Set(d), readRv(name), R.today()); };
 function beginRun(kind, c) {
@@ -239,16 +231,15 @@ const startKey = it => it.prep ? 'prepared' : it.exam ? 'examStart' : it.bonus ?
 const allItems = () => course.flatMap(c => c.items);
 const itemTitle = x => trs(x.id, lang)?.t ? trs(x.id, lang).t : x.practice ? (trp(x.id, lang)?.t ?? x.title) : x.reading ? (trr(x.id, lang)?.t ?? x.title) : (tr(x.id, 'title', lang) ?? x.title);
 const numbered = x => x.practice ? `${allItems().indexOf(x) + 1}. ${itemTitle(x)}` : itemTitle(x); // practice scenarios are numbered 1 to 20 in order of difficulty
-// A chapter can require one item (a quiz or an exam) to be passed first. The admin account skips every lock.
+// A chapter can require one item (a quiz or an exam) to be passed first.
 // The bonus level (`gate`) opens when every scenario listed in `gate` is solved.
-const lockedBy = c => c.gate ? (admin || vet ? null : (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null)) : (!admin && c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
+const lockedBy = c => c.gate ? (allItems().find(i => c.gate.includes(i.id) && !done.has(i.id)) ?? null) : (c.requires && !done.has(c.requires)) ? allItems().find(i => i.id === c.requires) : null;
 // An item opens once it is done or the one before it is done, so progress always runs in order.
 // Readings are optional: they are always open, and they are invisible to the lock-step that the lessons
 // use, so skipping one never blocks the lesson after it. The gate looks back past them to the last item
 // that actually had to be completed.
 const prevRequired = (c, i) => { for (let k = i - 1; k >= 0; k--) if (!c.items[k].reading) return c.items[k]; return null; };
 const unlockedIn = (c, i) => {
-  if (admin) return true;
   if (lockedBy(c)) return false;
   if (c.free || c.items[i].reading) return true;
   const p = prevRequired(c, i);
@@ -393,7 +384,7 @@ function render() {
   const title = numbered;
   const pool = practice ? allItems().filter(x => !x.bonus) : required(chapter); // practice shows progress over all 20 scenarios, the tutorial over the current chapter
   const doneN = pool.filter(x => done.has(x.id)).length;
-  $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length) + (admin ? ' · ' + u.adminMode : vet ? ' · 😈' : '');
+  $('progress').textContent = (practice ? u.practiceProgress : u.progress)(doneN, pool.length);
   $('progressfill').style.width = pool.length ? `${Math.round(100 * doneN / pool.length)}%` : '0%';
   $('chap').textContent = chapter.title[lang] ?? chapter.title.en;
   labels();
@@ -421,7 +412,7 @@ function render() {
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
-    const last = pos === all.length - 1 || nxLocked, locked = !practice && !it.reading && !done.has(it.id) && !admin; // practice scenarios are never locked, except the bonus level
+    const last = pos === all.length - 1 || nxLocked, locked = !practice && !it.reading && !done.has(it.id); // practice scenarios are never locked, except the bonus level
     $('lesson').insertAdjacentHTML('beforeend', `<div class="pager"><button id="prev" ${pos ? '' : 'disabled'}>← ${m('prev')}</button><button id="next" ${last || locked ? 'disabled' : ''} title="${locked && !last ? m('locked') : ''}">${m('next')} →</button></div>`);
     $('prev').onclick = () => practice ? goPractice(all[pos - 1]) : select(current - 1);
     $('next').onclick = () => practice ? goPractice(all[pos + 1]) : select(current + 1);
@@ -431,7 +422,7 @@ function render() {
     if (it.mc) wireMc(it); if (it.talk) wireChat(it); if (it.ticket && pageText(lang)) wireTicket(it, pageText(lang));
     const P = pageText(lang); if (P) {
       if (passed === chapter.id) $('lesson').insertAdjacentHTML('afterbegin', `<p class="okline">${esc(fill(P.sk.pass, { c: chapter.title[lang] ?? chapter.title.en }))}</p>`);
-      if (!practice && !admin && R.testable(chapter, done)) { $('lesson').insertAdjacentHTML('beforeend', `<p class="skiprow"><button id="skipch" type="button">${esc(P.sk.open)}</button></p>`); $('skipch').onclick = () => beginRun('skip', chapter); }
+      if (!practice && R.testable(chapter, done)) { $('lesson').insertAdjacentHTML('beforeend', `<p class="skiprow"><button id="skipch" type="button">${esc(P.sk.open)}</button></p>`); $('skipch').onclick = () => beginRun('skip', chapter); }
       $('lesson').insertAdjacentHTML('beforeend', wrongHtml(P)); wireWrong(it);
     }
   }
@@ -480,18 +471,18 @@ function wireMc(it) {
   $('mcretry')?.addEventListener('click', () => { mcState[it.id] = newAttempt(it); render(); });
 }
 
-function start(name, isAdmin = false, isVet = false) {
-  if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
-  user = name; admin = isAdmin; vet = isVet; run = null; passed = '';
-  done = isAdmin ? new Set() : load(name);
+function start(name) {
+  if (name !== user) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
+  user = name; run = null; passed = '';
+  done = load(name);
   course = { practice: practiceChapters, server: serverChapters }[mode] ?? chapters;
-  if (mode === 'practice') chapter = (isVet ? course.find(c => c.bonus) : null) ?? course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
+  if (mode === 'practice') chapter = course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
   else { let saved = null; try { saved = localStorage.getItem(chkey()); } catch { /* ignore */ } chapter = course.find(c => c === chapter) ?? course.find(c => c.id === saved) ?? course[0]; }
   items = chapter.items;
   try { localStorage.setItem(chkey(), chapter.id); } catch { /* ignore */ }
   current = Math.max(0, items.findIndex(x => !done.has(x.id))); // resume at the first unfinished item
-  try { localStorage.setItem('linuxlab-user', isAdmin || isVet ? '' : name); } catch { /* ignore */ }
-  shell.setUser(isAdmin ? 'admin' : name);
+  try { localStorage.setItem('linuxlab-user', name); } catch { /* ignore */ }
+  shell.setUser(name);
   newChat(items[current]); shell.reset(items[current].setup);
   term.clear();
   term.printSys('welcome', ui(lang)[{ practice: 'practiceWelcome', server: 'serverWelcome' }[mode] ?? 'welcome']);
@@ -557,7 +548,7 @@ function authLabels() {
   $('recgo').textContent = t.btnRec; $('recback').textContent = t.backIn;
   $('pht').textContent = t.phraseTitle; $('phh').textContent = t.phraseHelp;
   $('phcopy').textContent = t.phraseCopy; $('phackt').textContent = t.phraseAck; $('phgo').textContent = t.btnPhraseGo;
-  realLab.show(mode === 'server' && !$('app').hidden && auth.signedIn() && !admin && !vet);
+  realLab.show(mode === 'server' && !$('app').hidden && auth.signedIn());
   $('chg').textContent = auth.signedIn() ? t.signOut : m('changeUser');
   syncNote();
 }
@@ -597,26 +588,20 @@ function absorb(name, remote) {
   } catch { /* ignore */ }
 }
 // Called after every save(): sends the merged picture up, batched by auth.js.
-const pushProgress = () => { if (auth.signedIn() && user && user !== GUEST && !admin) auth.push(snapshot(user)); };
+const pushProgress = () => { if (auth.signedIn() && user && user !== GUEST) auth.push(snapshot(user)); };
 
 // Signs a real account in: pull what the server knows, fold it together with what this browser
 // knows, then open the lab at the first unfinished item.
 async function enter(name) {
   absorb(name, await auth.pull());
   $('err').textContent = '';
-  start(name, false);
+  start(name);
   pushProgress(); // after start(), which sets the user: what a guest has brought along must reach the server at once
 }
 
 function submit(ev) {
   ev?.preventDefault();
   const typed = $('user').value.trim();
-  // The two maintenance logins are handled here and never reach the account server, so they cannot
-  // be registered, guessed from the user list or locked out by the rate limiter. The flag is also
-  // written so the hub and Latin Lab agree about admin mode; see maintenanceKind above.
-  if (typed === 'AMIN*3030') { $('err').textContent = ''; setMaintenance('admin'); start('admin', true); return; }      // admin: everything unlocked, nothing saved
-  if (typed === 'DEADHAND*235958') { $('err').textContent = ''; setMaintenance('vet'); start('deadhand', false, true); return; } // veteran: opens the bonus scenario
-
   const name = typed.toLowerCase(), pass = $('pass').value;
   if (!/^[a-z_][a-z0-9_-]{0,19}$/.test(name)) { $('err').textContent = ta(lang).errUserBad; return; }
 
@@ -685,9 +670,6 @@ $('phgo').onclick = () => {
 
 $('chg').onclick = async () => {
   endDoom(); clock.cancel();
-  /* Leaving the account also leaves admin mode. Without this, the flag survives and pick()
-     drops you straight back in, so the button would look broken. */
-  clearMaintenance();
   if (auth.signedIn()) { await auth.flush(); await auth.signOut(); }
   realLab.show(false);
   scenery.course(mode);
@@ -702,7 +684,7 @@ $('chg').onclick = async () => {
 // Without an account: everything is kept in this browser under the name `guest`. An account that is created later takes
 // this progress with it (see $('phgo')).
 const GUEST = 'guest';
-$('guestgo').onclick = () => { $('err').textContent = ''; start(GUEST, false); authLabels(); };
+$('guestgo').onclick = () => { $('err').textContent = ''; start(GUEST); authLabels(); };
 function adoptGuest(name) {
   if (name === GUEST) return;
   try {
@@ -715,12 +697,6 @@ function adoptGuest(name) {
 
 function pick(m2) {
   mode = m2; $('modesel').hidden = true; scenery.course(m2);
-  /* A maintenance login set at the hub is honoured here, and takes precedence over a real
-     session: without this, signing in at the hub skipped the screen below, which is the
-     only place that understood AMIN*3030, so the admin login became unreachable. */
-  const maint = maintenanceKind();
-  if (maint === 'admin') { start('admin', true); return; }
-  if (maint === 'vet') { start('deadhand', false, true); return; }
   if (auth.signedIn()) { enter(auth.user).then(authLabels); return; }
   $('login').hidden = false; setTab(authTab); showPane('auth'); $('user').focus();
 }
@@ -728,7 +704,7 @@ $('modeTutorial').onclick = () => pick('tutorial');
 $('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
 // The review starts from the first screen, with the account or, without one, with what this browser knows
-$('lrev').onclick = async () => { mode = 'tutorial'; $('modesel').hidden = true; if (auth.signedIn()) await enter(auth.user); else start(GUEST, false); authLabels(); beginRun('review'); };
+$('lrev').onclick = async () => { mode = 'tutorial'; $('modesel').hidden = true; if (auth.signedIn()) await enter(auth.user); else start(GUEST); authLabels(); beginRun('review'); };
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; scenery.home(); };
 for (const a of document.querySelectorAll('.modeart')) a.append(scenery.courseThumb(a.dataset.course));
 scenery.home();
@@ -756,9 +732,9 @@ const doneCases = () => { const name = auth.signedIn() ? auth.user : user || GUE
 let under = null;
 const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, ids: () => doneCases().ids, report: a => report(pageText(lang), a), courses: P => courseHtml(P, lang, doneCases().ids),
   onOpen: () => { realLab.show(false); clock.cancel(); if (under) return; under = ['modesel', 'login', 'app'].find(id => !$(id).hidden) ?? 'modesel'; endDoom(); $(under).hidden = true; scenery.home(); }, onClose: () => { if (!under) return; $(under).hidden = false; if (under === 'app') render(); under = null; },
-  onTry: () => { under = null; mode = 'practice'; $('modesel').hidden = true; $('login').hidden = true; $('app').hidden = true; if (auth.signedIn()) enter(auth.user).then(authLabels); else { start(GUEST, false); authLabels(); } } });
+  onTry: () => { under = null; mode = 'practice'; $('modesel').hidden = true; $('login').hidden = true; $('app').hidden = true; if (auth.signedIn()) enter(auth.user).then(authLabels); else { start(GUEST); authLabels(); } } });
 function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote], ['lead2', P.lead2], ['liv', P.iv.title], ['lex', P.ex.title], ['ltl', P.tl.link]]) $(id).textContent = t; $('ltl').hidden = lang === 'en';
-  const name = auth.signedIn() ? auth.user : GUEST, n = waiting(name).length; $('lrev').hidden = !n || !!maintenanceKind(); $('lrev').innerHTML = `<b>${esc(P.rv.title)}</b> <span>${esc(fill(P.rv.due, { n }))}</span>`; if (!$('app').hidden) render(); }, () => {}); }
+  const name = auth.signedIn() ? auth.user : GUEST, n = waiting(name).length; $('lrev').hidden = !n; $('lrev').innerHTML = `<b>${esc(P.rv.title)}</b> <span>${esc(fill(P.rv.due, { n }))}</span>`; if (!$('app').hidden) render(); }, () => {}); }
 // The buttons at the top leave an open page as well: the click goes on to its own work afterwards
 for (const id of ['menu', 'chg']) $(id).addEventListener('click', () => { if (!pages.open()) return; under = null; $('page').hidden = true; $('page').innerHTML = ''; document.title = 'Linux Lab'; history.replaceState(null, '', location.pathname + location.search); });
 // A page that is opened directly needs the titles of the server course in the chosen language first
@@ -774,4 +750,4 @@ serverText(); courseText(); pageLabels(); serverPages();
 // another device. Nothing waits on the answer: the lab is usable either way.
 auth.probe().then(syncNote);
 // A last push on the way out catches progress made in the final seconds before a tab is closed.
-addEventListener('pagehide', () => { if (auth.signedIn() && user && !admin) auth.flush(); });
+addEventListener('pagehide', () => { if (auth.signedIn() && user) auth.flush(); });

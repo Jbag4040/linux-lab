@@ -2,14 +2,14 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20270101053915';
-import { m, getLang } from './messages.js?v=20270101053915';
-import { createInterp } from './script.js?v=20270101053915';
-import { MAN } from './man.js?v=20270101053915';
-import { trm } from './i18n-texts.js?v=20270101053915';
-import { createOps, opsState, seedOps } from './opsim.js?v=20270101053915';
-import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101053915';
-import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101053915';
+import { createNet, pubKey } from './netsim.js?v=20270101194153';
+import { m, getLang } from './messages.js?v=20270101194153';
+import { createInterp } from './script.js?v=20270101194153';
+import { MAN } from './man.js?v=20270101194153';
+import { trm } from './i18n-texts.js?v=20270101194153';
+import { createOps, opsState, seedOps } from './opsim.js?v=20270101194153';
+import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101194153';
+import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101194153';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this

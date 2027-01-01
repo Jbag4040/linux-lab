@@ -4,8 +4,8 @@
 // tickets also check that nothing else was damaged.
 // The English texts are here, the others in i18n-tickets-*.js (t title, b body, s expectations, d direction, w what was
 // behind it, r the line for a résumé). tests/tickets.test.mjs runs the solution, and the tempting wrong ways in `traps`.
-import { root, H, owner, text, jobs, after, others, T } from './tickets-lib.js?v=20270101053915';
-import { MORE } from './tickets-more.js?v=20270101053915';
+import { root, H, owner, text, jobs, after, others, T } from './tickets-lib.js?v=20270101194153';
+import { MORE } from './tickets-more.js?v=20270101194153';
 const AUTH = ['Dec 12 02:11:04 sshd[2101]: Failed password for root from 198.51.100.23 port 40112 ssh2', 'Dec 12 02:11:06 sshd[2101]: Failed password for root from 198.51.100.23 port 40114 ssh2', 'Dec 12 02:11:09 sshd[2104]: Failed password for admin from 198.51.100.23 port 40120 ssh2', 'Dec 12 02:12:40 sshd[2110]: Failed password for alice from 192.168.1.31 port 51002 ssh2', 'Dec 12 02:12:55 sshd[2110]: Accepted password for alice from 192.168.1.31 port 51002 ssh2', 'Dec 12 02:13:01 sshd[2115]: Failed password for root from 198.51.100.23 port 40133 ssh2', 'Dec 12 02:20:17 sshd[2130]: Failed password for test from 203.0.113.77 port 60001 ssh2', 'Dec 12 02:21:30 sshd[2131]: Failed password for root from 198.51.100.23 port 40188 ssh2'].join('\n') + '\n';
 
 const FIRST = [

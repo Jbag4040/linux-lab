@@ -3,7 +3,7 @@
 // In task text, `backticks` become <code>. Command output in the terminal stays English, as on a real server.
 export const LANGS = [['en', 'English'], ['es', 'Español'], ['th', 'ไทย'], ['ja', '日本語'], ['zh', '中文'], ['de', 'Deutsch'], ['la', 'Latina']];
 
-import { UI2 } from './i18n-ui2.js?v=20270101053915';
+import { UI2 } from './i18n-ui2.js?v=20270101194153';
 const UI = {
   en: { exam: 'Quiz tasks', examStart: 'Quiz started. No hints are available. Complete every task.', examPass: 'Quiz passed!', progress: (n, m) => `${n} of ${m} complete`, task: 'Task', hint: 'Hint', done: 'Complete.', lang: 'Language', note: '', welcome: 'Welcome to Linux Lab. Type a command to begin.', broken: 'You are logged in to a server that has a problem. Investigate with the terminal.', reset: 'Lab reset.' },
   es: { exam: 'Tareas del cuestionario', examStart: 'Cuestionario iniciado. No hay pistas. Completa todas las tareas.', examPass: '¡Cuestionario aprobado!', progress: (n, m) => `${n} de ${m} completados`, task: 'Tarea', hint: 'Pista', done: 'Completado.', lang: 'Idioma', note: '', welcome: 'Bienvenido a Linux Lab. Escribe un comando para empezar.', broken: 'Has iniciado sesión en un servidor con un problema. Investiga con la terminal.', reset: 'Laboratorio reiniciado.' },

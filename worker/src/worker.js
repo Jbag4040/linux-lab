@@ -27,7 +27,7 @@ const MAX_IDS = 4000;             // the whole course is a few hundred ids, so t
 
 const USER_RE = /^[a-z_][a-z0-9_-]{0,19}$/;   // the same rule the old username-only screen used
 const KEY_RE = /^[0-9a-f]{64}$/;              // the 256-bit key the browser derives from the password
-// Usernames the sign-in screen handles by itself; they must never become real accounts.
+// Usernames that must never become real accounts, because people would take them for somebody official.
 const RESERVED = new Set(['admin', 'deadhand', 'root', 'guest', 'system']);
 
 const json = (data, status = 200, extra = {}) =>
@@ -199,8 +199,7 @@ export async function handle(request, store, now = Date.now(), origins = ['*'], 
   // ---- admin: who is using this -----------------------------------------------------------------
   // The one route that returns other people's rows, so it is the one route with a real secret in
   // front of it. The secret is a Worker secret (wrangler secret put ADMIN_KEY), never a string in
-  // the repository: the AMIN*3030 login that unlocks the course in a browser is public, so it can
-  // unlock content on one machine and must never be able to read a user list.
+  // the repository, because everything in there is public.
   //
   // With no ADMIN_KEY configured the route does not exist at all, rather than returning 403. A 403
   // would confirm to anyone scanning that there is an admin surface here worth guessing at.

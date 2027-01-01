@@ -225,11 +225,6 @@ confirm to anybody scanning that there is an admin surface here worth guessing a
 rate-limited like password guesses, and the comparison hashes both sides first so a wrong key costs
 the same time as a right one.
 
-The key is **not** `AMIN*3030`. That string, typed at any of the three sign-in screens, unlocks the
-lessons in that one browser by setting a flag in `sessionStorage`; it lives in a public repository,
-so it is worth what a public string is worth and is not accepted here. The browser-side console page
-is `admin.html` on the hub, which asks for the real key and keeps it for the tab only.
-
 A session token is not an admin key either — the console and the courses share an origin, so a
 stolen course session must buy nothing here. `tests/auth.test.mjs` asserts exactly that.
 

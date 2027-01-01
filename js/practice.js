@@ -6,7 +6,7 @@
 //
 // To add a scenario: append sc(...) to PRACTICE below (unique id), add its tier, then add the translations.
 
-import { TICKETS } from './tickets.js?v=20270101053915';
+import { TICKETS } from './tickets.js?v=20270101194153';
 
 const root = { o: 'root', g: 'root' };
 const home = u => '/home/' + u;

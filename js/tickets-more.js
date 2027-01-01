@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Tickets 31 to 80. See tickets.js for the idea and tickets-lib.js for the helpers.
-import { root, H, owner, text, jobs, others, talked, T } from './tickets-lib.js?v=20270101053915';
-import { UNIT, trust } from './srv-lib.js?v=20270101053915';
+import { root, H, owner, text, jobs, others, talked, T } from './tickets-lib.js?v=20270101194153';
+import { UNIT, trust } from './srv-lib.js?v=20270101194153';
 const CLOUD = ['aws login', 'aws configure set region us-east-1'], SAY = 'You gave the customer an answer that helps.', own = u => ({ o: u, g: u }), rem = (v, n) => v.sys.remote[n], cons = (v, n) => v.sys.docker.cons.find(c => c.name === n);
 const count = (t, re) => (t.match(re) ?? []).length, inst = (v, n) => v.sys.cloud.inst.find(i => i.name === n && i.state !== 'gone'), sg = (v, n) => v.sys.cloud.sgs.find(g => g.name === n), rule = (g, port, cidr) => !!g?.rules.some(r => r.port === port && r.cidr === cidr);
 const commits = (v, d) => { try { return JSON.parse(text(v, d + '/.git/lab.json')).log.map(x => x.tree); } catch { return []; } };

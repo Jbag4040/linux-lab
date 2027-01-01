@@ -76,8 +76,8 @@ const signUp = async (store, name = 'ada', key = KEY) => (await call(store, '/ap
   ok(!JSON.stringify([...s._users.values()]).includes(r.data.phrase), 'the phrase itself is nowhere in the database');
 
   eq((await call(s, '/api/register', { body: { user: 'ada', key: KEY2 } })).status, 409, 'the same name cannot be registered twice');
-  eq((await call(s, '/api/register', { body: { user: 'admin', key: KEY } })).status, 409, 'the maintenance logins cannot be registered');
-  eq((await call(s, '/api/register', { body: { user: 'deadhand', key: KEY } })).status, 409, 'nor the veteran login');
+  eq((await call(s, '/api/register', { body: { user: 'admin', key: KEY } })).status, 409, 'the name admin cannot be registered');
+  eq((await call(s, '/api/register', { body: { user: 'deadhand', key: KEY } })).status, 409, 'nor the name deadhand');
   eq((await call(s, '/api/register', { body: { user: '9lives', key: KEY } })).data.error, 'userBad', 'a username must start with a letter or _');
   eq((await call(s, '/api/register', { body: { user: 'a'.repeat(21), key: KEY } })).data.error, 'userBad', 'a username is at most 20 characters');
   eq((await call(s, '/api/register', { body: { user: 'bob', key: 'short' } })).data.error, 'bad', 'the key has to be a 256-bit hex string');
