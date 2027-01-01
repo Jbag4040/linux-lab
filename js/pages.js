@@ -1,14 +1,14 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The pages beside the courses: the work record (your own, a sample, or one shared by a link), the page for employers
 // and the field guide. They are opened by the part of the address after the #, and their texts are fetched on demand.
-import { MAN } from './man.js?v=20270101024831';
-import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101024831';
-import { trs, loadServer } from './i18n-server.js?v=20270101024831';
-import { chapters } from './chapters.js?v=20270101024831';
-import { serverChapters } from './servercourse.js?v=20270101024831';
-import { practiceChapters } from './practice.js?v=20270101024831';
+import { MAN } from './man.js?v=20270101035358';
+import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101035358';
+import { trs, loadServer } from './i18n-server.js?v=20270101035358';
+import { chapters } from './chapters.js?v=20270101035358';
+import { serverChapters } from './servercourse.js?v=20270101035358';
+import { practiceChapters } from './practice.js?v=20270101035358';
 
-const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101024831'), es: () => import('./i18n-pages-es.js?v=20270101024831'), de: () => import('./i18n-pages-de.js?v=20270101024831'), la: () => import('./i18n-pages-la.js?v=20270101024831'), th: () => import('./i18n-pages-th.js?v=20270101024831'), ja: () => import('./i18n-pages-ja.js?v=20270101024831'), zh: () => import('./i18n-pages-zh.js?v=20270101024831') };
+const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101035358'), es: () => import('./i18n-pages-es.js?v=20270101035358'), de: () => import('./i18n-pages-de.js?v=20270101035358'), la: () => import('./i18n-pages-la.js?v=20270101035358'), th: () => import('./i18n-pages-th.js?v=20270101035358'), ja: () => import('./i18n-pages-ja.js?v=20270101035358'), zh: () => import('./i18n-pages-zh.js?v=20270101035358') };
 const T = {}; let last = null;
 /** The texts of a language. English is the way out when a file could not be fetched. */
 export const loadPages = async l => { if (!T[l]) try { T[l] = (await LOAD[l]()).default; } catch { if (l !== 'en') return loadPages('en'); throw new Error('no texts'); } last = T[l]; return T[l]; };
@@ -33,6 +33,8 @@ export function unpack(code) {
 const SAMPLE = [['pr-lost-found', 0], ['pr-script-wont-run', 0], ['pr-sleeping-web', 1], ['pr-runaway', 2, 1], ['pr-nightly-backup', 4], ['pr-office-ssh', 5], ['pr-port-conflict', 5], ['pr-team-folder', 8], ['pr-netplan-typo', 9, 1], ['pr-lock-front-door', 11], ['sa-sc-reboot', 14], ['dp-sc-502', 16], ['se-sc-harden', 19], ['dp-sc-restore', 22], ['ppl-sc-rights', 23], ['pr-sc-oncall', 26]];
 export const sample = () => ({ name: 'Sam Example', done: new Map(SAMPLE.map(([id, d, h]) => { const it = CASES.find(i => i.id === id), log = it.solution ?? it.stageHints.flatMap(s => [...s.at(-1).matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => /\s/.test(c))); return [id, { t: Date.UTC(2026, 10, 30, 15) + d * DAY, h: !!h, log }]; })) });
 
+/** What a solved scenario means, as a line for a résumé. The tickets carry their own. */
+export const resume = (P, i, l) => P.res[i.id] ?? (i.ticket ? trp(i.id, l)?.r ?? i.res : '');
 const date = (t, l) => new Date(t).toLocaleDateString(l === 'en' ? 'en-GB' : l === 'la' ? 'la' : l, { day: 'numeric', month: 'long', year: 'numeric' });
 export function recordHtml(P, l, kind, d, title, parts = '') {
   const L = CASES.filter(i => d.done.has(i.id)), t = L.map(i => d.done.get(i.id).t).filter(Boolean), free = L.filter(i => d.done.get(i.id).t && !d.done.get(i.id).h).length;
@@ -40,14 +42,14 @@ export function recordHtml(P, l, kind, d, title, parts = '') {
   const top = { own: '', sample: `<p class="wnote"><b>${esc(fill(P.r.sample, { name: d.name }))}</b></p>`, shared: `<p class="wnote"><b>${esc(P.r.shared)}</b> <a href="#employers">${esc(P.r.check)}</a></p>` }[kind];
   return `${top}<article class="work"><p class="wlab">${esc(P.r.title)}</p><h2>${esc(d.name || P.r.noName)}</h2><p class="wsum">${esc(fill(P.r.sum, { n: L.length, all: CASES.length }))}${when ? `, ${esc(when)}` : ''}.${free ? ` ${esc(fill(P.r.noHints, { n: free }))}.` : ''}</p>
   <h3>${esc(P.r.what)}</h3><p>${esc(P.r.text)}</p>
-  ${GROUPS.map(g => { const m = g.items.filter(i => d.done.has(i.id)); return m.length ? `<h3>${esc(g.srv ? P.r.srv : g.title[l] ?? g.title.en)}</h3><ul class="jobs">${m.map(i => { const x = d.done.get(i.id); return `<li><b>${esc(P.res[i.id])}</b><span class="jd">${esc(title(i))}${x.t ? ` · ${esc(date(x.t, l))}` : ''}${x.t && !x.h ? ` · ${esc(P.r.unaided)}` : ''}</span>${x.log?.length ? `<details><summary>${esc(P.r.cmds)}</summary><pre>${esc(x.log.join('\n'))}</pre></details>` : ''}</li>`; }).join('')}</ul>` : ''; }).join('')}
+  ${GROUPS.map(g => { const m = g.items.filter(i => d.done.has(i.id)); return m.length ? `<h3>${esc(g.srv ? P.r.srv : g.title[l] ?? g.title.en)}</h3><ul class="jobs">${m.map(i => { const x = d.done.get(i.id); return `<li><b>${esc(resume(P, i, l))}</b><span class="jd">${esc(title(i))}${x.t ? ` · ${esc(date(x.t, l))}` : ''}${x.t && !x.h ? ` · ${esc(P.r.unaided)}` : ''}</span>${x.log?.length ? `<details><summary>${esc(P.r.cmds)}</summary><pre>${esc(x.log.join('\n'))}</pre></details>` : ''}</li>`; }).join('')}</ul>` : ''; }).join('')}
   ${parts}<p class="wfine">${esc(P.r.note)} <span dir="ltr">jmayo-dev.com/linux-lab/#employers</span></p></article>`;
 }
 export function employersHtml(P, l, title) {
   const list = a => a.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('');
   return `<article class="work"><p class="wlab">${esc(P.emp)}</p><h2>${esc(P.e.h)}</h2><p class="wsum">${esc(fill(P.e.lead, { n: CASES.length }))}</p><p class="wbtn"><button type="button" class="wmain" id="etry">${esc(P.e.tryIt)}</button> <a class="wquiet" href="#sample">${esc(P.e.sample)}</a></p><p>${esc(P.e.tryNote)}</p>
   <h3>${esc(P.e.yesH)}</h3><ul>${list(P.e.yes)}</ul><h3>${esc(P.e.noH)}</h3><ul>${list(P.e.no)}</ul><h3>${esc(P.e.howH)}</h3><ol>${list(P.e.how)}</ol>
-  <h3>${esc(P.e.listH)}</h3>${GROUPS.map(g => `<h4>${esc(g.srv ? P.r.srv : g.title[l] ?? g.title.en)}</h4><ul class="tight">${g.items.map(i => `<li>${esc(P.res[i.id])} <span class="jd">${esc(title(i))}</span></li>`).join('')}</ul>`).join('')}<p class="wfine">${esc(P.e.by)}</p></article>`;
+  <h3>${esc(P.e.listH)}</h3>${GROUPS.map(g => `<h4>${esc(g.srv ? P.r.srv : g.title[l] ?? g.title.en)}</h4><ul class="tight">${g.items.map(i => `<li>${esc(resume(P, i, l))} <span class="jd">${esc(title(i))}</span></li>`).join('')}</ul>`).join('')}<p class="wfine">${esc(P.e.by)}</p></article>`;
 }
 const PERM = [['7', 'rwx'], ['6', 'rw-'], ['5', 'r-x'], ['4', 'r--'], ['0', '---']], SIG = ['1 HUP', '2 INT', '9 KILL', '15 TERM', '19 / 18 STOP / CONT'], EXIT = ['0', '1', '2', '126', '127', '130', '137'], PORT = [['22', 'SSH'], ['53', 'DNS'], ['67 / 68', 'DHCP'], ['80 / 443', 'HTTP / HTTPS'], ['3306 / 5432', 'MySQL / PostgreSQL'], ['9090 / 3000', 'Prometheus / Grafana']];
 export function guideHtml(P, l, tab) {
@@ -74,8 +76,9 @@ export function pairs(it, l) {
   const s = trs(it.id, l), p = it.practice ? trp(it.id, l) : null, r = it.reading ? trr(it.id, l) : null, o = [[it.title, s?.t ?? p?.t ?? r?.t ?? tr(it.id, 'title', l)], [it.body, s?.b ?? p?.b ?? r?.b ?? trb(it.id, l)]], add = (a, b) => (Array.isArray(a) ? a : [a]).forEach((x, i) => o.push([x, Array.isArray(a) ? b?.[i] : b]));
   if (it.task) add(it.task, s?.k ?? tr(it.id, 'task', l)); if (it.tasks) add(it.tasks.map(t => t.text), s?.g ?? p?.s ?? trx(it.id, l)); if (it.stageHints) it.stageHints.forEach((h, i) => add(h, p?.h?.[i])); else if (!it.solution) { const h = trh(it.id, l); if (it.hints) add(it.hints, h); else if (it.hint && h) add(it.hint, h); }
   for (const [i, x] of (it.talk?.steps ?? []).entries()) { const t = s?.s?.[i]; if (x.say) add(x.say, t?.[0]); x.opts.forEach((a, k) => { add(a.t, t?.[k + 1]?.[0]); if (a.re) add(a.re, t?.[k + 1]?.[1]); if (a.note) add(a.note, t?.[k + 1]?.[2]); }); }
-  for (const q of it.questions ?? []) { const t = trq(q.id, l); add(q.s, t?.s); if (t?.o) add(q.o, t.o); } if (it.debrief) { add(it.direction, p?.d); add(it.debrief, p?.w); it.tasks.forEach((t, i) => add(t.miss, p?.m?.[i])); }
-  return o.filter(x => x[0]);
+  for (const q of it.questions ?? []) { const t = trq(q.id, l); add(q.s, t?.s); if (t?.o) add(q.o, t.o); } if (it.ticket) { add(it.direction, p?.d); add(it.debrief, p?.w); add(it.res, p?.r); }
+  const plain = t => t && String(t).replace(/<\/?code>/g, '`').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&'); // the oldest lessons are written in HTML
+  return o.filter(x => x[0]).map(x => x.map(plain));
 }
 const ALL = [...COURSE, ...practiceChapters];
 export const translateHtml = (P, l, n) => l === 'en' ? `<article class="work"><h2>${esc(P.tl.title)}</h2><p>${esc(P.tl.english)}</p></article>` : `<article class="work wide"><h2>${esc(P.tl.title)}</h2><p class="wsum">${esc(P.tl.lead)}</p><p><label for="tlch">${esc(P.tl.chapter)}</label> <select id="tlch">${ALL.map((c, i) => `<option value="${i + 1}"${i === n ? ' selected' : ''}>${esc(named(c, l))}</option>`).join('')}</select></p>${ALL[n].items.map(it => `<section class="tl"><h3>${esc(pairs(it, l)[0][1] ?? it.title)}</h3>${pairs(it, l).map(([a, b]) => `<div class="tlrow"><p lang="en">${line(a)}</p><p>${b ? line(b) : `<i>${esc(P.tl.missing)}</i>`}</p></div>`).join('')}<p><button type="button" class="wquiet tlrep" data-id="${esc(it.id)}">${esc(P.tl.report)}</button></p></section>`).join('')}</article>`;
@@ -97,7 +100,7 @@ export function createPages(root, env) {
     root.querySelector('#tlch')?.addEventListener('change', e => { location.hash = 'translate/' + e.target.value; }); for (const b of root.querySelectorAll('.tlrep')) b.onclick = () => env.report({ id: b.dataset.id, title: b.closest('section').querySelector('h3').textContent, lang: l, kind: 'translation' });
     root.querySelector('#etry')?.addEventListener('click', () => { location.hash = ''; env.onTry(); });
     root.querySelector('#wprint')?.addEventListener('click', () => print());
-    root.querySelector('#wtext')?.addEventListener('click', () => copy(P, `Linux Lab: ${fill(P.r.sum, { n: env.done().size, all: CASES.length })} (jmayo-dev.com/linux-lab/#employers)\n` + CASES.filter(i => env.done().has(i.id)).map(i => `- ${P.res[i.id]}`).join('\n'), P.copied));
+    root.querySelector('#wtext')?.addEventListener('click', () => copy(P, `Linux Lab: ${fill(P.r.sum, { n: env.done().size, all: CASES.length })} (jmayo-dev.com/linux-lab/#employers)\n` + CASES.filter(i => env.done().has(i.id)).map(i => `- ${resume(P, i, l)}`).join('\n'), P.copied));
     root.querySelector('#wlink')?.addEventListener('click', () => copy(P, `${location.origin}${location.pathname}#shared/${pack(env.user(), env.done())}`, P.r.linkOk));
     root.querySelector('#gfind')?.addEventListener('input', e => { const w = e.target.value.toLowerCase().trim().split(/\s+/); let n = 0; for (const r of root.querySelectorAll('tbody tr')) { r.hidden = !w.every(q => r.textContent.toLowerCase().includes(q)); n += !r.hidden; } root.querySelector('#gnone').hidden = n > 0; });
   }

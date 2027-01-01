@@ -6,7 +6,7 @@
   "description": "Browser-based interactive Linux trainer",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/solutions.test.mjs && node tests/server.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs && node tests/pages.test.mjs && node tests/runs.test.mjs && node tests/practice.test.mjs && node tests/clock.test.mjs && node tests/auth.test.mjs && node tests/labs.test.mjs && node tests/reports.test.mjs && node tests/art.test.mjs",
+    "test": "node tests/solutions.test.mjs && node tests/server.test.mjs && node tests/fuzz.test.mjs && node tests/i18n.test.mjs && node tests/pages.test.mjs && node tests/runs.test.mjs && node tests/practice.test.mjs && node tests/tickets.test.mjs && node tests/clock.test.mjs && node tests/auth.test.mjs && node tests/labs.test.mjs && node tests/reports.test.mjs && node tests/art.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "bump-version": "node scripts/bump-cache.mjs"
   },

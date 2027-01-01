@@ -2,14 +2,14 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20270101024831';
-import { m, getLang } from './messages.js?v=20270101024831';
-import { createInterp } from './script.js?v=20270101024831';
-import { MAN } from './man.js?v=20270101024831';
-import { trm } from './i18n-texts.js?v=20270101024831';
-import { createOps, opsState, seedOps } from './opsim.js?v=20270101024831';
-import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101024831';
-import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101024831';
+import { createNet, pubKey } from './netsim.js?v=20270101035358';
+import { m, getLang } from './messages.js?v=20270101035358';
+import { createInterp } from './script.js?v=20270101035358';
+import { MAN } from './man.js?v=20270101035358';
+import { trm } from './i18n-texts.js?v=20270101035358';
+import { createOps, opsState, seedOps } from './opsim.js?v=20270101035358';
+import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101035358';
+import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101035358';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -110,6 +110,22 @@ export function createShell() {
   const mode = n => (n.t === 'd' ? 'd' : n.t === 'l' ? 'l' : '-') + [...n.m].map(d => (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-')).join('');
   const lines = s => (s === '' ? [] : s.replace(/\n$/, '').split('\n'));
   const walk = parts => { const n = node(parts); if (!n || (n.t === 'd' && raw(parts)?.t === 'l')) return []; if (n.t === 'f') return ['/' + parts.join('/')]; return Object.keys(n.c).sort().flatMap(k => walk([...parts, k])); };
+  // A pattern of grep and sed as a JavaScript expression. In the basic form + ? | ( ) { } are ordinary signs unless a backslash
+  // stands before them; in the extended form (-E) it is the other way round. null: not a valid pattern, take it literally.
+  function regex(p, ext, flags = '', word) {
+    let o = '', set = false;
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i];
+      if (set) { o += c === '\\' ? '\\\\' : c; if (c === ']') set = false; continue; }
+      if (c === '\\') { const n = p[++i] ?? '\\'; o += /[+?|(){}]/.test(n) ? (ext ? '\\' + n : n) : /[wWsSbBd1-9]/.test(n) ? '\\' + n : '\\' + n.replace(/[A-Za-z]/, '$&'); continue; }
+      if (c === '[' && p.indexOf(']', i + 1) > 0) { set = true; o += '['; if (p[i + 1] === '^') { o += '^'; i++; } continue; }
+      if (!ext && /[+?|(){}]/.test(c)) { o += '\\' + c; continue; }
+      if (c === '*' && (!o || o === '^')) { o += '\\*'; continue; }
+      if (c === '^' && o && !ext) { o += '\\^'; continue; } if (c === '$' && i < p.length - 1 && !ext) { o += '\\$'; continue; }
+      o += /[\]/]/.test(c) ? '\\' + c : c;
+    }
+    try { return new RegExp(word ? `\\b(?:${o})\\b` : o, flags); } catch { return null; }
+  }
   const globRe = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
 
   // Permission model. Only nodes with an owner (`o`) are enforced; older seeded files stay open so earlier chapters keep working.
@@ -414,8 +430,8 @@ export function createShell() {
     },
     grep(a, inp) {
       const o = parse(a), [pat, ...files] = o.files;
-      if (pat == null) return `${m('usage')}: grep [-i -c -n -v -r] PATTERN FILE`;
-      const has = o.f.has('i') ? l => l.toLowerCase().includes(pat.toLowerCase()) : l => l.includes(pat);
+      if (pat == null) return `${m('usage')}: grep [-i -c -n -v -r -E] PATTERN FILE`;
+      const rx = o.f.has('F') ? null : regex(pat, o.f.has('E'), o.f.has('i') ? 'i' : '', o.f.has('w')), has = l => rx ? rx.test(l) : o.f.has('i') ? l.toLowerCase().includes(pat.toLowerCase()) : l.includes(pat);
       const targets = o.f.has('r') ? files.flatMap(f => (node(abs(f))?.t === 'd' ? walk(abs(f)) : [f])) : files;
       const multi = targets.length > 1 || o.f.has('r'), out = [];
       let total = 0;
@@ -436,7 +452,8 @@ export function createShell() {
       if (s.err) return s.err;
       const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0), l = lines(s.text);
       l.sort(o.f.has('n') ? (x, y) => parseFloat(x) - parseFloat(y) || cmp(x, y) : cmp);
-      return (o.f.has('r') ? l.reverse() : l).join('\n');
+      const u = o.f.has('u') ? l.filter((x, i) => x !== l[i - 1]) : l;
+      return (o.f.has('r') ? u.reverse() : u).join('\n');
     },
     uniq(a, inp) {
       const o = parse(a), s = src('uniq', o.files, inp);
@@ -466,19 +483,20 @@ export function createShell() {
       return out.join('\n');
     },
     sed(a, inp) {
-      const o = parse(a), [expr, ...files] = o.files, mt = /^s\/(.*?)\/(.*?)\/(g?)$/.exec(expr || '');
-      if (!mt) return `${m('usage')}: sed [-i] 's/old/new/[g]' FILE`;
-      const sub = l => (mt[3] ? l.split(mt[1]).join(mt[2]) : l.replace(mt[1], () => mt[2]));
+      // s/old/new/ with any sign between the parts, and /pattern/d, which drops lines
+      const o = parse(a.map(x => x === '-E' ? '-r' : x)), [expr, ...files] = o.files, x = expr || '', mt = /^s([^\w\s\\])(.*?)\1(.*?)\1([gi]*)$/.exec(x), del = /^\/(.+)\/d$/.exec(x), rx = regex(mt ? mt[2] : del?.[1] ?? '', o.f.has('r'), mt?.[4] ?? '');
+      if (!mt && !del) return `${m('usage')}: sed [-i] 's/old/new/[g]' FILE   sed '/old/d' FILE`;
+      const to = mt && ((...g) => mt[3].replace(/\\(\d)|\\(.)|(&)/g, (y, d, c, amp) => d ? g[+d] ?? '' : amp ? g[0] : c)), sub = l => del ? l : rx ? l.replace(rx, to) : mt[4].includes('g') ? l.split(mt[2]).join(mt[3]) : l.replace(mt[2], () => mt[3]), keep = l => !del || !(rx ? rx.test(l) : l.includes(del[1]));
       if (o.f.has('i')) {
         const n = files[0] && node(abs(files[0]));
         if (!n || n.t !== 'f') return `sed: ${files[0] || ''}: ${m('nofile')}`;
         if (!acc(files[0], 6)) return `sed: ${files[0]}: ${m('denied')}`;
         const nl = n.d.endsWith('\n');
-        n.d = lines(n.d).map(sub).join('\n') + (nl ? '\n' : '');
+        const l = lines(n.d).filter(keep).map(sub); n.d = l.join('\n') + (nl && l.length ? '\n' : '');
         return '';
       }
       const s = src('sed', files, inp);
-      return s.err ?? lines(s.text).map(sub).join('\n');
+      return s.err ?? lines(s.text).filter(keep).map(sub).join('\n');
     },
   };
 

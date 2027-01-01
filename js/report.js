@@ -1,9 +1,9 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // "Something is wrong here": a learner tells the owner about a mistake, without an account and without a name. Only the
 // lesson, the language, the version and the text are sent. The receiving end is worker/src/reports.js.
-import { API_BASE } from './config.js?v=20270101024831';
-import { VERSION } from './version.js?v=20270101024831';
-import { esc } from './pages.js?v=20270101024831';
+import { API_BASE } from './config.js?v=20270101035358';
+import { VERSION } from './version.js?v=20270101035358';
+import { esc } from './pages.js?v=20270101035358';
 const KINDS = ['wrong', 'broken', 'unclear', 'translation', 'other'];
 /** P: the texts of the page; about: { id, title, lang, kind } */
 export function report(P, about) {
