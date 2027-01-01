@@ -1,19 +1,19 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapters group lessons and scenarios. To add a chapter: write its lessons/scenarios (unique ids),
 // then add an entry below. The login screen lists every chapter automatically.
-import { lessons } from './lessons.js?v=20270101035358';
-import { frontMatter, readings1, readings2, readings3, readings4, readings5, readings6, readings7, readings8 } from './readings.js?v=20270101035358';
-import { scenarios } from './scenarios.js?v=20270101035358';
-import { lessons2, scenarios2 } from './chapter2.js?v=20270101035358';
-import { lessons3, scenarios3 } from './chapter3.js?v=20270101035358';
-import { lessons4, scenarios4 } from './chapter4.js?v=20270101035358';
-import { lessons5, scenarios5 } from './chapter5.js?v=20270101035358';
-import { lessons6, scenarios6 } from './chapter6.js?v=20270101035358';
-import { lessons7, scenarios7 } from './chapter7.js?v=20270101035358';
-import { lessons8, scenarios8 } from './chapter8.js?v=20270101035358';
-import { scenarios9 } from './chapter9.js?v=20270101035358';
-import { midterm, finalExam } from './mc.js?v=20270101035358';
-import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.js?v=20270101035358';
+import { lessons } from './lessons.js?v=20270101053915';
+import { frontMatter, readings1, readings2, readings3, readings4, readings5, readings6, readings7, readings8 } from './readings.js?v=20270101053915';
+import { scenarios } from './scenarios.js?v=20270101053915';
+import { lessons2, scenarios2 } from './chapter2.js?v=20270101053915';
+import { lessons3, scenarios3 } from './chapter3.js?v=20270101053915';
+import { lessons4, scenarios4 } from './chapter4.js?v=20270101053915';
+import { lessons5, scenarios5 } from './chapter5.js?v=20270101053915';
+import { lessons6, scenarios6 } from './chapter6.js?v=20270101053915';
+import { lessons7, scenarios7 } from './chapter7.js?v=20270101053915';
+import { lessons8, scenarios8 } from './chapter8.js?v=20270101053915';
+import { scenarios9 } from './chapter9.js?v=20270101053915';
+import { midterm, finalExam } from './mc.js?v=20270101053915';
+import { exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8 } from './exams.js?v=20270101053915';
 
 // Each reading sits immediately before the lesson it introduces. A lesson with no reading yet is simply
 // left alone, so the other chapters keep working untouched while their readings are still being written.

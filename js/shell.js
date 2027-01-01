@@ -2,14 +2,14 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20270101035358';
-import { m, getLang } from './messages.js?v=20270101035358';
-import { createInterp } from './script.js?v=20270101035358';
-import { MAN } from './man.js?v=20270101035358';
-import { trm } from './i18n-texts.js?v=20270101035358';
-import { createOps, opsState, seedOps } from './opsim.js?v=20270101035358';
-import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101035358';
-import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101035358';
+import { createNet, pubKey } from './netsim.js?v=20270101053915';
+import { m, getLang } from './messages.js?v=20270101053915';
+import { createInterp } from './script.js?v=20270101053915';
+import { MAN } from './man.js?v=20270101053915';
+import { trm } from './i18n-texts.js?v=20270101053915';
+import { createOps, opsState, seedOps } from './opsim.js?v=20270101053915';
+import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101053915';
+import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101053915';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -399,6 +399,13 @@ export function createShell() {
       for (const g of gs) if (!acct.groups[g].members.includes(n) && acct.users[n].g !== g) acct.groups[g].members.push(n);
       syncAcct();
     },
+    gpasswd(a) {
+      if (!isRoot()) return `gpasswd: ${m('denied')}`;
+      const [op, n, g] = a; if (!/^-[ad]$/.test(op ?? '') || !n || !g) return `${m('usage')}: gpasswd -a|-d USER GROUP`;
+      if (!acct.users[n]) return `gpasswd: '${n}': ${m('noUser')}`; if (!acct.groups[g]) return `gpasswd: '${g}': ${m('noGroup')}`;
+      const l = acct.groups[g].members; if (op === '-d') acct.groups[g].members = l.filter(x => x !== n); else if (!l.includes(n)) l.push(n);
+      syncAcct();
+    },
     userdel(a) {
       if (!isRoot()) return `userdel: ${m('denied')}`;
       const o = parse(a), n = o.files.at(-1);
@@ -488,12 +495,15 @@ export function createShell() {
       if (!mt && !del) return `${m('usage')}: sed [-i] 's/old/new/[g]' FILE   sed '/old/d' FILE`;
       const to = mt && ((...g) => mt[3].replace(/\\(\d)|\\(.)|(&)/g, (y, d, c, amp) => d ? g[+d] ?? '' : amp ? g[0] : c)), sub = l => del ? l : rx ? l.replace(rx, to) : mt[4].includes('g') ? l.split(mt[2]).join(mt[3]) : l.replace(mt[2], () => mt[3]), keep = l => !del || !(rx ? rx.test(l) : l.includes(del[1]));
       if (o.f.has('i')) {
-        const n = files[0] && node(abs(files[0]));
-        if (!n || n.t !== 'f') return `sed: ${files[0] || ''}: ${m('nofile')}`;
-        if (!acc(files[0], 6)) return `sed: ${files[0]}: ${m('denied')}`;
-        const nl = n.d.endsWith('\n');
-        const l = lines(n.d).filter(keep).map(sub); n.d = l.join('\n') + (nl && l.length ? '\n' : '');
-        return '';
+        if (!files.length) return 'sed: no input files';
+        const bad = [];
+        for (const f of files) {
+          const n = node(abs(f));
+          if (!n || n.t !== 'f') { bad.push(`sed: ${f}: ${m('nofile')}`); continue; }
+          if (!acc(f, 6)) { bad.push(`sed: ${f}: ${m('denied')}`); continue; }
+          const nl = n.d.endsWith('\n'), l = lines(n.d).filter(keep).map(sub); n.d = l.join('\n') + (nl && l.length ? '\n' : '');
+        }
+        return bad.join('\n');
       }
       const s = src('sed', files, inp);
       return s.err ?? lines(s.text).filter(keep).map(sub).join('\n');

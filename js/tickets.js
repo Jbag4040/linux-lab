@@ -4,13 +4,11 @@
 // tickets also check that nothing else was damaged.
 // The English texts are here, the others in i18n-tickets-*.js (t title, b body, s expectations, d direction, w what was
 // behind it, r the line for a résumé). tests/tickets.test.mjs runs the solution, and the tempting wrong ways in `traps`.
-const root = { o: 'root', g: 'root' }, H = u => '/home/' + u;
-const owner = (v, p) => { const n = v.node(p); return n ? n.o ?? v.user : null; }, text = (v, p) => v.read(p) ?? '', jobs = v => v.sys.cron.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
-const after = (v, first, later) => { const h = v.history, i = h.findIndex(c => first.test(c)); return i >= 0 && h.slice(i + 1).some(c => later.test(c)); };
-const others = (v, p) => +(v.node(p)?.m[2] ?? 9), T = (id, tier, title, body, expect, direction, solution, debrief, res, setup, traps) => ({ id, tier, practice: true, ticket: true, title, body, tasks: expect.map(([text, check]) => ({ text, check })), direction, solution, debrief, res, setup, traps, check: v => expect.every(e => e[1](v)) });
+import { root, H, owner, text, jobs, after, others, T } from './tickets-lib.js?v=20270101053915';
+import { MORE } from './tickets-more.js?v=20270101053915';
 const AUTH = ['Dec 12 02:11:04 sshd[2101]: Failed password for root from 198.51.100.23 port 40112 ssh2', 'Dec 12 02:11:06 sshd[2101]: Failed password for root from 198.51.100.23 port 40114 ssh2', 'Dec 12 02:11:09 sshd[2104]: Failed password for admin from 198.51.100.23 port 40120 ssh2', 'Dec 12 02:12:40 sshd[2110]: Failed password for alice from 192.168.1.31 port 51002 ssh2', 'Dec 12 02:12:55 sshd[2110]: Accepted password for alice from 192.168.1.31 port 51002 ssh2', 'Dec 12 02:13:01 sshd[2115]: Failed password for root from 198.51.100.23 port 40133 ssh2', 'Dec 12 02:20:17 sshd[2130]: Failed password for test from 203.0.113.77 port 60001 ssh2', 'Dec 12 02:21:30 sshd[2131]: Failed password for root from 198.51.100.23 port 40188 ssh2'].join('\n') + '\n';
 
-export const TICKETS = [
+const FIRST = [
   // ---------------------------------------------------------------- the help desk
   T('tk-locked-file', 5, 'My own file says no', 'You write to yourself this time: yesterday you were in a hurry and edited `~/reports/q4.txt` with `sudo`. Today your editor says “Permission denied”. It is your file, and the numbers in it are nobody else\'s business.',
     [['You can read and change `~/reports/q4.txt` again, without `sudo`.', v => owner(v, '~/reports/q4.txt') === v.user && /^[67]/.test(v.node('~/reports/q4.txt').m)], ['Nobody outside your group can read it.', v => others(v, '~/reports/q4.txt') === 0], ['The numbers are still in it.', v => /48210/.test(text(v, '~/reports/q4.txt'))]],
@@ -137,3 +135,4 @@ export const TICKETS = [
     'Repair first, then write. Symptom, cause, fix, proof: four short lines are enough.', ['systemctl status nginx', 'sudo systemctl start nginx', 'curl localhost', "echo -e 'Website was down from 03:10.\\nCause: nginx had stopped after the log rotation.\\nFix: started nginx.\\nChecked with curl localhost: the page loads.' > ~/handover.txt", 'cat ~/handover.txt'], 'Nobody grades your style. But in six months somebody will look for exactly this night, perhaps you. A good note is the cheapest thing that you can do for your colleagues, and the first thing that a good employer looks at.', 'Repaired a night-time outage and handed it over in writing',
     ({ sys, put, user }) => { sys.svc.nginx = false; put(H(user) + '/night-notes.txt', '03:10 website down\nlog rotation at 03:00\nroot password for emergencies: Winter2026\n'); }, [['sudo systemctl start nginx', 'cp ~/night-notes.txt ~/handover.txt'], ["echo -e 'nginx\\nis\\nchecked' > ~/handover.txt"], ['sudo systemctl start nginx', "echo 'nginx fixed' > ~/handover.txt"]]),
 ];
+export const TICKETS = [...FIRST, ...MORE];

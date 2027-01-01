@@ -1,14 +1,14 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The pages beside the courses: the work record (your own, a sample, or one shared by a link), the page for employers
 // and the field guide. They are opened by the part of the address after the #, and their texts are fetched on demand.
-import { MAN } from './man.js?v=20270101035358';
-import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101035358';
-import { trs, loadServer } from './i18n-server.js?v=20270101035358';
-import { chapters } from './chapters.js?v=20270101035358';
-import { serverChapters } from './servercourse.js?v=20270101035358';
-import { practiceChapters } from './practice.js?v=20270101035358';
+import { MAN } from './man.js?v=20270101053915';
+import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101053915';
+import { trs, loadServer } from './i18n-server.js?v=20270101053915';
+import { chapters } from './chapters.js?v=20270101053915';
+import { serverChapters } from './servercourse.js?v=20270101053915';
+import { practiceChapters } from './practice.js?v=20270101053915';
 
-const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101035358'), es: () => import('./i18n-pages-es.js?v=20270101035358'), de: () => import('./i18n-pages-de.js?v=20270101035358'), la: () => import('./i18n-pages-la.js?v=20270101035358'), th: () => import('./i18n-pages-th.js?v=20270101035358'), ja: () => import('./i18n-pages-ja.js?v=20270101035358'), zh: () => import('./i18n-pages-zh.js?v=20270101035358') };
+const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101053915'), es: () => import('./i18n-pages-es.js?v=20270101053915'), de: () => import('./i18n-pages-de.js?v=20270101053915'), la: () => import('./i18n-pages-la.js?v=20270101053915'), th: () => import('./i18n-pages-th.js?v=20270101053915'), ja: () => import('./i18n-pages-ja.js?v=20270101053915'), zh: () => import('./i18n-pages-zh.js?v=20270101053915') };
 const T = {}; let last = null;
 /** The texts of a language. English is the way out when a file could not be fetched. */
 export const loadPages = async l => { if (!T[l]) try { T[l] = (await LOAD[l]()).default; } catch { if (l !== 'en') return loadPages('en'); throw new Error('no texts'); } last = T[l]; return T[l]; };
@@ -75,7 +75,8 @@ export const loadAll = l => Promise.all([loadPages(l), loadTexts(l), loadServer(
 export function pairs(it, l) {
   const s = trs(it.id, l), p = it.practice ? trp(it.id, l) : null, r = it.reading ? trr(it.id, l) : null, o = [[it.title, s?.t ?? p?.t ?? r?.t ?? tr(it.id, 'title', l)], [it.body, s?.b ?? p?.b ?? r?.b ?? trb(it.id, l)]], add = (a, b) => (Array.isArray(a) ? a : [a]).forEach((x, i) => o.push([x, Array.isArray(a) ? b?.[i] : b]));
   if (it.task) add(it.task, s?.k ?? tr(it.id, 'task', l)); if (it.tasks) add(it.tasks.map(t => t.text), s?.g ?? p?.s ?? trx(it.id, l)); if (it.stageHints) it.stageHints.forEach((h, i) => add(h, p?.h?.[i])); else if (!it.solution) { const h = trh(it.id, l); if (it.hints) add(it.hints, h); else if (it.hint && h) add(it.hint, h); }
-  for (const [i, x] of (it.talk?.steps ?? []).entries()) { const t = s?.s?.[i]; if (x.say) add(x.say, t?.[0]); x.opts.forEach((a, k) => { add(a.t, t?.[k + 1]?.[0]); if (a.re) add(a.re, t?.[k + 1]?.[1]); if (a.note) add(a.note, t?.[k + 1]?.[2]); }); }
+  if (it.ticket && it.talk) { const x = it.talk.steps[0], q = p?.q; add(it.talk.who, q?.[0]); add(x.say, q?.[1]); x.opts.forEach((a, k) => { add(a.t, q?.[k + 2]?.[0]); add(a.note, q?.[k + 2]?.[1]); }); }
+  for (const [i, x] of (it.ticket ? [] : it.talk?.steps ?? []).entries()) { const t = s?.s?.[i]; if (x.say) add(x.say, t?.[0]); x.opts.forEach((a, k) => { add(a.t, t?.[k + 1]?.[0]); if (a.re) add(a.re, t?.[k + 1]?.[1]); if (a.note) add(a.note, t?.[k + 1]?.[2]); }); }
   for (const q of it.questions ?? []) { const t = trq(q.id, l); add(q.s, t?.s); if (t?.o) add(q.o, t.o); } if (it.ticket) { add(it.direction, p?.d); add(it.debrief, p?.w); add(it.res, p?.r); }
   const plain = t => t && String(t).replace(/<\/?code>/g, '`').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&'); // the oldest lessons are written in HTML
   return o.filter(x => x[0]).map(x => x.map(plain));

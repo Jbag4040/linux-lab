@@ -6,7 +6,7 @@
 //
 // To add a scenario: append sc(...) to PRACTICE below (unique id), add its tier, then add the translations.
 
-import { TICKETS } from './tickets.js?v=20270101035358';
+import { TICKETS } from './tickets.js?v=20270101053915';
 
 const root = { o: 'root', g: 'root' };
 const home = u => '/home/' + u;
@@ -676,14 +676,17 @@ const LEVELS = [
 ];
 const TIERS = [
   { n: 6, title: { en: 'Tickets: the help desk', es: 'Tickets: el soporte', de: 'Tickets: der Helpdesk', la: 'Causae: auxilium', th: 'ใบงาน: แผนกช่วยเหลือ', ja: 'チケット：ヘルプデスク', zh: '工单：服务台' } },
+  { n: 9, id: 4, title: { en: 'Tickets: difficult customers', es: 'Tickets: clientes difíciles', de: 'Tickets: schwierige Kunden', la: 'Causae: emptores difficiles', th: 'ใบงาน: ลูกค้าที่รับมือยาก', ja: 'チケット：難しいお客様', zh: '工单：难缠的客户' } },
   { n: 7, title: { en: 'Tickets: the server room', es: 'Tickets: la sala de servidores', de: 'Tickets: der Serverraum', la: 'Causae: conclave servitorum', th: 'ใบงาน: ห้องเซิร์ฟเวอร์', ja: 'チケット：サーバールーム', zh: '工单：机房' } },
+  { n: 10, id: 5, title: { en: 'Tickets: the network', es: 'Tickets: la red', de: 'Tickets: das Netzwerk', la: 'Causae: rete', th: 'ใบงาน: เครือข่าย', ja: 'チケット：ネットワーク', zh: '工单：网络' } },
+  { n: 11, id: 6, title: { en: 'Tickets: containers and the cloud', es: 'Tickets: contenedores y la nube', de: 'Tickets: Container und Cloud', la: 'Causae: receptacula et nubes', th: 'ใบงาน: คอนเทนเนอร์และคลาวด์', ja: 'チケット：コンテナーとクラウド', zh: '工单：容器与云' } },
   { n: 8, title: { en: 'Tickets: bad days', es: 'Tickets: días malos', de: 'Tickets: schlechte Tage', la: 'Causae: dies mali', th: 'ใบงาน: วันแย่ ๆ', ja: 'チケット：悪い一日', zh: '工单：糟糕的日子' } },
 ];
 // `free` = every scenario is open from the start (practice is not locked in order like the tutorial).
 export const practiceChapters = [
   ...LEVELS.filter(l => l.n <= 4).map(l => ({ id: 'practice-' + l.n, free: true, icon: l.icon, title: l.title, items: PRACTICE.filter(s => s.tier === l.n) })).filter(c => c.items.length),
   // The tickets: no hints for each step, a pass or a fail (tickets.js)
-  ...TIERS.map(l => ({ id: 'tickets-' + (l.n - 5), free: true, icon: '', title: l.title, items: TICKETS.filter(s => s.tier === l.n - 1) })),
+  ...TIERS.map(l => ({ id: 'tickets-' + (l.id ?? l.n - 5), free: true, icon: '', title: l.title, items: TICKETS.filter(s => s.tier === l.n - 1) })),
   // The bonus level: locked until all the scenarios above are solved, and not part of the course progress (`bonus`).
   { id: 'practice-5', free: true, bonus: true, gate: PRACTICE.map(s => s.id), icon: LEVELS[4].icon, title: LEVELS[4].title, items: IMPOSSIBLE },
 ];

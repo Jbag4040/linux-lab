@@ -2,7 +2,7 @@
 // Simulated server operations (chapter "Deploying and Managing a Server"): systemd units, nginx sites, TLS
 // certificates, symbolic links, archives, rsync and the first-hour tools. It works on the same `sys` state and
 // filesystem as shell.js and netsim.js. Tool output stays in English, as on a real server; generic errors use messages.js.
-import { m } from './messages.js?v=20270101035358';
+import { m } from './messages.js?v=20270101053915';
 
 export const DOMAIN = 'shop.example.com';
 export const appJs = (v, extra = '') => `// Shop, release ${v}\n${extra}const http = require('node:http');\nhttp.createServer((req, res) => res.end('Shop ${v}\\n')).listen(process.env.PORT);\n`;
@@ -177,7 +177,7 @@ export function createOps({ sys, read, write, node, raw, abs, acc, accParent, is
       return (inp ?? '').replace(/\n$/, '');
     },
     ln(a) {
-      const fl = a.filter(x => x[0] === '-').join(''), [to, at] = a.filter(x => x[0] !== '-');
+      const fl = a.filter(x => x[0] === '-').join(''), [to0, at] = a.filter(x => x[0] !== '-'), to = to0?.replace(/^~(?=\/|$)/, '/' + abs('~').join('/')); // the shell writes out the ~ before ln sees it
       if (!to || !fl.includes('s')) return `${m('usage')}: ln -s TARGET LINK`;
       let parts = abs(at ?? to.split('/').pop()); const cur = raw(parts), into = node(parts);
       if (into?.t === 'd' && !(cur?.t === 'l' && /[nT]/.test(fl))) parts = [...parts, to.replace(/\/+$/, '').split('/').pop()]; // without -n a link to a folder is followed, as in real life
