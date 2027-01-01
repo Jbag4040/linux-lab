@@ -5,12 +5,12 @@
 //   i18n-read-xx.js     the readings        i18n-practice-xx.js   the practice scenarios
 // The texts of the buttons (i18n.js) are always there, and the server course has its own files (i18n-server.js).
 const LOAD = {
-  es: () => [import('./i18n-course-es.js?v=20270101023336'), import('./i18n-read-es.js?v=20270101023336'), import('./i18n-practice-es.js?v=20270101023336')],
-  de: () => [import('./i18n-course-de.js?v=20270101023336'), import('./i18n-read-de.js?v=20270101023336'), import('./i18n-practice-de.js?v=20270101023336')],
-  la: () => [import('./i18n-course-la.js?v=20270101023336'), import('./i18n-read-la.js?v=20270101023336'), import('./i18n-practice-la.js?v=20270101023336')],
-  th: () => [import('./i18n-course-th.js?v=20270101023336'), import('./i18n-read-th.js?v=20270101023336'), import('./i18n-practice-th.js?v=20270101023336')],
-  ja: () => [import('./i18n-course-ja.js?v=20270101023336'), import('./i18n-read-ja.js?v=20270101023336'), import('./i18n-practice-ja.js?v=20270101023336')],
-  zh: () => [import('./i18n-course-zh.js?v=20270101023336'), import('./i18n-read-zh.js?v=20270101023336'), import('./i18n-practice-zh.js?v=20270101023336')],
+  es: () => [import('./i18n-course-es.js?v=20270101024831'), import('./i18n-read-es.js?v=20270101024831'), import('./i18n-practice-es.js?v=20270101024831')],
+  de: () => [import('./i18n-course-de.js?v=20270101024831'), import('./i18n-read-de.js?v=20270101024831'), import('./i18n-practice-de.js?v=20270101024831')],
+  la: () => [import('./i18n-course-la.js?v=20270101024831'), import('./i18n-read-la.js?v=20270101024831'), import('./i18n-practice-la.js?v=20270101024831')],
+  th: () => [import('./i18n-course-th.js?v=20270101024831'), import('./i18n-read-th.js?v=20270101024831'), import('./i18n-practice-th.js?v=20270101024831')],
+  ja: () => [import('./i18n-course-ja.js?v=20270101024831'), import('./i18n-read-ja.js?v=20270101024831'), import('./i18n-practice-ja.js?v=20270101024831')],
+  zh: () => [import('./i18n-course-zh.js?v=20270101024831'), import('./i18n-read-zh.js?v=20270101024831'), import('./i18n-practice-zh.js?v=20270101024831')],
 };
 export const TEXT_LANGS = Object.keys(LOAD);
 const D = {}, waiting = {};

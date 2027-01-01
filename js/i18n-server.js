@@ -4,8 +4,8 @@
 // Entries: id: { t: title, b: body, k: task, g: goals, s: the steps of a conversation [say, [answer, reaction, note] x 3] }.
 const both = (...l) => Promise.all(l).then(m => ({ default: Object.assign({}, ...m.map(x => x.default)) }));
 const LOAD = {
-  es: () => both(import('./i18n-srv-es.js?v=20270101023336'), import('./i18n-people-es.js?v=20270101023336')), de: () => both(import('./i18n-srv-de.js?v=20270101023336'), import('./i18n-people-de.js?v=20270101023336')), la: () => both(import('./i18n-srv-la.js?v=20270101023336'), import('./i18n-people-la.js?v=20270101023336')),
-  th: () => both(import('./i18n-srv-th.js?v=20270101023336'), import('./i18n-people-th.js?v=20270101023336')), ja: () => both(import('./i18n-srv-ja.js?v=20270101023336'), import('./i18n-people-ja.js?v=20270101023336')), zh: () => both(import('./i18n-srv-zh.js?v=20270101023336'), import('./i18n-people-zh.js?v=20270101023336')),
+  es: () => both(import('./i18n-srv-es.js?v=20270101024831'), import('./i18n-people-es.js?v=20270101024831')), de: () => both(import('./i18n-srv-de.js?v=20270101024831'), import('./i18n-people-de.js?v=20270101024831')), la: () => both(import('./i18n-srv-la.js?v=20270101024831'), import('./i18n-people-la.js?v=20270101024831')),
+  th: () => both(import('./i18n-srv-th.js?v=20270101024831'), import('./i18n-people-th.js?v=20270101024831')), ja: () => both(import('./i18n-srv-ja.js?v=20270101024831'), import('./i18n-people-ja.js?v=20270101024831')), zh: () => both(import('./i18n-srv-zh.js?v=20270101024831'), import('./i18n-people-zh.js?v=20270101024831')),
 };
 const R = {}, waiting = {};
 export const SERVER_LANGS = Object.keys(LOAD);

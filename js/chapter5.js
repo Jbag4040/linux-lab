@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Chapter 5: Remote Access and Packages. Lessons teach SSH keys, remote commands, scp, the SSH config, apt and sshd hardening.
 // Text uses `backticks` for code. Translations are added in i18n files by id.
-import { pubKey } from './netsim.js?v=20270101023336';
+import { pubKey } from './netsim.js?v=20270101024831';
 
 const AUTH = [
   'Dec 12 08:00:02 sshd[612]: Server listening on 0.0.0.0 port 22',
