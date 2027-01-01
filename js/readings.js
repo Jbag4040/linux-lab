@@ -8,7 +8,7 @@
 //
 // Format: body is a list of paragraphs. "## " starts a heading and a run of "- " lines becomes a list,
 // exactly as in the practice scenarios (see richBody in app.js). **bold** and `code` work everywhere.
-// Translations live in i18n-readings.js, keyed by the same id.
+// Translations live in i18n-read-xx.js, keyed by the same id.
 // check() is here only so that every item in the course has the same shape; a reading is never solved
 // by typing, it is marked read when it is opened.
 const r = (id, title, ...body) => ({ id, reading: true, title, body: body.join('\n\n'), check: () => false });

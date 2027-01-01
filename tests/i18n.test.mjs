@@ -3,12 +3,17 @@
 // each language's keys against English rather than opening a browser.
 import { LANGS, ui } from '../js/i18n.js';
 import { chapters } from '../js/chapters.js';
-import { trr } from '../js/i18n-readings.js';
+import { tr, trb, trq, trr, trw, loadTexts, TEXT_LANGS } from '../js/i18n-texts.js';
 import { serverChapters } from '../js/servercourse.js';
 import { trs, loadServer, SERVER_LANGS } from '../js/i18n-server.js';
 
 let bad = 0;
 const en = ui('en');
+// The long texts come one language at a time. Every lesson needs its title, its task and its explanation in each of them.
+for (const l of TEXT_LANGS) {
+  if (!await loadTexts(l)) { bad++; console.log('FAIL', l, 'cannot be loaded'); continue; }
+  for (const c of chapters) for (const i of c.items) if (!i.reading) { if (!tr(i.id, 'title', l)) { bad++; console.log('FAIL', l, i.id, 'has no title'); } if (!i.mc && !trb(i.id, l)) { bad++; console.log('FAIL', l, i.id, 'has no explanation'); } for (const q of i.questions ?? []) if (!trq(q.id, l)?.s || trw(q.id, l)?.length !== 4) { bad++; console.log('FAIL', l, q.id, 'is not translated'); } }
+}
 
 for (const [code] of LANGS) {
   if (code === 'en') continue;

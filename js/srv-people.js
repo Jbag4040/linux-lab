@@ -2,7 +2,7 @@
 // Chapter 11 of the Server Administration course: difficult customers. A conversation is a list of steps with three
 // answers each: [text, value, reaction, note]. 2 is good, 1 is acceptable, 0 does harm. The translations are in
 // i18n-people-*.js, in the same order and without the values.
-import { reading, scenario } from './srv-lib.js?v=20261231102741';
+import { reading, scenario } from './srv-lib.js?v=20270101023336';
 
 const talk = (who, ...steps) => ({ who, steps: steps.map(([say, ...o]) => ({ say, opts: o.map(([t, v, re, note]) => ({ t, v, re, note })) })) });
 /** A finished conversation without a harmful answer. */

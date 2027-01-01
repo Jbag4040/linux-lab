@@ -1,13 +1,13 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The pages beside the courses: the work record (your own, a sample, or one shared by a link), the page for employers
 // and the field guide. They are opened by the part of the address after the #, and their texts are fetched on demand.
-import { MAN } from './man.js?v=20261231102741';
-import { MANT } from './i18n-man.js?v=20261231102741';
-import { chapters } from './chapters.js?v=20261231102741';
-import { serverChapters } from './servercourse.js?v=20261231102741';
-import { practiceChapters } from './practice.js?v=20261231102741';
+import { MAN } from './man.js?v=20270101023336';
+import { trm, loadTexts } from './i18n-texts.js?v=20270101023336';
+import { chapters } from './chapters.js?v=20270101023336';
+import { serverChapters } from './servercourse.js?v=20270101023336';
+import { practiceChapters } from './practice.js?v=20270101023336';
 
-const LOAD = { en: () => import('./i18n-pages-en.js?v=20261231102741'), es: () => import('./i18n-pages-es.js?v=20261231102741'), de: () => import('./i18n-pages-de.js?v=20261231102741'), la: () => import('./i18n-pages-la.js?v=20261231102741'), th: () => import('./i18n-pages-th.js?v=20261231102741'), ja: () => import('./i18n-pages-ja.js?v=20261231102741'), zh: () => import('./i18n-pages-zh.js?v=20261231102741') };
+const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101023336'), es: () => import('./i18n-pages-es.js?v=20270101023336'), de: () => import('./i18n-pages-de.js?v=20270101023336'), la: () => import('./i18n-pages-la.js?v=20270101023336'), th: () => import('./i18n-pages-th.js?v=20270101023336'), ja: () => import('./i18n-pages-ja.js?v=20270101023336'), zh: () => import('./i18n-pages-zh.js?v=20270101023336') };
 const T = {}; let last = null;
 /** The texts of a language. English is the way out when a file could not be fetched. */
 export const loadPages = async l => { if (!T[l]) try { T[l] = (await LOAD[l]()).default; } catch { if (l !== 'en') return loadPages('en'); throw new Error('no texts'); } last = T[l]; return T[l]; };
@@ -51,7 +51,7 @@ const PERM = [['7', 'rwx'], ['6', 'rw-'], ['5', 'r-x'], ['4', 'r--'], ['0', '---
 export function guideHtml(P, l, tab) {
   const g = P.g, rows = (r, h) => r.map(x => `<tr>${x.map((c, i) => i ? `<td${h && i > 1 ? ` data-h="${esc(h[i])}"` : ''}>${c}</td>` : `<th scope="row">${c}</th>`).join('')}</tr>`).join(''), table = (head, r) => `<div class="tw" tabindex="0" role="region" aria-label="${esc(head?.[0] ?? '')}"><table${head ? ' class="st"' : ''}>${head ? `<thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows(r, head)}</tbody></table></div>`, find = `<label class="gfind"><span class="gsr">${esc(g.search)}</span><input id="gfind" type="search" placeholder="${esc(g.search)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`, none = `<p id="gnone" hidden>${esc(g.none)}</p>`;
   const body = [
-    () => `<p>${line(g.lead)}</p>${find}${table(g.cols, Object.entries(MAN).map(([c, m]) => [`<code>${esc(c)}</code>`, esc(MANT[l]?.[c]?.what ?? m.what), m.examples?.[0] ? `<code>${esc(m.examples.at(-1))}</code>` : '']))}${none}`,
+    () => `<p>${line(g.lead)}</p>${find}${table(g.cols, Object.entries(MAN).map(([c, m]) => [`<code>${esc(c)}</code>`, esc(trm(c, l)?.what ?? m.what), m.examples?.[0] ? `<code>${esc(m.examples.at(-1))}</code>` : '']))}${none}`,
     () => `<h3>${esc(g.h[0])}</h3>${table(null, PERM.map(([n, r], i) => [n, `<code>${r}</code>`, esc(g.perm[i])]))}<p>${line(g.permNote)}</p><h3>${esc(g.h[1])}</h3>${table(null, SIG.map((s, i) => [s, line(g.sig[i])]))}<h3>${esc(g.h[2])}</h3>${table(null, EXIT.map((s, i) => [s, line(g.exit[i])]))}<h3>${esc(g.h[3])}</h3>${table(null, PORT.map(([n, s], i) => [n, s, esc(g.ports[i])]))}<h3>${esc(g.h[4])}</h3><p>${line(g.cron)}</p>`,
     () => `<p>${esc(g.pLead)}</p>${find}${table(g.pCols, g.p.map(([a, b, c]) => [esc(a), `<b>${esc(b)}</b>`, esc(c)]))}${none}`,
   ][tab]();
@@ -64,7 +64,7 @@ export function createPages(root, env) {
   const copy = async (P, t, ok) => { try { await navigator.clipboard.writeText(t); say(ok); } catch { say(P.noCopy); } };
   async function show() {
     const [kind, arg] = location.hash.slice(1).split('/'); if (!['record', 'sample', 'shared', 'employers', 'guide'].includes(kind)) { if (!root.hidden) { root.hidden = true; root.innerHTML = ''; document.title = 'Linux Lab'; env.onClose(); } return; }
-    const l = env.lang(), P = await loadPages(l); if (location.hash.slice(1).split('/')[0] !== kind) return; const back = `<p class="wbtn"><a class="wquiet" href="#">${esc(P.back)}</a></p><p id="wmsg" role="status"></p>`, more = kind === 'employers' ? '' : `<a class="wquiet" href="#employers">${esc(P.emp)}</a>`; let html = '';
+    const l = env.lang(), P = await loadPages(l); await loadTexts(l); if (location.hash.slice(1).split('/')[0] !== kind) return; const back = `<p class="wbtn"><a class="wquiet" href="#">${esc(P.back)}</a></p><p id="wmsg" role="status"></p>`, more = kind === 'employers' ? '' : `<a class="wquiet" href="#employers">${esc(P.emp)}</a>`; let html = '';
     if (kind === 'guide') html = guideHtml(P, l, Math.max(0, Math.min(2, (+arg || 1) - 1)));
     else if (kind === 'employers') html = employersHtml(P, l, env.title);
     else if (kind === 'sample') html = recordHtml(P, l, 'sample', sample(), env.title);

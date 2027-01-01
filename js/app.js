@@ -1,31 +1,27 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20261231102741';
-import { practiceChapters } from './practice.js?v=20261231102741';
-import { serverChapters } from './servercourse.js?v=20261231102741';
-import { trp } from './i18n-practice.js?v=20261231102741';
-import { createShell } from './shell.js?v=20261231102741';
-import { createTerminal } from './terminal.js?v=20261231102741';
-import { LANGS, ui, tr } from './i18n.js?v=20261231102741';
-import { trb, trh, trx } from './i18n-body.js?v=20261231102741';
-import { trr } from './i18n-readings.js?v=20261231102741';
-import { trs, loadServer } from './i18n-server.js?v=20261231102741';
-import { m, setLang } from './messages.js?v=20261231102741';
-import { STEPS } from './hintsteps.js?v=20261231102741';
-import { MCQ } from './i18n-mc.js?v=20261231102741';
-import { WHY } from './mcwhy.js?v=20261231102741';
-import { WHYT } from './i18n-mcwhy.js?v=20261231102741';
-import { VERSION } from './version.js?v=20261231102741';
-import { playFinale } from './finale.js?v=20261231102741';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20261231102741';
-import { playDoomsday } from './doomsday.js?v=20261231102741';
-import { startDemo } from './demo.js?v=20261231102741';
-import { initMobile } from './mobile.js?v=20261231102741';
-import { createAuth } from './auth.js?v=20261231102741';
-import { ta, taErr } from './i18n-auth.js?v=20261231102741';
-import { createScenery } from './scenery.js?v=20261231102741';
-import { createRealLab } from './reallab.js?v=20261231102741';
-import { createPages, courseHtml, loadPages, pageText, esc, CASES } from './pages.js?v=20261231102741';
+import { chapters } from './chapters.js?v=20270101023336';
+import { practiceChapters } from './practice.js?v=20270101023336';
+import { serverChapters } from './servercourse.js?v=20270101023336';
+import { createShell } from './shell.js?v=20270101023336';
+import { createTerminal } from './terminal.js?v=20270101023336';
+import { LANGS, ui } from './i18n.js?v=20270101023336';
+import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101023336';
+import { trs, loadServer } from './i18n-server.js?v=20270101023336';
+import { m, setLang } from './messages.js?v=20270101023336';
+import { STEPS } from './hintsteps.js?v=20270101023336';
+import { WHY } from './mcwhy.js?v=20270101023336';
+import { VERSION } from './version.js?v=20270101023336';
+import { playFinale } from './finale.js?v=20270101023336';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101023336';
+import { playDoomsday } from './doomsday.js?v=20270101023336';
+import { startDemo } from './demo.js?v=20270101023336';
+import { initMobile } from './mobile.js?v=20270101023336';
+import { createAuth } from './auth.js?v=20270101023336';
+import { ta, taErr } from './i18n-auth.js?v=20270101023336';
+import { createScenery } from './scenery.js?v=20270101023336';
+import { createRealLab } from './reallab.js?v=20270101023336';
+import { createPages, courseHtml, loadPages, pageText, esc, CASES } from './pages.js?v=20270101023336';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -235,7 +231,10 @@ function labels() {
 }
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Fetches the chosen language of the Server Administration course and shows it as soon as it is there.
+// Fetches the chosen language of the tutorial and of the practice scenarios, and shows it as soon as it is there.
+let noCourse = '';
+const courseText = () => { const l = lang; if (hasTexts(l)) return; loadTexts(l).then(ok => { noCourse = ok ? '' : l; if (l === lang && mode !== 'server') render(); }); };
+// The same for the Server Administration course, which has files of its own.
 let noText = '';
 const serverText = () => { const l = lang; loadServer(l).then(ok => { noText = ok ? '' : l; if (l === lang && mode === 'server') render(); }); };
 const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -250,14 +249,14 @@ function newAttempt(it) {
 
 // Text of one question in the chosen language. Neutral questions (commands as options) only translate the stem.
 function qText(q) {
-  const t = MCQ[lang]?.[q.id];
+  const t = trq(q.id, lang);
   return { s: t?.s ?? q.s, o: t?.o ?? q.o };
 }
 
 // Where a question comes from, and why the chosen answer is wrong and the right one is right.
 function whyHtml(q, tx, picked, u) {
   const w = WHY[q.id]; if (!w) return '';
-  const e = WHYT[lang]?.[q.id] ?? w.e;
+  const e = trw(q.id, lang) ?? w.e;
   let ci = -1, ii = -1; chapters.forEach((c, a) => c.items.forEach((x, b) => { if (x.id === w.r) { ci = a; ii = b; } }));
   const ref = ci < 0 ? '' : `<p class="wref">📖 ${u.wLearn} <b>${md(itemTitle(chapters[ci].items[ii]))}</b> (${chapters[ci].title[lang] ?? chapters[ci].title.en}) <button type="button" class="wopen" data-ch="${ci}" data-it="${ii}" ${unlockedIn(chapters[ci], ii) ? '' : `disabled title="${m('lockedItem')}"`}>${u.wOpen}</button></p>`;
   const bad = picked === undefined ? `<p class="wbad">${u.wNone}</p>` : `<p class="wbad"><b>✗ ${u.wYour}:</b> ${md(tx.o[picked])}<br><b>${u.wBad}:</b> ${md(e[picked])}</p>`;
@@ -351,7 +350,7 @@ function render() {
     const passMsg = it.talk && !it.tasks ? esc(pageText(lang)?.talkDone ?? '') : it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
     const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
       : it.reading || (it.talk && !it.tasks) ? `<p class="pmeta rdmeta"><span>${it.reading ? u.readingTag : esc(pageText(lang)?.talkTag ?? '')}</span></p>` : '';
-    const enOnly = mode === 'server' && lang !== 'en' && !st && noText === lang ? `<p class="enonly">${u.enOnly}</p>` : ''; // the file with the translation did not arrive
+    const enOnly = lang !== 'en' && (mode === 'server' ? !st && noText === lang : noCourse === lang) ? `<p class="enonly">${u.enOnly}</p>` : ''; // the file with the translation did not arrive
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
     const all = practice ? allItems() : items, pos = all.indexOf(it);
     const nx = all[pos + 1], nxLocked = practice && !!nx && !!lockedBy(course.find(k => k.items.includes(nx)));
@@ -673,7 +672,7 @@ document.querySelector('.langchips').replaceChildren(...LANGS.map(([c, n]) => {
 $('lang').onchange = e => {
   lang = e.target.value; setLang(lang); document.documentElement.lang = lang;
   try { localStorage.setItem('linuxlab-lang', lang); } catch { /* ignore */ }
-  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render(); serverText(); pageLabels(); if (pages.open()) pages.show();
+  $('err').textContent = ''; term.retranslate(k => ui(lang)[k]); clock.draw(); render(); serverText(); courseText(); pageLabels(); if (pages.open()) pages.show();
 };
 
 // ---- the pages beside the courses: work record, employers, field guide
@@ -693,7 +692,7 @@ $('user').value = auth.user || (user === GUEST ? '' : user);
 setTab('in');
 showPane('auth');
 render();
-serverText(); pageLabels(); serverPages();
+serverText(); courseText(); pageLabels(); serverPages();
 // Ask the API whether it is there, so the card can say whether progress will follow this person to
 // another device. Nothing waits on the answer: the lab is usable either way.
 auth.probe().then(syncNote);

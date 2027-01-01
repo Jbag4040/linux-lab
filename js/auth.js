@@ -13,8 +13,8 @@
 // 256-bit key, and only that key is sent or stored. See worker/src/crypto.js for why the slow step
 // belongs on this side.
 
-import { API_BASE, API_TIMEOUT_MS } from './config.js?v=20261231102741';
-import { WORDS } from './words.js?v=20261231102741';
+import { API_BASE, API_TIMEOUT_MS } from './config.js?v=20270101023336';
+import { WORDS } from './words.js?v=20270101023336';
 
 const ITERATIONS = 600000;        // OWASP's 2023 floor for PBKDF2-HMAC-SHA256
 const SESSION_KEY = 'linuxlab-session';
