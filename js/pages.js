@@ -1,14 +1,14 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // The pages beside the courses: the work record (your own, a sample, or one shared by a link), the page for employers
 // and the field guide. They are opened by the part of the address after the #, and their texts are fetched on demand.
-import { MAN } from './man.js?v=20270101053915';
-import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101053915';
-import { trs, loadServer } from './i18n-server.js?v=20270101053915';
-import { chapters } from './chapters.js?v=20270101053915';
-import { serverChapters } from './servercourse.js?v=20270101053915';
-import { practiceChapters } from './practice.js?v=20270101053915';
+import { MAN } from './man.js?v=20270101194153';
+import { tr, trb, trh, trx, trr, trp, trq, trm, loadTexts } from './i18n-texts.js?v=20270101194153';
+import { trs, loadServer } from './i18n-server.js?v=20270101194153';
+import { chapters } from './chapters.js?v=20270101194153';
+import { serverChapters } from './servercourse.js?v=20270101194153';
+import { practiceChapters } from './practice.js?v=20270101194153';
 
-const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101053915'), es: () => import('./i18n-pages-es.js?v=20270101053915'), de: () => import('./i18n-pages-de.js?v=20270101053915'), la: () => import('./i18n-pages-la.js?v=20270101053915'), th: () => import('./i18n-pages-th.js?v=20270101053915'), ja: () => import('./i18n-pages-ja.js?v=20270101053915'), zh: () => import('./i18n-pages-zh.js?v=20270101053915') };
+const LOAD = { en: () => import('./i18n-pages-en.js?v=20270101194153'), es: () => import('./i18n-pages-es.js?v=20270101194153'), de: () => import('./i18n-pages-de.js?v=20270101194153'), la: () => import('./i18n-pages-la.js?v=20270101194153'), th: () => import('./i18n-pages-th.js?v=20270101194153'), ja: () => import('./i18n-pages-ja.js?v=20270101194153'), zh: () => import('./i18n-pages-zh.js?v=20270101194153') };
 const T = {}; let last = null;
 /** The texts of a language. English is the way out when a file could not be fetched. */
 export const loadPages = async l => { if (!T[l]) try { T[l] = (await LOAD[l]()).default; } catch { if (l !== 'en') return loadPages('en'); throw new Error('no texts'); } last = T[l]; return T[l]; };

@@ -5,12 +5,12 @@
 //   i18n-read-xx.js     the readings        i18n-practice-xx.js   the practice scenarios        i18n-tickets-xx.js   the pass or fail tickets
 // The texts of the buttons (i18n.js) are always there, and the server course has its own files (i18n-server.js).
 const LOAD = {
-  es: () => [import('./i18n-course-es.js?v=20270101053915'), import('./i18n-read-es.js?v=20270101053915'), import('./i18n-practice-es.js?v=20270101053915'), import('./i18n-tickets-es.js?v=20270101053915')],
-  de: () => [import('./i18n-course-de.js?v=20270101053915'), import('./i18n-read-de.js?v=20270101053915'), import('./i18n-practice-de.js?v=20270101053915'), import('./i18n-tickets-de.js?v=20270101053915')],
-  la: () => [import('./i18n-course-la.js?v=20270101053915'), import('./i18n-read-la.js?v=20270101053915'), import('./i18n-practice-la.js?v=20270101053915'), import('./i18n-tickets-la.js?v=20270101053915')],
-  th: () => [import('./i18n-course-th.js?v=20270101053915'), import('./i18n-read-th.js?v=20270101053915'), import('./i18n-practice-th.js?v=20270101053915'), import('./i18n-tickets-th.js?v=20270101053915')],
-  ja: () => [import('./i18n-course-ja.js?v=20270101053915'), import('./i18n-read-ja.js?v=20270101053915'), import('./i18n-practice-ja.js?v=20270101053915'), import('./i18n-tickets-ja.js?v=20270101053915')],
-  zh: () => [import('./i18n-course-zh.js?v=20270101053915'), import('./i18n-read-zh.js?v=20270101053915'), import('./i18n-practice-zh.js?v=20270101053915'), import('./i18n-tickets-zh.js?v=20270101053915')],
+  es: () => [import('./i18n-course-es.js?v=20270101194153'), import('./i18n-read-es.js?v=20270101194153'), import('./i18n-practice-es.js?v=20270101194153'), import('./i18n-tickets-es.js?v=20270101194153')],
+  de: () => [import('./i18n-course-de.js?v=20270101194153'), import('./i18n-read-de.js?v=20270101194153'), import('./i18n-practice-de.js?v=20270101194153'), import('./i18n-tickets-de.js?v=20270101194153')],
+  la: () => [import('./i18n-course-la.js?v=20270101194153'), import('./i18n-read-la.js?v=20270101194153'), import('./i18n-practice-la.js?v=20270101194153'), import('./i18n-tickets-la.js?v=20270101194153')],
+  th: () => [import('./i18n-course-th.js?v=20270101194153'), import('./i18n-read-th.js?v=20270101194153'), import('./i18n-practice-th.js?v=20270101194153'), import('./i18n-tickets-th.js?v=20270101194153')],
+  ja: () => [import('./i18n-course-ja.js?v=20270101194153'), import('./i18n-read-ja.js?v=20270101194153'), import('./i18n-practice-ja.js?v=20270101194153'), import('./i18n-tickets-ja.js?v=20270101194153')],
+  zh: () => [import('./i18n-course-zh.js?v=20270101194153'), import('./i18n-read-zh.js?v=20270101194153'), import('./i18n-practice-zh.js?v=20270101194153'), import('./i18n-tickets-zh.js?v=20270101194153')],
 };
 export const TEXT_LANGS = Object.keys(LOAD);
 const D = {}, waiting = {};
