@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Server Administration course: lessons and scenarios about deploying and running one server.
-import { appJs } from './opsim.js?v=20261231102741';
-import { lesson, scenario, src, isExec as x, body as web, labels, KEYGEN, UNIT, SITE, TLS } from './srv-lib.js?v=20261231102741';
+import { appJs } from './opsim.js?v=20270101024831';
+import { lesson, scenario, src, isExec as x, body as web, labels, KEYGEN, UNIT, SITE, TLS } from './srv-lib.js?v=20270101024831';
 const report = (v, p) => labels(v, p, ['Symptom', 'Cause', 'Fix']);
 const KEY = [KEYGEN, 'ssh-copy-id deploy@db01'];
 

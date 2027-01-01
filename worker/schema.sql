@@ -72,3 +72,15 @@ CREATE TABLE IF NOT EXISTS lab_access (
   role    TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
   updated INTEGER NOT NULL
 );
+
+-- What learners report with "Something is wrong here" (src/reports.js). Never linked to an account.
+CREATE TABLE IF NOT EXISTS reports (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  at      INTEGER NOT NULL,
+  lab     TEXT NOT NULL,
+  item    TEXT NOT NULL,
+  lang    TEXT NOT NULL,
+  kind    TEXT NOT NULL,
+  version TEXT NOT NULL,
+  text    TEXT NOT NULL
+);

@@ -1,6 +1,6 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Server Administration course: AWS, jq, S3, Docker and Terraform lessons, all simulated in cloudsim.js.
-import { lesson as base, scenario, src, isExec as x } from './srv-lib.js?v=20261231102741';
+import { lesson as base, scenario, src, isExec as x } from './srv-lib.js?v=20270101024831';
 export const IN = ['aws login', 'aws configure set region us-east-1'];
 const HOME = '192.0.2.44/32';
 const KEYSG = ['mkdir -p ~/.ssh', 'aws ec2 create-key-pair --key-name lab-key --query KeyMaterial --output text > ~/.ssh/lab-key.pem', 'chmod 400 ~/.ssh/lab-key.pem', 'curl https://checkip.amazonaws.com', 'aws ec2 create-security-group --group-name lab-ssh --description "SSH from home"', `aws ec2 authorize-security-group-ingress --group-name lab-ssh --protocol tcp --port 22 --cidr ${HOME}`];

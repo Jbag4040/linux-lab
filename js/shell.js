@@ -2,14 +2,14 @@
 // Simulated shell: an in-memory filesystem, a tokenizer with pipes, redirects and wildcards, and a command table.
 // To add a command, add a function to `commands`. It receives (args, input) and returns output text;
 // `input` is the previous command's output when used in a pipeline, otherwise null.
-import { createNet, pubKey } from './netsim.js?v=20261231102741';
-import { m, getLang } from './messages.js?v=20261231102741';
-import { createInterp } from './script.js?v=20261231102741';
-import { MAN } from './man.js?v=20261231102741';
-import { MANT } from './i18n-man.js?v=20261231102741';
-import { createOps, opsState, seedOps } from './opsim.js?v=20261231102741';
-import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20261231102741';
-import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20261231102741';
+import { createNet, pubKey } from './netsim.js?v=20270101024831';
+import { m, getLang } from './messages.js?v=20270101024831';
+import { createInterp } from './script.js?v=20270101024831';
+import { MAN } from './man.js?v=20270101024831';
+import { trm } from './i18n-texts.js?v=20270101024831';
+import { createOps, opsState, seedOps } from './opsim.js?v=20270101024831';
+import { createCloud, cloudState, seedCloud } from './cloudsim.js?v=20270101024831';
+import { createAdmin, adminState, adminRemotes, seedAdmin } from './adminsim.js?v=20270101024831';
 const dir = c => ({ t: 'd', c, m: '755' });
 const file = (d = '', mode = '644') => ({ t: 'f', d, m: mode });
 export const CLEAR = '\f'; // returned by `clear`; the terminal wipes its screen when it sees this
@@ -188,8 +188,8 @@ export function createShell() {
       const page = MAN[cmd];
       if (!page) return m('noManPage', cmd);
       const l = getLang();
-      const desc = MANT[l]?.[cmd]?.desc ?? page.desc;
-      const what = MANT[l]?.[cmd]?.what ?? page.what;
+      const desc = trm(cmd, l)?.desc ?? page.desc;
+      const what = trm(cmd, l)?.what ?? page.what;
       const lines = [
         `${m('manName')}`, `    ${cmd} - ${what}`, '',
         `${m('manSynopsis')}`, `    ${page.synopsis}`, '',

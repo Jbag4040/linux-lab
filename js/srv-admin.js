@@ -2,8 +2,8 @@
 // Server Administration course, new material for chapters 1 to 6 of the skills guide: core administration, remote
 // management, networking, security, monitoring and automation. Lessons that already lived in srv-deploy.js and
 // srv-cloud.js are placed into the same chapters by servercourse.js.
-import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20261231102741';
-import { makeNode } from './adminsim.js?v=20261231102741';
+import { lesson, scenario, src, isExec, body, labels, KEYGEN, UNIT, SITE, trust } from './srv-lib.js?v=20270101024831';
+import { makeNode } from './adminsim.js?v=20270101024831';
 const R = (v, h) => v.sys.remote[h];
 const JUMP = 'Host app01\n  HostName 10.20.0.31\n  User deploy\n  ProxyJump deploy@web01\n';
 

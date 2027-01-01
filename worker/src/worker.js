@@ -5,6 +5,7 @@
 // What this stores, and nothing else: a username, a salted hash of a key derived from the password,
 // a salted hash of the recovery phrase, the list of lesson ids finished, two timestamps, a country
 // code, and for people who asked for a real Linux machine, whether that was approved.
+// Separately, and without any link to an account: what somebody writes into "Something is wrong here" (reports.js).
 // There is no email address, no name, no IP log, no analytics and no third-party request of any
 // kind, so there is nothing here that could be sold to anybody even if somebody wanted to.
 //
@@ -14,6 +15,7 @@
 import { sha256hex, randomHex, makeVerifier, checkVerifier, makePhrase, tidyPhrase, sameSecret } from './crypto.js';
 import { d1Store } from './store.js';
 import { labRoutes, labAdmin, adminOk } from './labs.js';
+import { sendReport, reportAdmin } from './reports.js';
 
 const DAY = 86400000;
 const SESSION_DAYS = 90;          // how long a sign-in lasts before the password is needed again
@@ -244,6 +246,14 @@ export async function handle(request, store, now = Date.now(), origins = ['*'], 
     const code = await adminOk({ request, adminKey, store, now, tooMany, countFail, max: MAX_RECOVER_FAILS });
     if (code !== 200) return no(code === 429 ? 'tooMany' : 'notFound', code);
     return labAdmin({ method: request.method, body: request.method === 'PUT' ? await readBody(request) : null, store, now, send, no });
+  }
+
+  // ---- mistakes that learners report: anybody may send one, only the owner reads them
+  if (path === '/api/report' && request.method === 'POST') return sendReport({ body: await readBody(request), store, now, send, no, tooMany, countFail });
+  if (path === '/api/admin/reports' && (request.method === 'GET' || request.method === 'DELETE')) {
+    const code = await adminOk({ request, adminKey, store, now, tooMany, countFail, max: MAX_RECOVER_FAILS });
+    if (code !== 200) return no(code === 429 ? 'tooMany' : 'notFound', code);
+    return reportAdmin({ method: request.method, url, store, send, no });
   }
 
   // ---- register -------------------------------------------------------------------------------

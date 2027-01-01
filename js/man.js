@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // English reference text for the `man` command. One entry per command: `what` is the one-line summary shown next to
 // the name, `synopsis` is the usage line (never translated, like real man pages), `desc` is the longer explanation
-// (translated per language in i18n-man.js), and `examples` are ready-to-run lines shown as-is in every language.
+// (translated per language in i18n-course-xx.js), and `examples` are ready-to-run lines shown as-is in every language.
 export const MAN = {
   pwd: { what: 'print the working directory', synopsis: 'pwd', desc: 'Prints the full path of the directory you are currently in.', examples: ['pwd'] },
   ls: { what: 'list directory contents', synopsis: 'ls [-l] [-a] [PATH...]', desc: 'Lists the files and folders in a directory, or the current directory if none is given. -l shows one entry per line with owner, group, size and permissions. -a also shows hidden files (names starting with a dot).', examples: ['ls', 'ls -l /etc', 'ls -la ~'] },

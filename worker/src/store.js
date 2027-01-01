@@ -5,6 +5,9 @@
 // Keeping the SQL in one file means the request handler can be tested without a database, and it
 // means that swapping D1 for something else later is one file of work rather than a rewrite.
 
+const REPORTS = `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, lab TEXT NOT NULL,
+  item TEXT NOT NULL, lang TEXT NOT NULL, kind TEXT NOT NULL, version TEXT NOT NULL, text TEXT NOT NULL)`;
+
 export function d1Store(db) {
   const one = async (sql, ...args) => await db.prepare(sql).bind(...args).first();
   const run = async (sql, ...args) => { await db.prepare(sql).bind(...args).run(); };
@@ -56,13 +59,22 @@ export function d1Store(db) {
     addHealthLog: h => run('INSERT INTO health_log (at, ok, detail) VALUES (?, ?, ?)', h.at, h.ok ? 1 : 0, h.detail || null),
     recentHealthLog: limit => all('SELECT at, ok, detail FROM health_log ORDER BY at DESC LIMIT ?', limit),
     pruneHealthLog: before => run('DELETE FROM health_log WHERE at < ?', before),
+
+    // The deployment does not run migrations, so the first report creates its table. Nothing else depends on it.
+    addReport: async r => {
+      const add = () => run('INSERT INTO reports (at, lab, item, lang, kind, version, text) VALUES (?, ?, ?, ?, ?, ?, ?)', r.at, r.lab, r.item, r.lang, r.kind, r.version, r.text);
+      try { await add(); } catch (err) { if (!/no such table/i.test(String(err?.message ?? err))) throw err; await run(REPORTS); await add(); }
+    },
+    listReports: async limit => { try { return await all('SELECT id, at, lab, item, lang, kind, version, text FROM reports ORDER BY id DESC LIMIT ?', limit); } catch (err) { if (/no such table/i.test(String(err?.message ?? err))) return []; throw err; } },
+    deleteReport: id => run('DELETE FROM reports WHERE id = ?', id),
+    pruneReports: keep => run('DELETE FROM reports WHERE id <= (SELECT MAX(id) FROM reports) - ?', keep),
   };
 }
 
 // In-memory equivalent, used by tests/auth.test.mjs. Same method names, same shapes, no SQL.
 export function memStore() {
   const users = new Map(), progress = new Map(), sessions = new Map(), attempts = new Map(), access = new Map();
-  const health = [];
+  const health = [], reports = []; let reportId = 0;
   const copy = v => (v === undefined ? null : { ...v });
   return {
     _users: users, _progress: progress, _sessions: sessions, _attempts: attempts, _health: health,
@@ -98,5 +110,10 @@ export function memStore() {
     addHealthLog: async h => { health.push({ ...h }); },
     recentHealthLog: async limit => health.slice(-limit).reverse(),
     pruneHealthLog: async before => { for (let i = health.length - 1; i >= 0; i--) if (health[i].at < before) health.splice(i, 1); },
+
+    addReport: async r => { reports.push({ id: ++reportId, ...r }); },
+    listReports: async limit => reports.slice(-limit).reverse().map(copy),
+    deleteReport: async id => { const i = reports.findIndex(r => r.id === id); if (i >= 0) reports.splice(i, 1); },
+    pruneReports: async keep => { for (let i = reports.length - 1; i >= 0; i--) if (reports[i].id <= reportId - keep) reports.splice(i, 1); },
   };
 }

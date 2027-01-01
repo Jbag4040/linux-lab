@@ -13,7 +13,8 @@
 import { createShell } from '../js/shell.js';
 import { PRACTICE, IMPOSSIBLE, practiceChapters } from '../js/practice.js';
 import { LANGS } from '../js/i18n.js';
-import { trp } from '../js/i18n-practice.js';
+import { trp, loadTexts } from '../js/i18n-texts.js';
+for (const [l] of LANGS) if (!await loadTexts(l)) throw new Error('no texts: ' + l);
 
 let bad = 0, checked = 0;
 const fail = (id, why, extra) => { bad++; console.log('FAIL', id, why, extra ?? ''); };
