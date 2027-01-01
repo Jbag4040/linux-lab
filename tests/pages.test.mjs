@@ -8,7 +8,7 @@ globalThis.addEventListener ??= () => {};
 const { CASES, pack, unpack, sample, recordHtml, employersHtml, guideHtml, loadPages } = await import('../js/pages.js');
 const flat = (o, p = '') => typeof o === 'string' ? [[p, o]] : Object.entries(o).flatMap(([k, v]) => flat(v, p + '.' + k));
 const en = await loadPages('en'), E = flat(en), own = { th: /[\u0E00-\u0E7F]/, ja: /[\u3040-\u30FF\u4E00-\u9FFF]/, zh: /[\u4E00-\u9FFF]/ }, ticks = s => [...s.matchAll(/`([^`]+)`|\{(\w+)\}/g)].map(m => m[0]).sort().join();
-is(CASES.length === 64, `64 scenarios expected, ${CASES.length} found`);
+is(CASES.length === 114, `114 scenarios expected, ${CASES.length} found`);
 for (const c of CASES) is(en.res[c.id] || c.res, `${c.id} has no line for the record`);
 for (const [l] of LANGS) {
   const P = await loadPages(l), F = new Map(flat(P)); if (l !== 'en') is(P !== en, l + ' has no file of its own');

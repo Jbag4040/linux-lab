@@ -1,6 +1,6 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Server Administration course: one short reading at the start of every chapter, plus the ones around the home lab.
-import { reading as r } from './srv-lib.js?v=20270101035358';
+import { reading as r } from './srv-lib.js?v=20270101053915';
 export const intro = {
   welcome: r('sr-welcome', 'What a server administrator does',
     'Somewhere a machine without a screen does its work. It sells tickets, stores medical records or answers phones, and nobody thinks about it until it stops. The person who makes sure that nobody has to think about it is the administrator, and today this person usually sits in another city. The whole job goes through a terminal: installing, configuring, securing, watching, repairing.',

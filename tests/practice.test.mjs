@@ -44,7 +44,8 @@ for (const s of PRACTICE) {
     if (h.some(x => /</.test(x)) || /</.test(s.tasks[i].text)) fail(s.id, `stage ${i + 1}: do not use "<" in text (it is shown as HTML)`);
   });
 }
-if (!PARTIAL && (practiceChapters.length !== 8 || practiceChapters.slice(0, 4).some(c => c.items.length !== 5) || practiceChapters.slice(4, 7).some(c => c.items.length !== 10 || c.items.some(i => !i.ticket)) || practiceChapters[7].items.length !== 1)) fail('levels', 'expected 4 levels of 5 scenarios, 3 levels of 10 tickets, and the bonus level with 1');
+if (!PARTIAL && practiceChapters.map(c => c.items.length).join() !== '5,5,5,5,20,10,20,10,10,10,1') fail('levels', 'expected 4 levels of 5 scenarios, 80 tickets in 6 levels, and the bonus level with 1', practiceChapters.map(c => c.items.length).join());
+if (!PARTIAL && practiceChapters.some((c, n) => c.items.some(i => !!i.ticket !== (n > 3 && n < 10)))) fail('levels', 'tickets and scenarios are mixed in one level');
 if (practiceChapters.flatMap(c => c.items).slice(0, PRACTICE.length).some((s, i) => s !== PRACTICE[i])) fail('levels', 'levels must list the scenarios in the same order');
 
 // ---- 2. Behaviour

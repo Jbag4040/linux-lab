@@ -36,7 +36,7 @@ for (const [mode, course, button, key] of MODES) for (const ch of course) {
       await p.waitForFunction(([c, n]) => [...document.querySelectorAll('#nav details')][c].querySelectorAll('button')[n].hasAttribute('aria-current'), [course.indexOf(ch), n]); await gaps();
       if (mine.has(it.id)) {
         need++;
-        if (it.talk) { await pane('lesson'); for (const s of it.talk.steps) { const o = s.opts.findIndex(o => o.v === 2), k = await p.locator('.bub.me').count(); await p.click(`.say[data-k="${o}"]`); await p.waitForFunction(k => document.querySelectorAll('.bub.me').length > k, k); } }
+        if (it.talk) { await pane('lesson'); for (const s of it.talk.steps) { const o = s.opts.findIndex(o => o.v === 2), k = await p.locator('.bub.me').count(); await p.click(`.say[data-k="${o}"]`); await p.waitForFunction(k => document.querySelectorAll('.bub.me').length > k, k); } if ((await p.locator('.bub p').allTextContents()).some(x => !x.trim() || x.trim() === 'undefined')) bad('an empty speech bubble'); }
         const solved = () => p.evaluate(([id, k]) => JSON.parse(localStorage.getItem(k) ?? '[]').includes(id), [it.id, mode === 'practice' ? 'linuxlab-practice:guest' : 'linuxlab-progress:guest']);
         const list = it.solution ?? it.stageHints?.flatMap(h => cmds(h.at(-1))) ?? [];
         if (list.length) { await pane('term'); for (const c of list) { if (phone && await solved()) break; /* a solved task takes a phone back to the lesson */ await p.fill('#in', c.replaceAll('{user}', 'guest')); await p.press('#in', 'Enter'); } }

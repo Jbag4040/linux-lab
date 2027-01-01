@@ -1,29 +1,29 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20270101035358';
-import { practiceChapters } from './practice.js?v=20270101035358';
-import { serverChapters } from './servercourse.js?v=20270101035358';
-import { createShell } from './shell.js?v=20270101035358';
-import { createTerminal } from './terminal.js?v=20270101035358';
-import { LANGS, ui } from './i18n.js?v=20270101035358';
-import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101035358';
-import { trs, loadServer } from './i18n-server.js?v=20270101035358';
-import { m, setLang } from './messages.js?v=20270101035358';
-import { STEPS } from './hintsteps.js?v=20270101035358';
-import { WHY } from './mcwhy.js?v=20270101035358';
-import { VERSION } from './version.js?v=20270101035358';
-import { playFinale } from './finale.js?v=20270101035358';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101035358';
-import { playDoomsday } from './doomsday.js?v=20270101035358';
-import { startDemo } from './demo.js?v=20270101035358';
-import { initMobile } from './mobile.js?v=20270101035358';
-import { createAuth } from './auth.js?v=20270101035358';
-import { ta, taErr } from './i18n-auth.js?v=20270101035358';
-import { createScenery } from './scenery.js?v=20270101035358';
-import { createRealLab } from './reallab.js?v=20270101035358';
-import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101035358';
-import * as R from './runs.js?v=20270101035358';
-import { report } from './report.js?v=20270101035358';
+import { chapters } from './chapters.js?v=20270101053915';
+import { practiceChapters } from './practice.js?v=20270101053915';
+import { serverChapters } from './servercourse.js?v=20270101053915';
+import { createShell } from './shell.js?v=20270101053915';
+import { createTerminal } from './terminal.js?v=20270101053915';
+import { LANGS, ui } from './i18n.js?v=20270101053915';
+import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101053915';
+import { trs, loadServer } from './i18n-server.js?v=20270101053915';
+import { m, setLang } from './messages.js?v=20270101053915';
+import { STEPS } from './hintsteps.js?v=20270101053915';
+import { WHY } from './mcwhy.js?v=20270101053915';
+import { VERSION } from './version.js?v=20270101053915';
+import { playFinale } from './finale.js?v=20270101053915';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101053915';
+import { playDoomsday } from './doomsday.js?v=20270101053915';
+import { startDemo } from './demo.js?v=20270101053915';
+import { initMobile } from './mobile.js?v=20270101053915';
+import { createAuth } from './auth.js?v=20270101053915';
+import { ta, taErr } from './i18n-auth.js?v=20270101053915';
+import { createScenery } from './scenery.js?v=20270101053915';
+import { createRealLab } from './reallab.js?v=20270101053915';
+import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101053915';
+import * as R from './runs.js?v=20270101053915';
+import { report } from './report.js?v=20270101053915';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -141,7 +141,7 @@ const ticketState = it => tk.id === it.id ? tk : (tk = { id: it.id });
 const mine = s => String(s).replaceAll('{user}', user || GUEST);
 function ticketHtml(it, P) {
   const t = trp(it.id, lang), s = ticketState(it), T = P.tk, pass = s.verdict?.every(Boolean), sol = `<pre class="tksol">${esc(mine(it.solution.join('\n')))}</pre>`, behind = `<h3>${esc(T.behind)}</h3><p>${md(t?.w ?? it.debrief)}</p>`;
-  return `${s.verdict ? `<div class="tkv ${pass ? 'pass' : 'fail'}" id="tkv" tabindex="-1" role="status"><b>${esc(pass ? T.pass : T.fail)}</b>${pass ? '' : `<p>${esc(s.verdict.some(Boolean) ? T.part : T.notYet)}</p>`}</div>` : ''}
+  return `${it.talk ? chatHtml(it) : ''}${s.verdict ? `<div class="tkv ${pass ? 'pass' : 'fail'}" id="tkv" tabindex="-1" role="status"><b>${esc(pass ? T.pass : T.fail)}</b>${pass ? '' : `<p>${esc(s.verdict.some(Boolean) ? T.part : T.notYet)}</p>`}</div>` : ''}
   <div class="task"><b>${esc(T.expect)}:</b><ul class="exam${s.verdict ? ' judged' : ''}">${it.tasks.map((x, i) => `<li class="${s.verdict ? s.verdict[i] ? 'ok' : 'no' : ''}">${md(t?.s?.[i] ?? x.text)}</li>`).join('')}</ul></div>
   ${pass || s.spoiled ? '' : `<p class="tkhand"><button type="button" class="wmain" id="tkhand">${esc(T.hand)}</button><span class="soft">${esc(T.handNote)}</span></p>`}
   ${pass ? `${behind}<details class="iq"><summary>${esc(T.way)}</summary>${sol}</details><details class="iq"><summary>${esc(T.ask)}</summary><p>${md(t?.d ?? it.direction)}</p><p><a href="#interview">${esc(P.iv.title)}</a></p></details>`
@@ -202,9 +202,9 @@ const newChat = it => { chat = it?.talk ? { id: it.id, steps: it.talk.steps, pic
 function chatHtml(it) {
   if (chat?.id !== it.id) newChat(it);
   const P = pageText(lang); if (!P) { loadPages(lang).then(() => { if (items[current] === it) render(); }); return ''; }
-  const tr2 = trs(it.id, lang), n = chat.picks.length, who = tr2?.w ?? it.talk.who, step = i => { const s = tr2?.s?.[i]; return { say: s?.[0] ?? it.talk.steps[i].say, opts: it.talk.steps[i].opts.map((o, k) => ({ v: o.v, t: s?.[k + 1]?.[0] ?? o.t, re: s?.[k + 1]?.[1] ?? o.re, note: s?.[k + 1]?.[2] ?? o.note })) }; };
+  const q = it.ticket ? trp(it.id, lang)?.q : null, tr2 = it.ticket ? q && { w: q[0], s: [[q[1], ...q.slice(2).map(([t, note]) => [t, '', note])]] } : trs(it.id, lang), n = chat.picks.length, who = tr2?.w ?? it.talk.who, step = i => { const s = tr2?.s?.[i]; return { say: s?.[0] ?? it.talk.steps[i].say, opts: it.talk.steps[i].opts.map((o, k) => ({ v: o.v, t: s?.[k + 1]?.[0] ?? o.t, re: s?.[k + 1]?.[1] ?? o.re, note: s?.[k + 1]?.[2] ?? o.note })) }; };
   const bub = (cls, name, t) => `<div class="bub ${cls}"><span class="bwho">${md(esc(name))}</span><p>${md(esc(t))}</p></div>`, stuck = n > 0 && !chat.steps[n - 1].opts[chat.picks[n - 1]].v, end = n === chat.steps.length;
-  let h = ''; for (let i = 0; i <= Math.min(n, chat.steps.length - 1); i++) { if (i === n && stuck) break; const s = step(i); h += bub('them', who, s.say); if (i < n) { const o = s.opts[chat.picks[i]]; h += bub('me', P.you, o.t) + `<p class="bnote v${o.v}">${md(esc(o.note))}</p>` + bub('them', who, o.re); } }
+  let h = ''; for (let i = 0; i <= Math.min(n, chat.steps.length - 1); i++) { if (i === n && stuck) break; const s = step(i); h += bub('them', who, s.say); if (i < n) { const o = s.opts[chat.picks[i]]; h += bub('me', P.you, o.t) + `<p class="bnote v${o.v}">${md(esc(o.note))}</p>` + (o.re ? bub('them', who, o.re) : ''); } }
   const ask = stuck ? `<p class="bask"><button type="button" id="rephrase">${esc(P.rephrase)}</button></p>` : end ? `<p class="bask bend">${esc(P.over)}</p>` : `<div class="bask"><p>${esc(P.ask)}</p>${chat.order[n].map(k => `<button type="button" class="say" data-k="${k}">${md(esc(step(n).opts[k].t))}</button>`).join('')}</div>`;
   return `<section class="chat" aria-label="${esc(P.talkTag)}"><div class="log" role="log">${h}</div>${ask}</section>`;
 }
