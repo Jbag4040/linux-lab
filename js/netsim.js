@@ -1,7 +1,7 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Simulated networking and services: routes, DNS, ports, firewall, and systemd-style service control.
 // Scenarios break things by changing `sys` or files; commands read that state to decide what to print.
-import { m } from './messages.js?v=20270101024831';
+import { m } from './messages.js?v=20270101035358';
 const NAMES = { 'example.com': '93.184.216.34', 'google.com': '142.250.80.46', web01: '10.0.0.21', db01: '10.0.0.22', web02: '10.0.0.23', app01: '10.20.0.31', rocky01: '10.0.0.41', 'shop.example.com': '192.168.1.50', 'checkip.amazonaws.com': '192.0.2.1' };
 export const HOME_IP = '192.0.2.44'; // the public address this lab has on the simulated internet
 const CODES = { 200: 'OK', 301: 'Moved Permanently', 403: 'Forbidden', 404: 'Not Found', 502: 'Bad Gateway' };
@@ -183,12 +183,12 @@ export function createNet({ read, write, files, isRoot }) {
       const rules = () => [...sys.fw.map(p => `${p.padEnd(26)}ALLOW IN    Anywhere`), ...sys.fwDeny.map(p => `${p.padEnd(26)}DENY IN     Anywhere`), ...sys.fwFrom.map(f => `${f.split(' ')[0].padEnd(26)}ALLOW IN    ${f.split(' ')[2]}`), ...sys.deny.map(ip => `${'Anywhere'.padEnd(26)}DENY IN     ${ip}`)];
       if (a[0] === 'status') { const n = a[1] === 'numbered'; return 'Status: active\n\n' + (n ? '     ' : '') + 'To'.padEnd(26) + 'Action      From\n' + rules().map((r, i) => (n ? `[${String(i + 1).padStart(2)}] ` : '') + r).join('\n'); }
       if (a[0] === 'deny' && a[1] === 'from' && /^\d+\.\d+\.\d+\.\d+$/.test(a[2])) { if (!sys.deny.includes(a[2])) sys.deny.push(a[2]); return m('ruleAdded'); }
-      const from = /^from (\d+\.\d+\.\d+\.\d+\/\d+) to any port (\d+)$/.exec(spec);
+      const cidr = x => x && Object.assign(x, { 1: x[1].includes('/') ? x[1] : x[1] + '/32' }), from = cidr(/^from (\d+\.\d+\.\d+\.\d+(?:\/\d+)?) to any port (\d+)(?: proto tcp)?$/.exec(spec)); // an address without a mask is one machine
       if (a[0] === 'allow' && from) { const f = `${from[2]}/tcp from ${from[1]}`; if (!sys.fwFrom.includes(f)) sys.fwFrom.push(f); return m('ruleAdded'); }
       if (a[0] === 'allow' && port(a[1])) { const p = port(a[1]); if (!sys.fw.includes(p + '/tcp')) sys.fw.push(p + '/tcp'); sys.fwDeny = sys.fwDeny.filter(x => x !== p); return m('ruleAdded'); }
       if (a[0] === 'deny' && port(a[1])) { const p = port(a[1]); if (!sys.fwDeny.includes(p)) sys.fwDeny.push(p); sys.fw = sys.fw.filter(x => x !== p + '/tcp'); return m('ruleAdded'); }
       if (a[0] === 'delete') {
-        const d = a.slice(2).join(' '), df = /^from (\d+\.\d+\.\d+\.\d+\/\d+) to any port (\d+)$/.exec(d);
+        const d = a.slice(2).join(' '), df = cidr(/^from (\d+\.\d+\.\d+\.\d+(?:\/\d+)?) to any port (\d+)(?: proto tcp)?$/.exec(d));
         if (a[1] === 'allow' && df) { const f = `${df[2]}/tcp from ${df[1]}`, n = sys.fwFrom.length; sys.fwFrom = sys.fwFrom.filter(x => x !== f); return n === sys.fwFrom.length ? m('ruleNone') : m('ruleDeleted'); }
         if (a[1] === 'allow' && port(a[2])) { const f = port(a[2]) + '/tcp', n = sys.fw.length; sys.fw = sys.fw.filter(x => x !== f); return n === sys.fw.length ? m('ruleNone') : m('ruleDeleted'); }
         if (a[1] === 'deny' && port(a[2])) { const p = port(a[2]), n = sys.fwDeny.length; sys.fwDeny = sys.fwDeny.filter(x => x !== p); return n === sys.fwDeny.length ? m('ruleNone') : m('ruleDeleted'); }

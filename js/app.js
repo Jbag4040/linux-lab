@@ -1,27 +1,29 @@
 /* Linux Lab © 2026 Jonathan Philip Mayo. All rights reserved. */
 // Wires username screen, sidebar, lessons, scenarios, shell, terminal, language and saved progress together.
-import { chapters } from './chapters.js?v=20270101024831';
-import { practiceChapters } from './practice.js?v=20270101024831';
-import { serverChapters } from './servercourse.js?v=20270101024831';
-import { createShell } from './shell.js?v=20270101024831';
-import { createTerminal } from './terminal.js?v=20270101024831';
-import { LANGS, ui } from './i18n.js?v=20270101024831';
-import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101024831';
-import { trs, loadServer } from './i18n-server.js?v=20270101024831';
-import { m, setLang } from './messages.js?v=20270101024831';
-import { STEPS } from './hintsteps.js?v=20270101024831';
-import { WHY } from './mcwhy.js?v=20270101024831';
-import { VERSION } from './version.js?v=20270101024831';
-import { playFinale } from './finale.js?v=20270101024831';
-import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101024831';
-import { playDoomsday } from './doomsday.js?v=20270101024831';
-import { startDemo } from './demo.js?v=20270101024831';
-import { initMobile } from './mobile.js?v=20270101024831';
-import { createAuth } from './auth.js?v=20270101024831';
-import { ta, taErr } from './i18n-auth.js?v=20270101024831';
-import { createScenery } from './scenery.js?v=20270101024831';
-import { createRealLab } from './reallab.js?v=20270101024831';
-import { createPages, courseHtml, loadPages, pageText, esc, CASES } from './pages.js?v=20270101024831';
+import { chapters } from './chapters.js?v=20270101035358';
+import { practiceChapters } from './practice.js?v=20270101035358';
+import { serverChapters } from './servercourse.js?v=20270101035358';
+import { createShell } from './shell.js?v=20270101035358';
+import { createTerminal } from './terminal.js?v=20270101035358';
+import { LANGS, ui } from './i18n.js?v=20270101035358';
+import { tr, trb, trh, trx, trr, trp, trq, trw, loadTexts, hasTexts } from './i18n-texts.js?v=20270101035358';
+import { trs, loadServer } from './i18n-server.js?v=20270101035358';
+import { m, setLang } from './messages.js?v=20270101035358';
+import { STEPS } from './hintsteps.js?v=20270101035358';
+import { WHY } from './mcwhy.js?v=20270101035358';
+import { VERSION } from './version.js?v=20270101035358';
+import { playFinale } from './finale.js?v=20270101035358';
+import { createClock, fmt, PENALTY_S } from './clock.js?v=20270101035358';
+import { playDoomsday } from './doomsday.js?v=20270101035358';
+import { startDemo } from './demo.js?v=20270101035358';
+import { initMobile } from './mobile.js?v=20270101035358';
+import { createAuth } from './auth.js?v=20270101035358';
+import { ta, taErr } from './i18n-auth.js?v=20270101035358';
+import { createScenery } from './scenery.js?v=20270101035358';
+import { createRealLab } from './reallab.js?v=20270101035358';
+import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101035358';
+import * as R from './runs.js?v=20270101035358';
+import { report } from './report.js?v=20270101035358';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -111,10 +113,11 @@ function showDoom(rigged = false) { // `rigged`: every objective is done, but th
 }
 
 function check() {
+  if (run) return checkRun();
   const it = items[current];
-  if (it.reading || it.mc || (it.talk && !it.tasks) || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
+  if (it.reading || it.mc || it.ticket || (it.talk && !it.tasks) || lockedBy(chapter)) return; // a ticket is checked when it is handed in; commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); keepWork(it); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); learned(it); keepWork(it); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
   else if (it.tasks) {
     render(); // checklist ticks update live
     // The Kobayashi Maru moment: every objective is done and the scenario is still lost, because it is rigged. It is shown once; the player may keep going and look for the way out.
@@ -131,6 +134,67 @@ function keepWork(it) {
   const w = readWork(user); w[it.id] ??= { t: Date.now(), h: Object.entries(hintLevel).some(([k, n]) => n > 0 && k.split('#')[0] === it.id), log: shell.view.history.slice(-60).map(c => String(c).slice(0, 400)) };
   try { localStorage.setItem(workKey(user), JSON.stringify(w)); } catch { /* full or blocked */ }
 }
+
+// ---- tickets: work, hand in, pass or fail (tickets.js)
+let tk = { id: '' }; // { id, verdict: [true, false, …], begin, spoiled }
+const ticketState = it => tk.id === it.id ? tk : (tk = { id: it.id });
+const mine = s => String(s).replaceAll('{user}', user || GUEST);
+function ticketHtml(it, P) {
+  const t = trp(it.id, lang), s = ticketState(it), T = P.tk, pass = s.verdict?.every(Boolean), sol = `<pre class="tksol">${esc(mine(it.solution.join('\n')))}</pre>`, behind = `<h3>${esc(T.behind)}</h3><p>${md(t?.w ?? it.debrief)}</p>`;
+  return `${s.verdict ? `<div class="tkv ${pass ? 'pass' : 'fail'}" id="tkv" tabindex="-1" role="status"><b>${esc(pass ? T.pass : T.fail)}</b>${pass ? '' : `<p>${esc(s.verdict.some(Boolean) ? T.part : T.notYet)}</p>`}</div>` : ''}
+  <div class="task"><b>${esc(T.expect)}:</b><ul class="exam${s.verdict ? ' judged' : ''}">${it.tasks.map((x, i) => `<li class="${s.verdict ? s.verdict[i] ? 'ok' : 'no' : ''}">${md(t?.s?.[i] ?? x.text)}</li>`).join('')}</ul></div>
+  ${pass || s.spoiled ? '' : `<p class="tkhand"><button type="button" class="wmain" id="tkhand">${esc(T.hand)}</button><span class="soft">${esc(T.handNote)}</span></p>`}
+  ${pass ? `${behind}<details class="iq"><summary>${esc(T.way)}</summary>${sol}</details><details class="iq"><summary>${esc(T.ask)}</summary><p>${md(t?.d ?? it.direction)}</p><p><a href="#interview">${esc(P.iv.title)}</a></p></details>`
+    : s.spoiled ? `<p class="okline warn">${esc(T.spoiled)}</p><h3>${esc(T.way)}</h3>${sol}${behind}`
+      : `${s.begin ? `<p><b>${esc(T.beginH)}:</b> ${md(t?.d ?? it.direction)}</p>` : ''}<div class="hints">${s.begin ? '' : `<button type="button" id="tkbegin">${esc(T.begin)}</button> `}<button type="button" id="tksol">${esc(T.sol)}</button></div>`}`;
+}
+function wireTicket(it, P) {
+  const s = ticketState(it), again = () => { const y = scrollY; render(); scrollTo({ top: y }); };
+  $('tkbegin')?.addEventListener('click', () => { s.begin = true; hintLevel[it.id] = 1; again(); });
+  $('tksol')?.addEventListener('click', e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = P.tk.sure; return; } s.spoiled = true; s.verdict = null; hintLevel[it.id] = 2; again(); });
+  $('tkhand')?.addEventListener('click', () => {
+    s.verdict = it.tasks.map(t => { try { return !!t.check(shell.view); } catch { return false; } }); const open = s.verdict.filter(x => !x).length;
+    if (!open && !done.has(it.id)) { done.add(it.id); keepWork(it); save(); } term.printRaw(open ? fill(P.tk.tFail, { n: open }) : P.tk.tPass, open ? 'alert' : ''); render(); const v = $('tkv'); v?.scrollIntoView({ block: 'center' }); v?.focus({ preventScroll: true }); if (!open) celebrate(chapter);
+  });
+}
+
+// ---- the daily review and the short test (runs.js): the task alone, one after the other, on a fresh server
+let run = null, passed = ''; // run: { kind, list, i, peek, ok, out, chapter }; passed: the chapter that the short test has just closed
+const rvKey = name => `linuxlab-review:${name}`, readRv = name => { try { return JSON.parse(localStorage.getItem(rvKey(name)) || '{}') ?? {}; } catch { return {}; } };
+const writeRv = (name, v) => { try { localStorage.setItem(rvKey(name), JSON.stringify(v)); } catch { /* full or blocked */ } };
+function learned(it) { if (admin || !user || !R.single(it)) return; const v = readRv(user); v[it.id] ??= [0, R.today() + 1]; writeRv(user, v); }
+function planned(it, alone) { const v = readRv(user); v[it.id] = R.next(v[it.id], R.today(), alone); writeRv(user, v); run.out.push([it.id, alone]); pushProgress(); return v[it.id][1] - R.today(); }
+const waiting = (name = user) => { let d = []; try { d = JSON.parse(localStorage.getItem(`${KEY}:${name}`) || '[]'); } catch { /* none */ } return R.due(new Set(d), readRv(name), R.today()); };
+function beginRun(kind, c) {
+  clock.cancel(); endDoom(); passed = ''; run = { kind, chapter: c, list: kind === 'skip' ? R.draw(c) : waiting().slice(0, R.PER_DAY), i: 0, out: [] }; if (lang !== 'en') loadServer(lang).then(() => { if (run) render(); }); stepRun();
+}
+function stepRun() {
+  const it = run.list[run.i]; run.ok = run.peek = false; run.days = 0;
+  if (it) { newChat(null); shell.reset(it.setup); term.clear(); term.printSys(it.setup ? startKey(it) : 'reset', ui(lang)[it.setup ? startKey(it) : 'reset']); term.prompt(); hintLevel['run:' + it.id] = 0; }
+  else if (run.kind === 'skip') { const c = run.chapter; for (const id of R.covered(c)) { done.add(id); const x = c.items.find(i => i.id === id); learned(x); } save(); passed = c.id; run = null; go(c, Math.max(0, c.items.findIndex(x => !x.reading && !done.has(x.id))), true); celebrate(c); return; }
+  render(); scrollTo({ top: 0 }); if (it && !matchMedia('(max-width:820px)').matches) $('in').focus();
+}
+function checkRun() {
+  const it = run.list[run.i]; if (!it || run.ok || !it.check(shell.view)) return; run.ok = true; const alone = !run.peek && !hintLevel['run:' + it.id];
+  if (run.kind === 'review') run.days = planned(it, alone); run.helped = !alone; render(); mobile.solved();
+}
+function renderRun() {
+  const P = pageText(lang), u = ui(lang), it = run.list[run.i], skip = run.kind === 'skip'; if (!P) { loadPages(lang).then(() => { if (run) render(); }); return; } labels(); const V = P.rv, btn = (id, t, main) => `<button id="${id}" type="button" class="${main ? 'wmain' : 'wquiet'}">${esc(t)}</button>`;
+  if (!it) { // the end of a review
+    const n = waiting().length; $('lesson').innerHTML = `<h2>${esc(run.out.length ? V.done : V.none)}</h2>${run.out.length ? `<ul class="rvlist">${run.out.map(([id, ok]) => `<li class="${ok ? 'ok' : 'no'}">${md(itemTitle(R.LESSONS.find(x => x.id === id)))}</li>`).join('')}</ul>` : ''}${n ? `<p>${esc(fill(V.wait, { n }))}</p>` : ''}<p>${esc(V.why)}</p><p class="wbtn">${n ? btn('rvmore', V.more) : ''}${btn('rvend', P.back, true)}</p>`;
+    $('rvmore')?.addEventListener('click', () => beginRun('review')); $('rvend').onclick = () => $('menu').click(); mobile.syncTask(); return;
+  }
+  const st = trs(it.id, lang), task = st?.k ?? tr(it.id, 'task', lang) ?? it.task, body = st?.b ?? trb(it.id, lang) ?? it.body, last = run.i === run.list.length - 1;
+  scenery.lesson([...chapters, ...serverChapters].find(c => c.items.includes(it)), it);
+  $('lesson').innerHTML = `<p class="pmeta"><span>${esc(fill(skip ? P.sk.of : V.of, { i: run.i + 1, n: run.list.length }))}</span></p><h2>${md(itemTitle(it))}</h2><div class="task"><b>${esc(skip ? u.task : V.task)}:</b> ${md(task)}</div>${run.ok ? `<p class="okline">${esc(skip ? u.done : run.helped ? V.helped : fill(V.solved, { n: run.days }))}</p>` : ''}
+  ${run.ok ? '' : run.peek ? `<p>${md(body)}</p>${hintsHtml({ ...it, id: it.id }, u, 'run:' + it.id)}` : skip ? `<p class="soft">${esc(P.sk.note)}</p>` : `<p>${btn('rvpeek', V.show)}</p><p class="soft">${esc(V.showNote)}</p>`}
+  <div class="pager">${btn('rvstop', skip ? P.sk.quit : V.stop)}${run.ok ? btn('rvnext', last ? V.finish : V.next, true) : skip ? '' : btn('rvnext', V.skip)}</div>${wrongHtml(P)}`;
+  $('rvpeek')?.addEventListener('click', () => { run.peek = true; render(); }); $('hintbtn')?.addEventListener('click', () => { const k = 'run:' + it.id; hintLevel[k] = Math.min(3, (hintLevel[k] ?? 0) + 1); render(); });
+  $('rvnext')?.addEventListener('click', () => { if (!run.ok) planned(it, false); run.i++; stepRun(); }); $('rvstop').onclick = () => { if (skip) { const c = run.chapter; run = null; go(c, Math.max(0, c.items.findIndex(x => !done.has(x.id))), true); } else $('menu').click(); };
+  wireWrong(it); mobile.syncTask();
+}
+const wrongHtml = P => P ? `<p class="wrong"><button type="button" class="wrongbtn">${esc(P.rep.btn)}</button></p>` : '';
+const wireWrong = it => { for (const b of document.querySelectorAll('#lesson .wrongbtn')) b.onclick = () => report(pageText(lang), { id: it.id, title: itemTitle(it), lang }); };
 
 // ---- conversations with difficult customers (srv-people.js). The texts: English in the lesson, the others in i18n-people-*.js.
 let chat = null;
@@ -197,13 +261,14 @@ const openCh = new Set(); // chapters whose lesson list is expanded in the sideb
 function select(i) { go(chapter, i); }
 
 // Opens lesson i of chapter c (the sidebar can jump to any unlocked lesson of any chapter).
-function go(c, i) {
+function go(c, i, fresh = !!run) {
   if (!c.items[i] || !unlockedIn(c, i)) return;
+  if (run) run = null; if (c.id !== passed) passed = '';
   const prev = items[current], it = c.items[i];
   if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem(chkey(), c.id); } catch { /* ignore */ } }
   openCh.add(c.id);
-  current = i; newChat(it);
-  if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
+  current = i; newChat(it); tk = { id: '' };
+  if (it.setup || prev.setup || fresh) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
     if (it.setup) { const k = startKey(it); term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
@@ -237,7 +302,7 @@ const courseText = () => { const l = lang; if (hasTexts(l)) return; loadTexts(l)
 // The same for the Server Administration course, which has files of its own.
 let noText = '';
 const serverText = () => { const l = lang; loadServer(l).then(ok => { noText = ok ? '' : l; if (l === lang && mode === 'server') render(); }); };
-const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const md = s => { const code = []; return String(s).replace(/`([^`]+)`/g, (m, c) => `\u0001${code.push(c) - 1}\u0002`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(“„«「])\*([^*\s][^*]*)\*(?=[\s.,;:!?)”“»」]|$)/g, '$1<em>$2</em>').replace(/\u0001(\d+)\u0002/g, (m, i) => `<code>${code[i]}</code>`); };
 // Long practice stories: blank line = new block, "## " = heading, a block of "- " lines = bullet list, anything else = paragraph.
 const richBody = s => String(s).split('\n\n').map(b => b.startsWith('## ') ? `<h3>${md(b.slice(3))}</h3>` : b.startsWith('- ') ? `<ul class="story">${b.split('\n').map(l => `<li>${md(l.replace(/^- /, ''))}</li>`).join('')}</ul>` : `<p>${md(b)}</p>`).join('');
 const need = it => Math.ceil(it.questions.length * it.pass / 100);
@@ -283,8 +348,8 @@ function mcHtml(it, u) {
   return `${head}${qs}<div class="mcbar"><span id="mcn">${u.mcAnswered(answered, n)}</span> <button id="mcsubmit">${u.mcSubmit}</button></div>`;
 }
 
-function hintsHtml(it, u) {
-  const n = hintLevel[it.id] ?? 0, th = trh(it.id, lang);
+function hintsHtml(it, u, key = it.id) {
+  const n = hintLevel[key] ?? 0, th = trh(it.id, lang);
   let list;
   if (Array.isArray(th)) list = th;
   else if (it.hints) list = it.hints;
@@ -311,7 +376,7 @@ function goPractice(x) {
 }
 
 function restartScenario() {
-  const it = items[current];
+  const it = items[current]; tk = { id: '' };
   newChat(it); shell.reset(it.setup); term.clear(); term.printSys('restarted', ui(lang).restarted); term.printSys(startKey(it), ui(lang)[startKey(it)]);
   if (it.bonus) startClock(); else clock.cancel(); // restarting the Impossible scenario starts its clock again, with the 2:00 briefing
   term.prompt();
@@ -319,6 +384,7 @@ function restartScenario() {
 }
 
 function render() {
+  if (run) return renderRun();
   const it = items[current], u = ui(lang), practice = mode === 'practice';
   if (it.reading && !done.has(it.id)) { done.add(it.id); save(); } // read is read; it gates nothing either way
   const pt = it.practice ? trp(it.id, lang) : null;
@@ -339,6 +405,7 @@ function render() {
     const listed = it.tasks ? (it.practice ? (pt?.s ?? it.tasks.map(t => t.text)) : (st?.g ?? trx(it.id, lang) ?? it.tasks.map(t => t.text))) : null;
     let taskHtml = '', hk = it.id;
     if (it.reading) taskHtml = ''; // a reading asks nothing of the terminal
+    else if (it.ticket) { const P = pageText(lang); if (P) taskHtml = ticketHtml(it, P); }
     else if (it.practice) {
       const ok = it.tasks.map(t => { try { return !!t.check(shell.view); } catch { return false; } }), cs = ok.indexOf(false);
       hk = `${it.id}#${cs}`;
@@ -347,8 +414,8 @@ function render() {
     else if (it.talk && !it.tasks) taskHtml = chatHtml(it);
     else if (it.tasks) taskHtml = `${it.talk ? chatHtml(it) : ''}<div class="task"><b>${it.exam ? u.exam : u.tasksH}:</b><ul class="exam">${it.tasks.map((t, i) => `<li class="${t.check(shell.view) ? 'ok' : ''}">${md(listed[i])}</li>`).join('')}</ul></div>${it.exam ? '' : hintsHtml(it, u)}`;
     else taskHtml = `<div class="task"><b>${u.task}:</b> ${task ? md(task) : it.task}</div>${hintsHtml(it, u)}`;
-    const passMsg = it.talk && !it.tasks ? esc(pageText(lang)?.talkDone ?? '') : it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
-    const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span> <button id="restart" type="button">↻ ${u.restart}</button></p>`
+    const passMsg = it.ticket ? tk.verdict?.every(Boolean) ? '' : `✓ ${esc(pageText(lang)?.tk.pass ?? '')}` : it.talk && !it.tasks ? esc(pageText(lang)?.talkDone ?? '') : it.bonus ? u.impSolved : it.practice ? u.practiceSolved : it.mc ? u.mcPassedBanner : it.exam ? u.examPass : u.done;
+    const meta = it.practice ? `<p class="pmeta"><span>${chapter.title[lang] ?? chapter.title.en}</span> · <span>${it.bonus ? u.bonusTag : u.scenarioOf(allItems().indexOf(it) + 1, pool.length)}</span>${it.ticket && pageText(lang) ? ` · <span>${esc(pageText(lang).tk.tag)}</span>` : ''} <button id="restart" type="button">↻ ${u.restart}</button></p>`
       : it.reading || (it.talk && !it.tasks) ? `<p class="pmeta rdmeta"><span>${it.reading ? u.readingTag : esc(pageText(lang)?.talkTag ?? '')}</span></p>` : '';
     const enOnly = lang !== 'en' && (mode === 'server' ? !st && noText === lang : noCourse === lang) ? `<p class="enonly">${u.enOnly}</p>` : ''; // the file with the translation did not arrive
     $('lesson').innerHTML = `<h2>${title(it)}</h2>${enOnly}${meta}${it.bonus && !done.has(it.id) ? `<p class="timenote">${u.impTime}</p>` : ''}${it.practice || it.reading ? richBody(tb ?? it.body) : `<p>${md(tb ?? it.body)}</p>`}${taskHtml}${!it.reading && done.has(it.id) ? `<p><b>${passMsg}</b></p>${it.bonus ? `<p><button id="replay" type="button">${u.finaleReplay}</button></p>` : ''}` : ''}`;
@@ -361,7 +428,12 @@ function render() {
     $('restart')?.addEventListener('click', restartScenario);
     $('replay')?.addEventListener('click', () => finale());
     $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
-    if (it.mc) wireMc(it); if (it.talk) wireChat(it);
+    if (it.mc) wireMc(it); if (it.talk) wireChat(it); if (it.ticket && pageText(lang)) wireTicket(it, pageText(lang));
+    const P = pageText(lang); if (P) {
+      if (passed === chapter.id) $('lesson').insertAdjacentHTML('afterbegin', `<p class="okline">${esc(fill(P.sk.pass, { c: chapter.title[lang] ?? chapter.title.en }))}</p>`);
+      if (!practice && !admin && R.testable(chapter, done)) { $('lesson').insertAdjacentHTML('beforeend', `<p class="skiprow"><button id="skipch" type="button">${esc(P.sk.open)}</button></p>`); $('skipch').onclick = () => beginRun('skip', chapter); }
+      $('lesson').insertAdjacentHTML('beforeend', wrongHtml(P)); wireWrong(it);
+    }
   }
   openCh.add(chapter.id);
   $('nav').replaceChildren(...course.map(c => {
@@ -410,7 +482,7 @@ function wireMc(it) {
 
 function start(name, isAdmin = false, isVet = false) {
   if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
-  user = name; admin = isAdmin; vet = isVet;
+  user = name; admin = isAdmin; vet = isVet; run = null; passed = '';
   done = isAdmin ? new Set() : load(name);
   course = { practice: practiceChapters, server: serverChapters }[mode] ?? chapters;
   if (mode === 'practice') chapter = (isVet ? course.find(c => c.bonus) : null) ?? course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
@@ -508,10 +580,11 @@ function snapshot(name) {
   const k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } };
   let chapter = null, pchapter = null;
   try { chapter = localStorage.getItem('linuxlab-chapter'); pchapter = localStorage.getItem('linuxlab-pchapter'); } catch { /* ignore */ }
-  return { tutorial: get(k.tutorial), practice: get(k.practice), chapter, pchapter };
+  return { tutorial: get(k.tutorial), practice: get(k.practice), chapter, pchapter, labs: { linux: { updated: Date.now(), data: { rv: readRv(name) } } } };
 }
 function absorb(name, remote) {
   if (!remote) return;
+  writeRv(name, R.mergeReview(readRv(name), remote.labs?.linux?.data?.rv));
   const k = progKeys(name);
   for (const which of ['tutorial', 'practice']) {
     let mine = []; try { mine = JSON.parse(localStorage.getItem(k[which]) || '[]'); } catch { /* ignore */ }
@@ -636,6 +709,7 @@ function adoptGuest(name) {
     const from = progKeys(GUEST), to = progKeys(name), get = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
     for (const w of ['tutorial', 'practice']) { const g = get(from[w]); if (g.length) localStorage.setItem(to[w], JSON.stringify([...new Set([...get(to[w]), ...g])])); localStorage.removeItem(from[w]); }
     const w = { ...readWork(GUEST), ...readWork(name) }; if (Object.keys(w).length) localStorage.setItem(workKey(name), JSON.stringify(w)); localStorage.removeItem(workKey(GUEST));
+    writeRv(name, R.mergeReview(readRv(name), readRv(GUEST))); localStorage.removeItem(rvKey(GUEST));
   } catch { /* storage is blocked: there is nothing to take along */ }
 }
 
@@ -653,11 +727,13 @@ function pick(m2) {
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
+// The review starts from the first screen, with the account or, without one, with what this browser knows
+$('lrev').onclick = async () => { mode = 'tutorial'; $('modesel').hidden = true; if (auth.signedIn()) await enter(auth.user); else start(GUEST, false); authLabels(); beginRun('review'); };
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; scenery.home(); };
 for (const a of document.querySelectorAll('.modeart')) a.append(scenery.courseThumb(a.dataset.course));
 scenery.home();
 startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);
-$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; scenery.home(); };
+$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; run = null; scenery.home(); pageLabels(); };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
@@ -678,10 +754,11 @@ $('lang').onchange = e => {
 // ---- the pages beside the courses: work record, employers, field guide
 const doneCases = () => { const name = auth.signedIn() ? auth.user : user || GUEST, k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } }, ids = new Set([...get(k.tutorial), ...get(k.practice)]), w = readWork(name); return { name, ids, map: new Map(CASES.filter(i => ids.has(i.id)).map(i => [i.id, w[i.id] ?? { t: 0, h: true }])) }; };
 let under = null;
-const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, courses: P => courseHtml(P, lang, doneCases().ids),
+const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, ids: () => doneCases().ids, report: a => report(pageText(lang), a), courses: P => courseHtml(P, lang, doneCases().ids),
   onOpen: () => { realLab.show(false); clock.cancel(); if (under) return; under = ['modesel', 'login', 'app'].find(id => !$(id).hidden) ?? 'modesel'; endDoom(); $(under).hidden = true; scenery.home(); }, onClose: () => { if (!under) return; $(under).hidden = false; if (under === 'app') render(); under = null; },
   onTry: () => { under = null; mode = 'practice'; $('modesel').hidden = true; $('login').hidden = true; $('app').hidden = true; if (auth.signedIn()) enter(auth.user).then(authLabels); else { start(GUEST, false); authLabels(); } } });
-function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote]]) $(id).textContent = t; }, () => {}); }
+function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote], ['lead2', P.lead2], ['liv', P.iv.title], ['lex', P.ex.title], ['ltl', P.tl.link]]) $(id).textContent = t; $('ltl').hidden = lang === 'en';
+  const name = auth.signedIn() ? auth.user : GUEST, n = waiting(name).length; $('lrev').hidden = !n || !!maintenanceKind(); $('lrev').innerHTML = `<b>${esc(P.rv.title)}</b> <span>${esc(fill(P.rv.due, { n }))}</span>`; if (!$('app').hidden) render(); }, () => {}); }
 // The buttons at the top leave an open page as well: the click goes on to its own work afterwards
 for (const id of ['menu', 'chg']) $(id).addEventListener('click', () => { if (!pages.open()) return; under = null; $('page').hidden = true; $('page').innerHTML = ''; document.title = 'Linux Lab'; history.replaceState(null, '', location.pathname + location.search); });
 // A page that is opened directly needs the titles of the server course in the chosen language first

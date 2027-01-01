@@ -4,7 +4,7 @@
 // each simple command through `env.simple(text)` (the shell's own pipeline runner).
 //
 // env = { simple(text) -> { out, st }, tok(text) -> [{v,q}], glob(tok) -> [string], base() -> { HOME, USER, PWD, ... } }
-import { m } from './messages.js?v=20270101024831';
+import { m } from './messages.js?v=20270101035358';
 
 const LIMIT = 4000; // statements per run, a guard against endless loops
 const KW = new Set(['then', 'do', 'else', 'fi', 'done', '}', 'elif', 'if', 'while', 'until']);
@@ -142,9 +142,10 @@ export function createInterp(env) {
       if (rest[0] === '{') {
         const j = text.indexOf('}', i);
         if (j < 0) { out += text.slice(i); break; } // unclosed ${ : keep the text as typed (looping back to i = -1 froze the tab)
-        const inner = text.slice(i + 2, j), mt = /^([A-Za-z_]\w*)(?::?-(.*))?$/.exec(inner);
+        const inner = text.slice(i + 2, j), mt = /^([A-Za-z_]\w*)(?::?-(.*))?$/.exec(inner), cut = /^([A-Za-z_]\w*)(%%?|##?)(.+)$/.exec(inner);
         if (inner[0] === '#') out += (ctx.vars[inner.slice(1)] ?? '').length;
         else if (mt) out += ctx.vars[mt[1]] || mt[2] || '';
+        else if (cut) out += trim(ctx.vars[cut[1]] ?? '', cut[2], cut[3]);
         i = j; continue;
       }
       const sp = /^([A-Za-z_]\w*|\d|[#?@*$])/.exec(rest);
@@ -159,6 +160,13 @@ export function createInterp(env) {
       else out += ctx.vars[k] ?? '';
     }
     return out.replace(/\u0001/g, '$');
+  }
+
+  // ${f%.txt} takes something away at the end, ${f#*/} at the beginning; doubled, as much as possible
+  function trim(v, op, pat) {
+    const re = new RegExp('^' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$'), n = [...Array(v.length + 1).keys()], end = op[0] === '%', long = op.length === 2, order = long ? n.reverse() : n;
+    for (const k of order) { const part = end ? v.slice(v.length - k) : v.slice(0, k); if (re.test(part)) return end ? v.slice(0, v.length - k) : v.slice(k); }
+    return v;
   }
 
   // Runs text with a fresh output buffer and returns what it printed (for $(...)).

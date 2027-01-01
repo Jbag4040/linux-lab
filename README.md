@@ -19,6 +19,12 @@ I wanted to learn Linux properly, and most tutorials let you read without ever r
 - **Field Guide.** All commands with one line each, the numbers that nobody remembers (permissions, signals, exit codes, ports), and sentences for difficult moments, in all seven languages.
 - **No account needed to try it.** A guest starts with one click, and the progress moves into the account if one is created later.
 - **Real servers.** Approved learners can press **Real server** in the Server Administration course and get their own Ubuntu 24.04 container, with a real terminal in the browser. It runs on a cloud server that I set up and manage, has no network and no root access, and is deleted after 15 idle minutes or two hours. See [Real servers](#real-servers) below.
+- **Tickets, pass or fail.** 30 tickets in three levels: the help desk, the server room, and bad days. Somebody describes a problem in their own words, nobody names a command, and nothing is checked before the learner hands it in. Every sound way passes, and most tickets also check that nothing else was damaged. Opening the solution ends the attempt.
+- **Daily review.** Finished lessons come back after 1, 3, 7, 16, 35 and 90 days, with the task alone. Whoever needs the explanation sees the lesson again tomorrow.
+- **Short test.** Whoever knows a chapter already solves three of its tasks without hints, and the chapter counts as done. The exams stay.
+- **Interview practice and the exam page.** Eight questions with strong answers, and a table that shows what fits CompTIA Linux+ and what does not. The percentages were checked on 31 December 2026 (`js/pages.js`, `EXAM`) and have to be checked again now and then.
+- **"Something is wrong here".** A button on every lesson sends a report without an account and without a name. The owner reads the reports in the console of the start page.
+- **A page for native speakers** (`#translate`): every text next to the English one, with a button to report what sounds wrong. The translations have not been checked by native speakers yet.
 - **Practice scenarios.** 20 story-driven problems across four difficulty levels, such as a missing file, a sleeping web server, a runaway process and a broken firewall. Each has staged objectives and three progressive hints.
 - **Impossible bonus scenario.** A timed incident-response mission that unlocks after the 20 scenarios. It has a countdown clock, misleading alerts in the terminal, and a time penalty for every wrong move. It is a no-win scenario in the spirit of the Kobayashi Maru, so doing everything right is not enough. Run out of time and a doomsday screen plays.
 - **Seven languages.** English, Spanish, German, Latin, Thai, Japanese and Chinese. Lessons, hints, quizzes and terminal messages are translated. Command names, flags and paths stay literal, as they would on a real server.
@@ -72,7 +78,7 @@ This is the part where I let the product have some personality. The mission is t
 
 The look is meant to feel like a well-made technical book rather than a school exercise.
 
-- **Artwork from the subject itself.** Every lesson, reading and scenario has its own picture: 287 of them, and no two are the same. A filesystem is a radial tree with one path followed to its file, address space is a Hilbert curve, SSH keys are the line engraving of a banknote, a firewall is traffic that ends at a wall. JavaScript draws them on a canvas from the id of the lesson, so there are no image files to download, and a picture looks the same on every visit.
+- **Artwork from the subject itself.** Every lesson, reading and scenario has its own picture: 317 of them, and no two are the same. A filesystem is a radial tree with one path followed to its file, address space is a Hilbert curve, SSH keys are the line engraving of a banknote, a firewall is traffic that ends at a wall. JavaScript draws them on a canvas from the id of the lesson, so there are no image files to download, and a picture looks the same on every visit.
 - **Two inks.** Petrol for text and buttons, and copper for the path to follow: the highlighted line in the artwork, the lesson you are in, the task to do. Each chapter has its own muted tint. A test checks that text has a contrast of at least 4.5:1 in both themes.
 - **A typeface for reading.** [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) was made by the Braille Institute for readers with low vision, and similar characters are easy to tell apart in it. That matters in a terminal, where `0` and `O` or `1` and `l` are different commands. It is served from this site, so no font service sees the visitors.
 - **Design tokens.** Colors, shadows and fonts are CSS custom properties in `css/styles.css`, so the light and dark themes share one set of rules.
@@ -146,7 +152,7 @@ flowchart LR
 
 ## Testing
 
-`npm test` runs ten suites, and the same command runs in GitHub Actions on every push:
+`npm test` runs thirteen suites, and the same command runs in GitHub Actions on every push:
 
 - **solutions:** the reference solution of every tutorial item is replayed and must pass.
 - **server:** every lesson, scenario and project of the Server Administration course must start unsolved and be solved by its own hint, and about 45,000 malformed commands must not crash the new tools.
@@ -154,6 +160,9 @@ flowchart LR
 - **i18n:** every language must have every text key. All 95 texts of the Server Administration course are compared with the English ones in six languages: same structure, same commands, same numbers. The exercises that ask for a message in your own words must accept all seven languages.
 - **pages:** the work record, the page for employers and the Field Guide have the same texts in seven languages, every scenario has its line for a résumé, and a shared link gives back exactly what was put in, even if somebody has cut or changed it.
 - **practice:** all 21 scenarios must be solvable by following their hints, the reference solution must trigger no time penalties, every kind of mistake must be reachable, and the rigged scenario must stay unwinnable without its hidden fix.
+- **tickets:** each of the 30 tickets starts unsolved, its own solution passes, and 64 tempting wrong ways (such as `chmod 777`) fail. All texts exist in seven languages with the same commands in them.
+- **runs:** the daily review and the short test, the exam page, the interview questions, and the page for native speakers, which must show a translation for every one of about 11,000 texts.
+- **reports:** the limit, the cleaning of the text, and that only the admin key can read or delete reports.
 - **clock:** the countdown, alerts, penalties and game-over logic are tested with a fake clock in all seven languages.
 - **auth:** the account API is driven directly with an in-memory database and a fake clock: registration, sign-in, rate limiting, session expiry, recovery phrases, progress merging, input validation, CORS and account deletion.
 - **labs:** asking for, approving and suspending access to real servers, and the signed tokens.
@@ -214,6 +223,9 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     js/adminsim.js      simulated disks, VPN, NAT, auditing, monitoring, Git, Ansible, Restic, Kubernetes, VMs
     js/cloudsim.js      simulated AWS CLI, jq, Docker and Terraform
     js/practice.js      the 20 practice scenarios and the Impossible bonus scenario
+    js/tickets.js       the 30 tickets, with solutions and tempting wrong ways; i18n-tickets-*.js are the translations
+    js/runs.js          which lessons come back in the daily review, and the short test
+    js/report.js        the dialog for reports; worker/src/reports.js receives them
     js/srv-people.js    the chapter on difficult customers; i18n-people-*.js are its translations
     js/pages.js         work record, page for employers, Field Guide; i18n-pages-*.js are their texts
     js/art.js           draws the artwork; art-map.js gives each lesson its subject, scenery.js puts it on the page
@@ -232,7 +244,7 @@ DNS is managed as code with Terraform (`terraform/`): the domain's A/CNAME recor
     docs/REAL-LABS-PLAN.md  design decisions and status of the real servers
     docs/DR-RUNBOOK.md  how the account database is backed up and restored
     .github/workflows/  CI (tests.yml), CD (deploy-worker.yml), a daily D1 backup (backup-d1.yml) and the container tests (labserver.yml)
-    tests/              the nine test suites
+    tests/              the test suites
     docs/               screenshots used in this README
     server.js           zero-dependency local server
     Dockerfile          nginx image for deployment
