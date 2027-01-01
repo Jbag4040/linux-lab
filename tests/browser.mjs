@@ -22,7 +22,7 @@ const cmds = h => [...h.split(/\((?:or|oder|o|vel)\b/)[0].matchAll(/`([^`]+)`/g)
 const gaps = async () => { const t = await p.innerText('#lesson'); if (/undefined|\[object|NaN/.test(t)) bad('a gap in the text'); const w = await wide(); if (w > 1) bad(`${w} px wider than the screen`); };
 let pages = 0, done = 0, need = 0;
 
-for (const h of ['', 'employers', 'sample', 'record', 'guide/1', 'guide/2', 'guide/3']) for (const l of h ? ['en', 'de', 'th', 'ja'] : ['en']) { cur = `page ${h || 'start'} ${l}`; await p.goto(U); await p.evaluate(l => localStorage.setItem('linuxlab-lang', l), l); await p.goto(U + '?' + l + '#' + h); await p.waitForSelector(h ? '#page h2' : '#modeTutorial'); pages++; const w = await wide(); if (w > 1) bad(`${w} px wider than the screen`); }
+for (const h of ['', 'employers', 'sample', 'record', 'guide/1', 'guide/2', 'guide/3', 'interview', 'exams', 'translate/1', 'translate/12', 'translate/26']) for (const l of h ? ['en', 'de', 'th', 'ja'] : ['en']) { cur = `page ${h || 'start'} ${l}`; await p.goto(U); await p.evaluate(l => localStorage.setItem('linuxlab-lang', l), l); await p.goto(U + '?' + l + '#' + h); await p.waitForSelector(h ? '#page h2' : '#modeTutorial'); pages++; const w = await wide(); if (w > 1) bad(`${w} px wider than the screen`); }
 
 for (const [mode, course, button, key] of MODES) for (const ch of course) {
   if (ch.bonus || !ch.items.some(i => re.test(i.id))) continue; cur = ch.id;
@@ -48,5 +48,19 @@ for (const [mode, course, button, key] of MODES) for (const ch of course) {
   }
 }
 if (pattern === '.') { cur = 'work record'; await p.goto(U + '?r#record'); await p.waitForSelector('.jobs li'); const n = await p.locator('.jobs li').count(), tier = practiceChapters.filter(c => !c.bonus).flatMap(c => c.items).length; if (n !== tier) bad(`shows ${n} scenarios, ${tier} are solved`); }
+// The daily review, the short test, and a report about a mistake
+if (pattern === '.' || pattern === 'extras') {
+  const reports = []; await cx.route('**/api/report', r => { const q = r.request(); if (q.method() === 'POST') reports.push(JSON.parse(q.postData())); return r.fulfill({ status: q.method() === 'POST' ? 201 : 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: '{"ok":true}' }); });
+  const srv = id => serverChapters.flatMap(c => c.items).find(i => i.id === id), get = k => p.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), k), solve = async it => { await pane('term'); for (const c of it.solution) { if (await p.locator('.okline').count()) break; await p.fill('#in', c); await p.press('#in', 'Enter'); } await pane('lesson'); await p.waitForSelector('.okline'); };
+  const titled = t => p.waitForFunction(t => document.querySelector('#lesson h2')?.textContent.includes(t), t.replace(/[`*]/g, ''));
+  try {
+    cur = 'daily review'; await p.goto(U); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('linuxlab-lang', 'en'); localStorage.setItem('linuxlab-progress:guest', '["dp-first","sa-storage"]'); }); await p.goto(U + '?rv'); await p.waitForSelector('#lrev:not([hidden])'); await p.click('#lrev'); await titled(srv('dp-first').title); await solve(srv('dp-first')); await p.click('#rvnext'); await titled(srv('sa-storage').title); await p.click('#rvpeek'); await solve(srv('sa-storage')); await p.click('#rvnext'); await p.waitForSelector('.rvlist');
+    const v = await get('linuxlab-review:guest'); if (v?.['dp-first']?.[0] !== 1 || v?.['sa-storage']?.[0] !== 0) bad('wrong plan ' + JSON.stringify(v)); if (await wide() > 1) bad('wider than the screen'); await p.click('#rvend'); await p.waitForSelector('#modesel:not([hidden])'); await p.waitForFunction(() => document.querySelector('#lrev').hidden);
+    cur = 'short test'; await p.evaluate(() => { localStorage.clear(); localStorage.setItem('linuxlab-lang', 'en'); localStorage.setItem('linuxlab-schapter', 'srv-security'); }); await p.goto(U + '?sk'); await p.click('#modeServer'); await p.click('#guestgo'); await p.click('#skipch');
+    for (let i = 0; i < 3; i++) { await p.waitForFunction(i => document.querySelector('#lesson .pmeta')?.textContent.includes(` ${i} `) && !document.querySelector('.okline'), i + 1); const t = await p.textContent('#lesson h2'), it = serverChapters.find(c => c.id === 'srv-security').items.find(x => x.title.replace(/[`*]/g, '') === t); await solve(it); await p.click('#rvnext'); }
+    await p.waitForSelector('#nav'); const D = await get('linuxlab-progress:guest'); if (!serverChapters.find(c => c.id === 'srv-security').items.filter(x => !x.reading).every(x => D.includes(x.id))) bad('the chapter is not done'); if (!await p.locator('.okline').count()) bad('does not say that it is passed');
+    cur = 'report'; await p.click('.wrongbtn'); await p.click('#rps'); if (!await p.textContent('#rpm')) bad('an empty report is not explained'); await p.fill('#rpt', 'The task says something else.'); await p.click('#rps'); await p.waitForFunction(() => document.querySelector('#rps').hidden); if (reports.length !== 1 || reports[0].lab !== 'linux' || Object.keys(reports[0]).length !== 6) bad('wrong content ' + JSON.stringify(reports)); await p.click('#rpc');
+  } catch (e) { bad('stopped: ' + e.message.split('\n')[0]); }
+}
 console.log(`${what} ${b.version()}: ${pages} pages, ${done} of ${need} tasks solved through the page, ${err.length} problems`); for (const e of [...new Set(err)].slice(0, 25)) console.log('  ' + e);
 await b.close(); server.close(); process.exit(err.length || done !== need ? 1 : 0);

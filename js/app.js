@@ -21,7 +21,9 @@ import { createAuth } from './auth.js?v=20270101024831';
 import { ta, taErr } from './i18n-auth.js?v=20270101024831';
 import { createScenery } from './scenery.js?v=20270101024831';
 import { createRealLab } from './reallab.js?v=20270101024831';
-import { createPages, courseHtml, loadPages, pageText, esc, CASES } from './pages.js?v=20270101024831';
+import { createPages, courseHtml, loadPages, pageText, esc, fill, CASES } from './pages.js?v=20270101024831';
+import * as R from './runs.js?v=20270101024831';
+import { report } from './report.js?v=20270101024831';
 
 console.info(`Linux Lab build ${VERSION}`); // handy when checking whether a browser is running a stale cached copy
 
@@ -111,10 +113,11 @@ function showDoom(rigged = false) { // `rigged`: every objective is done, but th
 }
 
 function check() {
+  if (run) return checkRun();
   const it = items[current];
   if (it.reading || it.mc || (it.talk && !it.tasks) || lockedBy(chapter)) return; // commands typed while a chapter is locked must not complete its lessons
   if (it.penalties && clock.phase() === 'run') { applyPenalties(it); if (clock.phase() !== 'run') return; }
-  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); keepWork(it); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
+  if (!done.has(it.id) && it.check(shell.view)) { done.add(it.id); learned(it); keepWork(it); save(); render(); mobile.solved(); if (it.bonus) finale(clock.stop()); else celebrate(chapter); }
   else if (it.tasks) {
     render(); // checklist ticks update live
     // The Kobayashi Maru moment: every objective is done and the scenario is still lost, because it is rigged. It is shown once; the player may keep going and look for the way out.
@@ -131,6 +134,44 @@ function keepWork(it) {
   const w = readWork(user); w[it.id] ??= { t: Date.now(), h: Object.entries(hintLevel).some(([k, n]) => n > 0 && k.split('#')[0] === it.id), log: shell.view.history.slice(-60).map(c => String(c).slice(0, 400)) };
   try { localStorage.setItem(workKey(user), JSON.stringify(w)); } catch { /* full or blocked */ }
 }
+
+// ---- the daily review and the short test (runs.js): the task alone, one after the other, on a fresh server
+let run = null, passed = ''; // run: { kind, list, i, peek, ok, out, chapter }; passed: the chapter that the short test has just closed
+const rvKey = name => `linuxlab-review:${name}`, readRv = name => { try { return JSON.parse(localStorage.getItem(rvKey(name)) || '{}') ?? {}; } catch { return {}; } };
+const writeRv = (name, v) => { try { localStorage.setItem(rvKey(name), JSON.stringify(v)); } catch { /* full or blocked */ } };
+function learned(it) { if (admin || !user || !R.single(it)) return; const v = readRv(user); v[it.id] ??= [0, R.today() + 1]; writeRv(user, v); }
+function planned(it, alone) { const v = readRv(user); v[it.id] = R.next(v[it.id], R.today(), alone); writeRv(user, v); run.out.push([it.id, alone]); pushProgress(); return v[it.id][1] - R.today(); }
+const waiting = (name = user) => { let d = []; try { d = JSON.parse(localStorage.getItem(`${KEY}:${name}`) || '[]'); } catch { /* none */ } return R.due(new Set(d), readRv(name), R.today()); };
+function beginRun(kind, c) {
+  clock.cancel(); endDoom(); passed = ''; run = { kind, chapter: c, list: kind === 'skip' ? R.draw(c) : waiting().slice(0, R.PER_DAY), i: 0, out: [] }; if (lang !== 'en') loadServer(lang).then(() => { if (run) render(); }); stepRun();
+}
+function stepRun() {
+  const it = run.list[run.i]; run.ok = run.peek = false; run.days = 0;
+  if (it) { newChat(null); shell.reset(it.setup); term.clear(); term.printSys(it.setup ? startKey(it) : 'reset', ui(lang)[it.setup ? startKey(it) : 'reset']); term.prompt(); hintLevel['run:' + it.id] = 0; }
+  else if (run.kind === 'skip') { const c = run.chapter; for (const id of R.covered(c)) { done.add(id); const x = c.items.find(i => i.id === id); learned(x); } save(); passed = c.id; run = null; go(c, Math.max(0, c.items.findIndex(x => !x.reading && !done.has(x.id))), true); celebrate(c); return; }
+  render(); scrollTo({ top: 0 }); if (it && !matchMedia('(max-width:820px)').matches) $('in').focus();
+}
+function checkRun() {
+  const it = run.list[run.i]; if (!it || run.ok || !it.check(shell.view)) return; run.ok = true; const alone = !run.peek && !hintLevel['run:' + it.id];
+  if (run.kind === 'review') run.days = planned(it, alone); run.helped = !alone; render(); mobile.solved();
+}
+function renderRun() {
+  const P = pageText(lang), u = ui(lang), it = run.list[run.i], skip = run.kind === 'skip'; if (!P) { loadPages(lang).then(() => { if (run) render(); }); return; } labels(); const V = P.rv, btn = (id, t, main) => `<button id="${id}" type="button" class="${main ? 'wmain' : 'wquiet'}">${esc(t)}</button>`;
+  if (!it) { // the end of a review
+    const n = waiting().length; $('lesson').innerHTML = `<h2>${esc(run.out.length ? V.done : V.none)}</h2>${run.out.length ? `<ul class="rvlist">${run.out.map(([id, ok]) => `<li class="${ok ? 'ok' : 'no'}">${md(itemTitle(R.LESSONS.find(x => x.id === id)))}</li>`).join('')}</ul>` : ''}${n ? `<p>${esc(fill(V.wait, { n }))}</p>` : ''}<p>${esc(V.why)}</p><p class="wbtn">${n ? btn('rvmore', V.more) : ''}${btn('rvend', P.back, true)}</p>`;
+    $('rvmore')?.addEventListener('click', () => beginRun('review')); $('rvend').onclick = () => $('menu').click(); mobile.syncTask(); return;
+  }
+  const st = trs(it.id, lang), task = st?.k ?? tr(it.id, 'task', lang) ?? it.task, body = st?.b ?? trb(it.id, lang) ?? it.body, last = run.i === run.list.length - 1;
+  scenery.lesson([...chapters, ...serverChapters].find(c => c.items.includes(it)), it);
+  $('lesson').innerHTML = `<p class="pmeta"><span>${esc(fill(skip ? P.sk.of : V.of, { i: run.i + 1, n: run.list.length }))}</span></p><h2>${md(itemTitle(it))}</h2><div class="task"><b>${esc(skip ? u.task : V.task)}:</b> ${md(task)}</div>${run.ok ? `<p class="okline">${esc(skip ? u.done : run.helped ? V.helped : fill(V.solved, { n: run.days }))}</p>` : ''}
+  ${run.ok ? '' : run.peek ? `<p>${md(body)}</p>${hintsHtml({ ...it, id: it.id }, u, 'run:' + it.id)}` : skip ? `<p class="soft">${esc(P.sk.note)}</p>` : `<p>${btn('rvpeek', V.show)}</p><p class="soft">${esc(V.showNote)}</p>`}
+  <div class="pager">${btn('rvstop', skip ? P.sk.quit : V.stop)}${run.ok ? btn('rvnext', last ? V.finish : V.next, true) : skip ? '' : btn('rvnext', V.skip)}</div>${wrongHtml(P)}`;
+  $('rvpeek')?.addEventListener('click', () => { run.peek = true; render(); }); $('hintbtn')?.addEventListener('click', () => { const k = 'run:' + it.id; hintLevel[k] = Math.min(3, (hintLevel[k] ?? 0) + 1); render(); });
+  $('rvnext')?.addEventListener('click', () => { if (!run.ok) planned(it, false); run.i++; stepRun(); }); $('rvstop').onclick = () => { if (skip) { const c = run.chapter; run = null; go(c, Math.max(0, c.items.findIndex(x => !done.has(x.id))), true); } else $('menu').click(); };
+  wireWrong(it); mobile.syncTask();
+}
+const wrongHtml = P => P ? `<p class="wrong"><button type="button" class="wrongbtn">${esc(P.rep.btn)}</button></p>` : '';
+const wireWrong = it => { for (const b of document.querySelectorAll('#lesson .wrongbtn')) b.onclick = () => report(pageText(lang), { id: it.id, title: itemTitle(it), lang }); };
 
 // ---- conversations with difficult customers (srv-people.js). The texts: English in the lesson, the others in i18n-people-*.js.
 let chat = null;
@@ -197,13 +238,14 @@ const openCh = new Set(); // chapters whose lesson list is expanded in the sideb
 function select(i) { go(chapter, i); }
 
 // Opens lesson i of chapter c (the sidebar can jump to any unlocked lesson of any chapter).
-function go(c, i) {
+function go(c, i, fresh = !!run) {
   if (!c.items[i] || !unlockedIn(c, i)) return;
+  if (run) run = null; if (c.id !== passed) passed = '';
   const prev = items[current], it = c.items[i];
   if (c !== chapter) { chapter = c; items = c.items; try { localStorage.setItem(chkey(), c.id); } catch { /* ignore */ } }
   openCh.add(c.id);
   current = i; newChat(it);
-  if (it.setup || prev.setup) { // entering or leaving a scenario: rebuild the server so nothing carries over
+  if (it.setup || prev.setup || fresh) { // entering or leaving a scenario: rebuild the server so nothing carries over
     shell.reset(it.setup);
     term.clear();
     if (it.setup) { const k = startKey(it); term.printSys(k, ui(lang)[k]); } else term.printSys('reset', ui(lang).reset);
@@ -237,7 +279,7 @@ const courseText = () => { const l = lang; if (hasTexts(l)) return; loadTexts(l)
 // The same for the Server Administration course, which has files of its own.
 let noText = '';
 const serverText = () => { const l = lang; loadServer(l).then(ok => { noText = ok ? '' : l; if (l === lang && mode === 'server') render(); }); };
-const md = s => String(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const md = s => { const code = []; return String(s).replace(/`([^`]+)`/g, (m, c) => `\u0001${code.push(c) - 1}\u0002`).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(“„«「])\*([^*\s][^*]*)\*(?=[\s.,;:!?)”“»」]|$)/g, '$1<em>$2</em>').replace(/\u0001(\d+)\u0002/g, (m, i) => `<code>${code[i]}</code>`); };
 // Long practice stories: blank line = new block, "## " = heading, a block of "- " lines = bullet list, anything else = paragraph.
 const richBody = s => String(s).split('\n\n').map(b => b.startsWith('## ') ? `<h3>${md(b.slice(3))}</h3>` : b.startsWith('- ') ? `<ul class="story">${b.split('\n').map(l => `<li>${md(l.replace(/^- /, ''))}</li>`).join('')}</ul>` : `<p>${md(b)}</p>`).join('');
 const need = it => Math.ceil(it.questions.length * it.pass / 100);
@@ -283,8 +325,8 @@ function mcHtml(it, u) {
   return `${head}${qs}<div class="mcbar"><span id="mcn">${u.mcAnswered(answered, n)}</span> <button id="mcsubmit">${u.mcSubmit}</button></div>`;
 }
 
-function hintsHtml(it, u) {
-  const n = hintLevel[it.id] ?? 0, th = trh(it.id, lang);
+function hintsHtml(it, u, key = it.id) {
+  const n = hintLevel[key] ?? 0, th = trh(it.id, lang);
   let list;
   if (Array.isArray(th)) list = th;
   else if (it.hints) list = it.hints;
@@ -319,6 +361,7 @@ function restartScenario() {
 }
 
 function render() {
+  if (run) return renderRun();
   const it = items[current], u = ui(lang), practice = mode === 'practice';
   if (it.reading && !done.has(it.id)) { done.add(it.id); save(); } // read is read; it gates nothing either way
   const pt = it.practice ? trp(it.id, lang) : null;
@@ -362,6 +405,11 @@ function render() {
     $('replay')?.addEventListener('click', () => finale());
     $('hintbtn')?.addEventListener('click', () => { hintLevel[hk] = Math.min(3, (hintLevel[hk] ?? 0) + 1); render(); });
     if (it.mc) wireMc(it); if (it.talk) wireChat(it);
+    const P = pageText(lang); if (P) {
+      if (passed === chapter.id) $('lesson').insertAdjacentHTML('afterbegin', `<p class="okline">${esc(fill(P.sk.pass, { c: chapter.title[lang] ?? chapter.title.en }))}</p>`);
+      if (!practice && !admin && R.testable(chapter, done)) { $('lesson').insertAdjacentHTML('beforeend', `<p class="skiprow"><button id="skipch" type="button">${esc(P.sk.open)}</button></p>`); $('skipch').onclick = () => beginRun('skip', chapter); }
+      $('lesson').insertAdjacentHTML('beforeend', wrongHtml(P)); wireWrong(it);
+    }
   }
   openCh.add(chapter.id);
   $('nav').replaceChildren(...course.map(c => {
@@ -410,7 +458,7 @@ function wireMc(it) {
 
 function start(name, isAdmin = false, isVet = false) {
   if (name !== user || isAdmin !== admin) { for (const k in hintLevel) delete hintLevel[k]; for (const k in mcState) delete mcState[k]; } // a new user starts with fresh hints and exams
-  user = name; admin = isAdmin; vet = isVet;
+  user = name; admin = isAdmin; vet = isVet; run = null; passed = '';
   done = isAdmin ? new Set() : load(name);
   course = { practice: practiceChapters, server: serverChapters }[mode] ?? chapters;
   if (mode === 'practice') chapter = (isVet ? course.find(c => c.bonus) : null) ?? course.find(c => c.items.some(x => !done.has(x.id))) ?? course[0]; // resume at the first unsolved scenario
@@ -508,10 +556,11 @@ function snapshot(name) {
   const k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } };
   let chapter = null, pchapter = null;
   try { chapter = localStorage.getItem('linuxlab-chapter'); pchapter = localStorage.getItem('linuxlab-pchapter'); } catch { /* ignore */ }
-  return { tutorial: get(k.tutorial), practice: get(k.practice), chapter, pchapter };
+  return { tutorial: get(k.tutorial), practice: get(k.practice), chapter, pchapter, labs: { linux: { updated: Date.now(), data: { rv: readRv(name) } } } };
 }
 function absorb(name, remote) {
   if (!remote) return;
+  writeRv(name, R.mergeReview(readRv(name), remote.labs?.linux?.data?.rv));
   const k = progKeys(name);
   for (const which of ['tutorial', 'practice']) {
     let mine = []; try { mine = JSON.parse(localStorage.getItem(k[which]) || '[]'); } catch { /* ignore */ }
@@ -636,6 +685,7 @@ function adoptGuest(name) {
     const from = progKeys(GUEST), to = progKeys(name), get = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
     for (const w of ['tutorial', 'practice']) { const g = get(from[w]); if (g.length) localStorage.setItem(to[w], JSON.stringify([...new Set([...get(to[w]), ...g])])); localStorage.removeItem(from[w]); }
     const w = { ...readWork(GUEST), ...readWork(name) }; if (Object.keys(w).length) localStorage.setItem(workKey(name), JSON.stringify(w)); localStorage.removeItem(workKey(GUEST));
+    writeRv(name, R.mergeReview(readRv(name), readRv(GUEST))); localStorage.removeItem(rvKey(GUEST));
   } catch { /* storage is blocked: there is nothing to take along */ }
 }
 
@@ -653,11 +703,13 @@ function pick(m2) {
 $('modeTutorial').onclick = () => pick('tutorial');
 $('modeServer').onclick = () => pick('server');
 $('modeScenarios').onclick = () => pick('practice');
+// The review starts from the first screen, with the account or, without one, with what this browser knows
+$('lrev').onclick = async () => { mode = 'tutorial'; $('modesel').hidden = true; if (auth.signedIn()) await enter(auth.user); else start(GUEST, false); authLabels(); beginRun('review'); };
 $('modeBackBtn').onclick = () => { $('login').hidden = true; $('modesel').hidden = false; scenery.home(); };
 for (const a of document.querySelectorAll('.modeart')) a.append(scenery.courseThumb(a.dataset.course));
 scenery.home();
 startDemo(document.querySelector('.demo'), () => !$('modesel').hidden && !document.hidden);
-$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; scenery.home(); };
+$('menu').onclick = () => { realLab.show(false); endDoom(); clock.cancel(); $('app').hidden = true; $('chg').hidden = true; $('menu').hidden = true; $('modesel').hidden = false; run = null; scenery.home(); pageLabels(); };
 
 $('lang').replaceChildren(...LANGS.map(([c, n]) => Object.assign(document.createElement('option'), { value: c, textContent: n })));
 $('lang').value = lang;
@@ -678,10 +730,11 @@ $('lang').onchange = e => {
 // ---- the pages beside the courses: work record, employers, field guide
 const doneCases = () => { const name = auth.signedIn() ? auth.user : user || GUEST, k = progKeys(name), get = s => { try { return JSON.parse(localStorage.getItem(s) || '[]'); } catch { return []; } }, ids = new Set([...get(k.tutorial), ...get(k.practice)]), w = readWork(name); return { name, ids, map: new Map(CASES.filter(i => ids.has(i.id)).map(i => [i.id, w[i.id] ?? { t: 0, h: true }])) }; };
 let under = null;
-const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, courses: P => courseHtml(P, lang, doneCases().ids),
+const pages = createPages($('page'), { lang: () => lang, title: itemTitle, done: () => doneCases().map, user: () => { const n = doneCases().name; return n === GUEST ? '' : n; }, ids: () => doneCases().ids, report: a => report(pageText(lang), a), courses: P => courseHtml(P, lang, doneCases().ids),
   onOpen: () => { realLab.show(false); clock.cancel(); if (under) return; under = ['modesel', 'login', 'app'].find(id => !$(id).hidden) ?? 'modesel'; endDoom(); $(under).hidden = true; scenery.home(); }, onClose: () => { if (!under) return; $(under).hidden = false; if (under === 'app') render(); under = null; },
   onTry: () => { under = null; mode = 'practice'; $('modesel').hidden = true; $('login').hidden = true; $('app').hidden = true; if (auth.signedIn()) enter(auth.user).then(authLabels); else { start(GUEST, false); authLabels(); } } });
-function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote]]) $(id).textContent = t; }, () => {}); }
+function pageLabels() { loadPages(lang).then(P => { for (const [id, t] of [['lguide', P.guide], ['lrec', P.rec], ['lemp', P.emp], ['guestgo', P.guest], ['guestnote', P.guestNote], ['lead2', P.lead2], ['liv', P.iv.title], ['lex', P.ex.title], ['ltl', P.tl.link]]) $(id).textContent = t; $('ltl').hidden = lang === 'en';
+  const name = auth.signedIn() ? auth.user : GUEST, n = waiting(name).length; $('lrev').hidden = !n || !!maintenanceKind(); $('lrev').innerHTML = `<b>${esc(P.rv.title)}</b> <span>${esc(fill(P.rv.due, { n }))}</span>`; if (!$('app').hidden) render(); }, () => {}); }
 // The buttons at the top leave an open page as well: the click goes on to its own work afterwards
 for (const id of ['menu', 'chg']) $(id).addEventListener('click', () => { if (!pages.open()) return; under = null; $('page').hidden = true; $('page').innerHTML = ''; document.title = 'Linux Lab'; history.replaceState(null, '', location.pathname + location.search); });
 // A page that is opened directly needs the titles of the server course in the chosen language first
